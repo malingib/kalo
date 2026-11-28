@@ -31,6 +31,8 @@
   },
   "dependencies": {
     "@coss/ui": "workspace:*",
+    "@daily-co/daily-js": "0.83.1",
+    "@daily-co/daily-react": "0.23.2",
     "@formkit/auto-animate": "1.0.0-beta.5",
     "@glidejs/glide": "3.5.2",
     "@googleapis/calendar": "9.7.9",
@@ -132,9 +134,7 @@
     "superjson": "1.9.1",
     "turndown": "7.2.0",
     "uuid": "8.3.2",
-    "zod": "4.6.7",
-    "@daily-co/daily-js": "0.83.1",
-    "@daily-co/daily-react": "0.23.2"
+    "zod": "4.6.7"
   },
   "devDependencies": {
     "@babel/core": "7.26.10",

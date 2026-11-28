@@ -3,7 +3,7 @@ declare module "@hookform/resolvers/zod" {
   import type { ZodType } from "zod";
 
   export function zodResolver<TFieldValues extends FieldValues>(
-    schema: ZodType<TFieldValues, any>,
+    schema: ZodType<TFieldValues, unknown>,
     schemaOptions?: Parameters<ZodType["parse"]>[1],
     resolverOptions?: { mode?: "async" | "sync" }
   ): Resolver<TFieldValues>;

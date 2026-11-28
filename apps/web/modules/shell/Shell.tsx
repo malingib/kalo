@@ -7,7 +7,6 @@ import type React from "react";
 import { cloneElement } from "react";
 import { Toaster } from "sonner";
 
-import { useFormbricks } from "@kalo/web/modules/formbricks/hooks/useFormbricks";
 import { useRedirectToLoginIfUnauthenticated } from "@kalo/web/modules/auth/hooks/useRedirectToLoginIfUnauthenticated";
 import { useRedirectToOnboardingIfNeeded } from "@kalo/web/modules/auth/hooks/useRedirectToOnboardingIfNeeded";
 
@@ -29,8 +28,6 @@ import { useAppTheme } from "./useAppTheme";
 
 const Layout = (props: LayoutProps) => {
   const { banners, bannersHeight } = useBanners();
-
-  useFormbricks();
 
   return (
     <>

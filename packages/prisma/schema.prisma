@@ -515,16 +515,16 @@ model User {
   oAuthClients                   OAuthClient[]
   holidaySettings                UserHolidaySettings?
 
-  autoOptInFeatures Boolean              @default(false)
-  mpesaPaybill      String?
-  mpesaTillNumber   String?
-  mpesaShortcode    String?
-  mpesaShortcodeType String @default("PAYBILL")
-  mpesaPasskey      String?
-  whatsAppSessions  WhatsAppSession[]
-  whatsAppLogs      WhatsAppMessageLog[]
+  autoOptInFeatures  Boolean              @default(false)
+  mpesaPaybill       String?
+  mpesaTillNumber    String?
+  mpesaShortcode     String?
+  mpesaShortcodeType String               @default("PAYBILL")
+  mpesaPasskey       String?
+  whatsAppSessions   WhatsAppSession[]
+  whatsAppLogs       WhatsAppMessageLog[]
   mpesaSubscriptions MPesaSubscription[]
-  vendorProfile     VendorProfile?
+  vendorProfile      VendorProfile?
 
   @@unique([email])
   @@unique([email, username])
@@ -1113,20 +1113,20 @@ model ReminderMail {
 }
 
 model Payment {
-  id            Int            @id @default(autoincrement())
-  uid           String         @unique
-  app           App?           @relation(fields: [appId], references: [slug], onDelete: Cascade)
-  appId         String?
-  bookingId     Int
-  booking       Booking?       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
-  amount        Int
-  fee           Int
-  currency      String
-  success       Boolean
-  refunded      Boolean
-  data          Json
-  externalId    String         @unique
-  paymentOption PaymentOption? @default(ON_BOOKING)
+  id               Int               @id @default(autoincrement())
+  uid              String            @unique
+  app              App?              @relation(fields: [appId], references: [slug], onDelete: Cascade)
+  appId            String?
+  bookingId        Int
+  booking          Booking?          @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  amount           Int
+  fee              Int
+  currency         String
+  success          Boolean
+  refunded         Boolean
+  data             Json
+  externalId       String            @unique
+  paymentOption    PaymentOption?    @default(ON_BOOKING)
   mpesaTransaction MPesaTransaction?
 
   @@index([bookingId])
@@ -1894,7 +1894,7 @@ model PlatformBilling {
   id Int @id @unique // team id
 
   mpesaSubscriptionId String? @unique
-  plan                 String  @default("none")
+  plan                String  @default("none")
 
   billingCycleStart Int?
   billingCycleEnd   Int?
@@ -2269,7 +2269,7 @@ model OrganizationOnboarding {
   isDomainConfigured Boolean @default(false)
 
   // Linked after the organization subscription is paid through M-Pesa.
-  mpesaSubscriptionId String?             @unique
+  mpesaSubscriptionId String?            @unique
   mpesaSubscription   MPesaSubscription? @relation(fields: [mpesaSubscriptionId], references: [id], onDelete: SetNull)
 
   /// @zod.import(["import { orgOnboardingInvitedMembersSchema } from '../../zod-utils'"]).custom.use(orgOnboardingInvitedMembersSchema)
@@ -2604,7 +2604,7 @@ model CalAiPhoneNumber {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  subscriptionStatus   PhoneNumberSubscriptionStatus?
+  subscriptionStatus PhoneNumberSubscriptionStatus?
 
   // Agent associations
   inboundAgentId  String?
@@ -2623,8 +2623,8 @@ model TeamBilling {
   teamId Int    @unique
   team   Team?  @relation("TeamBilling", fields: [teamId], references: [id], onDelete: Cascade)
 
-  mpesaSubscriptionId String?             @unique
-  mpesaSubscription   MPesaSubscription? @relation("TeamMpesaBilling", fields: [mpesaSubscriptionId], references: [id], onDelete: SetNull)
+  mpesaSubscriptionId  String?            @unique
+  mpesaSubscription    MPesaSubscription? @relation("TeamMpesaBilling", fields: [mpesaSubscriptionId], references: [id], onDelete: SetNull)
   status               String
   planName             String
   subscriptionStart    DateTime?
@@ -2651,8 +2651,8 @@ model OrganizationBilling {
   teamId Int    @unique
   team   Team   @relation("OrganizationBilling", fields: [teamId], references: [id], onDelete: Cascade)
 
-  mpesaSubscriptionId String?                @unique
-  mpesaSubscription   MPesaSubscription? @relation("OrganizationMpesaBilling", fields: [mpesaSubscriptionId], references: [id], onDelete: SetNull)
+  mpesaSubscriptionId  String?            @unique
+  mpesaSubscription    MPesaSubscription? @relation("OrganizationMpesaBilling", fields: [mpesaSubscriptionId], references: [id], onDelete: SetNull)
   status               String
   planName             String
   subscriptionStart    DateTime?
@@ -2863,22 +2863,22 @@ model AttributeSyncFieldMapping {
 }
 
 model MPesaTransaction {
-  id                 String   @id @default(uuid())
-  paymentId          Int?     @unique
-  payment            Payment? @relation(fields: [paymentId], references: [id], onDelete: SetNull)
+  id                 String             @id @default(uuid())
+  paymentId          Int?               @unique
+  payment            Payment?           @relation(fields: [paymentId], references: [id], onDelete: SetNull)
   subscriptionId     String?
   subscription       MPesaSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   bookingUid         String?
-  booking            Booking? @relation(fields: [bookingUid], references: [uid], onDelete: Cascade)
+  booking            Booking?           @relation(fields: [bookingUid], references: [uid], onDelete: Cascade)
   phoneNumber        String
   amount             Float
-  mpesaReceiptNumber String?  @unique
-  checkoutRequestId  String?  @unique
+  mpesaReceiptNumber String?            @unique
+  checkoutRequestId  String?            @unique
   merchantRequestId  String?
-  source             String   @default("platform")
-  status             String   @default("PENDING")
+  source             String             @default("platform")
+  status             String             @default("PENDING")
   resultDesc         String?
-  createdAt          DateTime @default(now())
+  createdAt          DateTime           @default(now())
 
   @@index([bookingUid])
   @@index([phoneNumber])
@@ -2886,31 +2886,31 @@ model MPesaTransaction {
 }
 
 model MPesaSubscription {
-  id                 String   @id @default(uuid())
-  userId             Int?
-  user               User?    @relation(fields: [userId], references: [id], onDelete: Cascade)
-  teamId             Int?
-  team               Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  subscriptionType   String
-  planName           String
-  username            String?
-  amountKes           Int
-  phoneNumber         String
-  billingPeriod       BillingPeriod?
-  billingMode         BillingMode?
-  pricePerSeat        Int?
-  paidSeats           Int?
-  status              String   @default("PENDING")
-  teamBilling         TeamBilling?        @relation("TeamMpesaBilling")
-  organizationBilling OrganizationBilling? @relation("OrganizationMpesaBilling")
+  id                     String                  @id @default(uuid())
+  userId                 Int?
+  user                   User?                   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  teamId                 Int?
+  team                   Team?                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  subscriptionType       String
+  planName               String
+  username               String?
+  amountKes              Int
+  phoneNumber            String
+  billingPeriod          BillingPeriod?
+  billingMode            BillingMode?
+  pricePerSeat           Int?
+  paidSeats              Int?
+  status                 String                  @default("PENDING")
+  teamBilling            TeamBilling?            @relation("TeamMpesaBilling")
+  organizationBilling    OrganizationBilling?    @relation("OrganizationMpesaBilling")
   organizationOnboarding OrganizationOnboarding?
-  currentPeriodStart DateTime?
-  currentPeriodEnd   DateTime?
-  nextBillingAt      DateTime?
-  lastPaymentAt      DateTime?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-  transactions       MPesaTransaction[]
+  currentPeriodStart     DateTime?
+  currentPeriodEnd       DateTime?
+  nextBillingAt          DateTime?
+  lastPaymentAt          DateTime?
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  transactions           MPesaTransaction[]
 
   @@index([userId, status])
   @@index([teamId, status])
@@ -2994,10 +2994,10 @@ model VendorProfile {
   isActive   Boolean @default(true)
 
   // Tenant M-Pesa Configuration (own payments)
-  mpesaTillNumber      String?
-  mpesaPaybill         String?
-  mpesaAccountName     String? // Name shown to customer when paying
-  mpesaPayoutPhone     String? // Vendor's M-Pesa number for receiving payouts
+  mpesaTillNumber  String?
+  mpesaPaybill     String?
+  mpesaAccountName String? // Name shown to customer when paying
+  mpesaPayoutPhone String? // Vendor's M-Pesa number for receiving payouts
   // Daraja credentials are managed centrally by the platform, never stored on vendor profiles.
 
   // WhatsApp Automation Config
