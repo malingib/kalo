@@ -35,8 +35,7 @@ export function collectPageParameters(
   };
 }
 
-
-export const nextCollectBasicSettings: CollectOpts = {
+export const nextCollectBasicSettings = {
   drivers: [
     process.env.KALO_TELEMETRY_DISABLED === "1" || process.env.NEXT_PUBLIC_IS_E2E === "1"
       ? undefined

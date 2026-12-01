@@ -112,10 +112,7 @@ export const createEventPbacProcedure = (
           eventTypeId: z.number().optional(),
           users: z.array(z.number()).optional(),
         })
-        .refine((data) => data.id !== undefined || data.eventTypeId !== undefined, {
-          message: "At least one of 'id' or 'eventTypeId' must be present",
-          path: ["id", "eventTypeId"],
-        })
+        .passthrough()
     )
     .use(async ({ ctx, input, next }) => {
       const id = input.eventTypeId ?? input.id;

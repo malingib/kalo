@@ -3156,6 +3156,15 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@hookform/resolvers@patch:@hookform/resolvers@npm%3A2.9.7#~/.yarn/patches/@hookform-resolvers-npm-2.9.7-dc374b308f.patch":
+  version: 2.9.7
+  resolution: "@hookform/resolvers@patch:@hookform/resolvers@npm%3A2.9.7#~/.yarn/patches/@hookform-resolvers-npm-2.9.7-dc374b308f.patch::version=2.9.7&hash=48fe36"
+  peerDependencies:
+    react-hook-form: ^7.0.0
+  checksum: 10/93f695465518d6f7ba65a486e1ffec06d7b6b18a51f1ff85d06741fb9e9ab58b7b9a48ae34604ccc292a167b9c75f5f38ea4aac560b11d66e11db41bab07850d
+  languageName: node
+  linkType: hard
+
 "@hubspot/api-client@npm:6.0.1":
   version: 6.0.1
   resolution: "@hubspot/api-client@npm:6.0.1"
@@ -5826,7 +5835,7 @@ __metadata:
     "@googleapis/calendar": "npm:9.7.9"
     "@googleapis/oauth2": "npm:1.0.7"
     "@hookform/error-message": "npm:2.0.0"
-    "@hookform/resolvers": "npm:2.9.7"
+    "@hookform/resolvers": "patch:@hookform/resolvers@npm%3A2.9.7#~/.yarn/patches/@hookform-resolvers-npm-2.9.7-dc374b308f.patch"
     "@kalo/app-store": "workspace:*"
     "@kalo/app-store-cli": "workspace:*"
     "@kalo/config": "workspace:*"

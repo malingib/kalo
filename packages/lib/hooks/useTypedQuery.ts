@@ -85,29 +85,23 @@ export function useTypedQuery<T extends z.ZodObject>(schema: T) {
     router.replace(`${pathname}?${search.toString()}`);
   }
 
-  function pushItemToKey<J extends ArrayOutputKeys>(
-    key: J,
-    value: Output[J] extends (infer Item)[] ? Item : never
-  ) {
+  function pushItemToKey(key: OutputKeys, value: unknown) {
     const existingValue = parsedQuery[key];
     if (Array.isArray(existingValue)) {
       if (existingValue.includes(value)) return;
-      setQuery(key, [...existingValue, value] as Output[J]);
+      (setQuery as (key: OutputKeys, value: unknown) => void)(key, [...existingValue, value]);
     } else {
-      setQuery(key, [value] as Output[J]);
+      (setQuery as (key: OutputKeys, value: unknown) => void)(key, [value]);
     }
   }
 
-  function removeItemByKeyAndValue<J extends ArrayOutputKeys>(
-    key: J,
-    value: Output[J] extends (infer Item)[] ? Item : never
-  ) {
+  function removeItemByKeyAndValue(key: OutputKeys, value: unknown) {
     const existingValue = parsedQuery[key];
     if (Array.isArray(existingValue) && existingValue.length > 1) {
       const newValue = existingValue.filter((item) => item !== value);
-      setQuery(key, newValue as Output[J]);
+      (setQuery as (key: OutputKeys, value: unknown) => void)(key, newValue);
     } else {
-      removeByKey(key as unknown as OutputOptionalKeys);
+      removeByKey(key as OutputOptionalKeys);
     }
   }
 

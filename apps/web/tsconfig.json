@@ -1,17 +1,15 @@
 {
   "extends": "@kalo/tsconfig/nextjs.json",
   "compilerOptions": {
-    "moduleResolution": "node",
-    "baseUrl": ".",
+    "moduleResolution": "bundler",
     "paths": {
       "~/*": ["./modules/*"],
       "@components/*": ["./components/*"],
       "@pages/*": ["./pages/*"],
       "@lib/*": ["./lib/*"],
       "@server/*": ["./server/*"],
-      "@prisma/client/*": ["@kalo/prisma/client/*"],
+      "@prisma/client/*": ["../../packages/prisma/client/*"],
       "@kalo/testing/*": ["./../../packages/testing/src/*"],
-      "@kalo/repository/*": ["@kalo/lib/server/repository/*"],
       "@coss/ui/*": ["./../../packages/coss-ui/src/*"]
     },
     "plugins": [

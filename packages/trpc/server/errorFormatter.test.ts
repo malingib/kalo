@@ -44,7 +44,7 @@ describe("errorFormatter", () => {
         zodError: {
           formErrors: [],
           fieldErrors: {
-            name: ["Required"],
+            name: ["Invalid input: expected string, received undefined"],
           },
         },
       },

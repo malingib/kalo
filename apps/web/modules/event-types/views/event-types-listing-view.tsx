@@ -309,7 +309,7 @@ export const InfiniteEventTypeList = ({
   });
 
   const setHiddenMutation = trpc.viewer.eventTypesHeavy.update.useMutation({
-    onMutate: async (data: { id: number; hidden?: boolean }) => {
+    onMutate: async (data) => {
       await utils.viewer.eventTypes.getEventTypesFromGroup.cancel();
       const previousValue = utils.viewer.eventTypes.getEventTypesFromGroup.getInfiniteData({
         limit: LIMIT,

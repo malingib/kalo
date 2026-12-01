@@ -100,7 +100,7 @@ const destinationCalendarInputSchema: z.ZodType<DestinationCalendarInput> = z
  * inferring the complex type through the schema chain. This is a key
  * optimization that reduces type-checking time significantly.
  */
-const BaseEventTypeUpdateInput: z.ZodType<TUpdateInputSchema> = z
+const BaseEventTypeUpdateInput = z
   .object({
     // Required field
     id: z.number().int(),
@@ -208,4 +208,4 @@ const BaseEventTypeUpdateInput: z.ZodType<TUpdateInputSchema> = z
   })
   .strict();
 
-export const ZUpdateInputSchema = BaseEventTypeUpdateInput;
+export const ZUpdateInputSchema = BaseEventTypeUpdateInput as z.ZodType<TUpdateInputSchema>;

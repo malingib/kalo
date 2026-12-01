@@ -1,0 +1,58 @@
+diff --git a/zod/dist/zod.js b/zod/dist/zod.js
+index 7c63855943b29cfa28ed6ac508b59861b33f9ee7..0d2ccd46ce6c796ba08ae6fca426d8034f42bddd 100644
+--- a/zod/dist/zod.js
++++ b/zod/dist/zod.js
+@@ -1,2 +1,2 @@
+-var r=require("react-hook-form"),e=require("@hookform/resolvers"),o=function(e,o){for(var s={};e.length;){var n=e[0],t=n.code,i=n.message,a=n.path.join(".");if(!s[a])if("unionErrors"in n){var u=n.unionErrors[0].errors[0];s[a]={message:u.message,type:u.code}}else s[a]={message:i,type:t};if("unionErrors"in n&&n.unionErrors.forEach(function(r){return r.errors.forEach(function(r){return e.push(r)})}),o){var c=s[a].types,l=c&&c[n.code];s[a]=r.appendErrors(a,o,s,t,l?[].concat(l,n.message):n.message)}e.shift()}return s};exports.zodResolver=function(r,s,n){return void 0===n&&(n={}),function(t,i,a){try{return Promise.resolve(function(o,i){try{var u=Promise.resolve(r["sync"===n.mode?"parse":"parseAsync"](t,s)).then(function(r){return a.shouldUseNativeValidation&&e.validateFieldsNatively({},a),{errors:{},values:n.rawValues?t:r}})}catch(r){return i(r)}return u&&u.then?u.then(void 0,i):u}(0,function(r){return{values:{},errors:r.isEmpty?{}:e.toNestError(o(r.errors,!a.shouldUseNativeValidation&&"all"===a.criteriaMode),a)}}))}catch(r){return Promise.reject(r)}}};
++var r=require("react-hook-form"),e=require("@hookform/resolvers"),o=function(e,o){for(var s={};e.length;){var n=e[0],t=n.code,i=n.message,a=n.path.join(".");if(!s[a])if("unionErrors"in n){var u=n.unionErrors[0].errors[0];s[a]={message:u.message,type:u.code}}else s[a]={message:i,type:t};if("unionErrors"in n&&n.unionErrors.forEach(function(r){return r.errors.forEach(function(r){return e.push(r)})}),o){var c=s[a].types,l=c&&c[n.code];s[a]=r.appendErrors(a,o,s,t,l?[].concat(l,n.message):n.message)}e.shift()}return s};exports.zodResolver=function(r,s,n){return void 0===n&&(n={}),function(t,i,a){try{return Promise.resolve(function(o,i){try{var u=Promise.resolve(r["sync"===n.mode?"parse":"parseAsync"](t,s)).then(function(r){return a.shouldUseNativeValidation&&e.validateFieldsNatively({},a),{errors:{},values:n.rawValues?t:r}})}catch(r){return i(r)}return u&&u.then?u.then(void 0,i):u}(0,function(r){var s=r.issues||r.errors||[];return{values:{},errors:s.length?e.toNestError(o(s,!a.shouldUseNativeValidation&&"all"===a.criteriaMode),a):{}}}))}catch(r){return Promise.reject(r)}}};
+ //# sourceMappingURL=zod.js.map
+diff --git a/zod/dist/zod.modern.js b/zod/dist/zod.modern.js
+index 6205f866ae1b5cee7586f60e2cc86a0986c743e0..622f1d2edabdf8b9162c275c8ba9b2a5100dc769 100644
+--- a/zod/dist/zod.modern.js
++++ b/zod/dist/zod.modern.js
+@@ -1,2 +1,2 @@
+-import{appendErrors as r}from"react-hook-form";import{validateFieldsNatively as s,toNestError as e}from"@hookform/resolvers";const o=(s,e)=>{const o={};for(;s.length;){const a=s[0],{code:t,message:n,path:i}=a,c=i.join(".");if(!o[c])if("unionErrors"in a){const r=a.unionErrors[0].errors[0];o[c]={message:r.message,type:r.code}}else o[c]={message:n,type:t};if("unionErrors"in a&&a.unionErrors.forEach(r=>r.errors.forEach(r=>s.push(r))),e){const s=o[c].types,n=s&&s[a.code];o[c]=r(c,e,o,t,n?[].concat(n,a.message):a.message)}s.shift()}return o},a=(r,a,t={})=>async(n,i,c)=>{try{const e=await r["sync"===t.mode?"parse":"parseAsync"](n,a);return c.shouldUseNativeValidation&&s({},c),{errors:{},values:t.rawValues?n:e}}catch(r){return{values:{},errors:r.isEmpty?{}:e(o(r.errors,!c.shouldUseNativeValidation&&"all"===c.criteriaMode),c)}}};export{a as zodResolver};
++import{appendErrors as r}from"react-hook-form";import{validateFieldsNatively as s,toNestError as e}from"@hookform/resolvers";const o=(s,e)=>{const o={};for(;s.length;){const a=s[0],{code:t,message:n,path:i}=a,c=i.join(".");if(!o[c])if("unionErrors"in a){const r=a.unionErrors[0].errors[0];o[c]={message:r.message,type:r.code}}else o[c]={message:n,type:t};if("unionErrors"in a&&a.unionErrors.forEach(r=>r.errors.forEach(r=>s.push(r))),e){const s=o[c].types,n=s&&s[a.code];o[c]=r(c,e,o,t,n?[].concat(n,a.message):a.message)}s.shift()}return o},a=(r,a,t={})=>async(n,i,c)=>{try{const e=await r["sync"===t.mode?"parse":"parseAsync"](n,a);return c.shouldUseNativeValidation&&s({},c),{errors:{},values:t.rawValues?n:e}}catch(r){const s=r.issues||r.errors||[];return{values:{},errors:s.length?e(o(s,!c.shouldUseNativeValidation&&"all"===c.criteriaMode),c):{}}}};export{a as zodResolver};
+ //# sourceMappingURL=zod.modern.js.map
+diff --git a/zod/dist/zod.module.js b/zod/dist/zod.module.js
+index fdb15b2635d5c70821ffcdef4665ce2f2b6e4073..2f5d9498b375a6a20a0135a70b3eb223df4ff421 100644
+--- a/zod/dist/zod.module.js
++++ b/zod/dist/zod.module.js
+@@ -1,2 +1,2 @@
+-import{appendErrors as r}from"react-hook-form";import{validateFieldsNatively as e,toNestError as o}from"@hookform/resolvers";var n=function(e,o){for(var n={};e.length;){var s=e[0],t=s.code,i=s.message,a=s.path.join(".");if(!n[a])if("unionErrors"in s){var u=s.unionErrors[0].errors[0];n[a]={message:u.message,type:u.code}}else n[a]={message:i,type:t};if("unionErrors"in s&&s.unionErrors.forEach(function(r){return r.errors.forEach(function(r){return e.push(r)})}),o){var c=n[a].types,f=c&&c[s.code];n[a]=r(a,o,n,t,f?[].concat(f,s.message):s.message)}e.shift()}return n},s=function(r,s,t){return void 0===t&&(t={}),function(i,a,u){try{return Promise.resolve(function(o,n){try{var a=Promise.resolve(r["sync"===t.mode?"parse":"parseAsync"](i,s)).then(function(r){return u.shouldUseNativeValidation&&e({},u),{errors:{},values:t.rawValues?i:r}})}catch(r){return n(r)}return a&&a.then?a.then(void 0,n):a}(0,function(r){return{values:{},errors:r.isEmpty?{}:o(n(r.errors,!u.shouldUseNativeValidation&&"all"===u.criteriaMode),u)}}))}catch(r){return Promise.reject(r)}}};export{s as zodResolver};
++import{appendErrors as r}from"react-hook-form";import{validateFieldsNatively as e,toNestError as o}from"@hookform/resolvers";var n=function(e,o){for(var n={};e.length;){var s=e[0],t=s.code,i=s.message,a=s.path.join(".");if(!n[a])if("unionErrors"in s){var u=s.unionErrors[0].errors[0];n[a]={message:u.message,type:u.code}}else n[a]={message:i,type:t};if("unionErrors"in s&&s.unionErrors.forEach(function(r){return r.errors.forEach(function(r){return e.push(r)})}),o){var c=n[a].types,f=c&&c[s.code];n[a]=r(a,o,n,t,f?[].concat(f,s.message):s.message)}e.shift()}return n},s=function(r,s,t){return void 0===t&&(t={}),function(i,a,u){try{return Promise.resolve(function(o,n){try{var a=Promise.resolve(r["sync"===t.mode?"parse":"parseAsync"](i,s)).then(function(r){return u.shouldUseNativeValidation&&e({},u),{errors:{},values:t.rawValues?i:r}})}catch(r){return n(r)}return a&&a.then?a.then(void 0,n):a}(0,function(r){var s=r.issues||r.errors||[];return{values:{},errors:s.length?o(n(s,!u.shouldUseNativeValidation&&"all"===u.criteriaMode),u):{}}}))}catch(r){return Promise.reject(r)}}};export{s as zodResolver};
+ //# sourceMappingURL=zod.module.js.map
+diff --git a/zod/src/zod.ts b/zod/src/zod.ts
+index 4b6ab72eed03b94db35564c1d341364322a6ae63..be15a2f7bddc83dc596c1f4f50f5c020525fd329 100644
+--- a/zod/src/zod.ts
++++ b/zod/src/zod.ts
+@@ -72,18 +72,19 @@ export const zodResolver: Resolver =
+           values: resolverOptions.rawValues ? values : data,
+         };
+       } catch (error: any) {
++        const zodIssues = error.issues ?? error.errors;
+         return {
+           values: {},
+-          errors: error.isEmpty
+-            ? {}
+-            : toNestError(
+-              parseErrorSchema(
+-                error.errors,
+-                !options.shouldUseNativeValidation &&
+-                options.criteriaMode === 'all',
+-              ),
+-              options,
+-            ),
++          errors: zodIssues?.length
++            ? toNestError(
++                parseErrorSchema(
++                  zodIssues,
++                  !options.shouldUseNativeValidation &&
++                  options.criteriaMode === 'all',
++                ),
++                options,
++              )
++            : {},
+         };
+       }
+     };

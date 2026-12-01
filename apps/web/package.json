@@ -38,7 +38,7 @@
     "@googleapis/calendar": "9.7.9",
     "@googleapis/oauth2": "1.0.7",
     "@hookform/error-message": "2.0.0",
-    "@hookform/resolvers": "2.9.7",
+    "@hookform/resolvers": "patch:@hookform/resolvers@npm%3A2.9.7#~/.yarn/patches/@hookform-resolvers-npm-2.9.7-dc374b308f.patch",
     "@kalo/app-store": "workspace:*",
     "@kalo/app-store-cli": "workspace:*",
     "@kalo/dayjs": "workspace:*",

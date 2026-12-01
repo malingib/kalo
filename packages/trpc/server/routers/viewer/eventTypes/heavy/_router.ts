@@ -1,4 +1,6 @@
 import { MembershipRole } from "@kalo/prisma/enums";
+import type { TUpdateInputSchema } from "../types";
+import { z } from "zod";
 
 import authedProcedure from "../../../../procedures/authedProcedure";
 import { router } from "../../../../trpc";
@@ -27,7 +29,7 @@ export const eventTypesRouter = router({
       });
     }),
   update: createEventPbacProcedure("eventType.update", [MembershipRole.ADMIN, MembershipRole.OWNER])
-    .input(ZUpdateInputSchema)
+    .input(ZUpdateInputSchema as z.ZodType<TUpdateInputSchema>)
     .mutation(async ({ ctx, input }) => {
       const { updateHandler } = await import("./update.handler");
 
