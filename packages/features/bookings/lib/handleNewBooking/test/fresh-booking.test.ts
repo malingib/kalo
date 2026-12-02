@@ -2973,8 +2973,7 @@ describe("handleNewBooking", () => {
                 description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
-                currency: "KES",
-metadata: {
+                metadata: {
                   apps: {
                     // EventType is connected to mpesa.
                     mpesa: {
@@ -3087,11 +3086,13 @@ metadata: {
             7. Booking should still stay in pending state
       `,
 
-        async ({ emails }) => {          const handleNewBooking = getNewBookingHandler();
+        async ({ emails }) => {
+          const handleNewBooking = getNewBookingHandler();
           const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
-            name: "Booker",          });
+            name: "Booker",
+          });
 
           const organizer = getOrganizer({
             name: "Organizer",
@@ -3119,7 +3120,7 @@ metadata: {
                 slotInterval: 30,
                 requiresConfirmation: true,
                 currency: "KES",
-metadata: {
+                metadata: {
                   apps: {
                     mpesa: {
                       price: 100,
