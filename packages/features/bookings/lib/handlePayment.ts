@@ -129,7 +129,12 @@ const handlePayment = async ({
                 currency: currency,
               }).format(opt.price || 0)})`;
               const normalize = (value: string) => value.replace(/\s+/g, " ").trim();
-              return normalize(formattedValue) === normalize(String(selectedValue));
+              const normalizedSelectedValue = normalize(String(selectedValue));
+              return (
+                normalizedSelectedValue === normalize(formattedValue) ||
+                normalizedSelectedValue === normalize(opt.value) ||
+                normalizedSelectedValue.startsWith(`${normalize(opt.value)} (`)
+              );
             });
           } else {
             // For select, match by direct value
