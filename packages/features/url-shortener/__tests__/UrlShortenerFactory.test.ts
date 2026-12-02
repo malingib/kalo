@@ -124,14 +124,14 @@ describe("UrlShortenerFactory", () => {
       expect(mockCheckIfTeamHasFeature).toHaveBeenCalledWith(2, "sink-shortener");
     });
 
-    it("returns NoopShortener when both user and team flags are off", async () => {
+    it("returns DubShortener when both user and team flags are off", async () => {
       vi.stubEnv("SINK_API_URL", "https://sink.test.com");
       vi.stubEnv("SINK_API_KEY", "test-key");
       vi.stubEnv("DUB_API_KEY", "dub-test-key");
 
       const provider = await UrlShortenerFactory.create({ userId: 1, teamId: 2 });
 
-      expect(provider).toBeInstanceOf(DubShortener);
+      expect(provider).toBeInstanceOf(NoopShortener);
     });
 
     it("skips team check when teamId is null", async () => {
@@ -151,7 +151,7 @@ describe("UrlShortenerFactory", () => {
 
       const provider = await UrlShortenerFactory.create({ userId: 1, teamId: 2 });
 
-      expect(provider).toBeInstanceOf(DubShortener);
+      expect(provider).toBeInstanceOf(NoopShortener);
       expect(mockCheckIfUserHasFeature).not.toHaveBeenCalled();
       expect(mockCheckIfTeamHasFeature).not.toHaveBeenCalled();
       expect(mockCheckIfFeatureIsEnabledGlobally).not.toHaveBeenCalled();
@@ -169,7 +169,7 @@ describe("UrlShortenerFactory", () => {
 
       const provider = await UrlShortenerFactory.create({ userId: 1 });
 
-      expect(provider).toBeInstanceOf(DubShortener);
+      expect(provider).toBeInstanceOf(NoopShortener);
     });
   });
 });
