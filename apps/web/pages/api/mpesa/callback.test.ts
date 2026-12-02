@@ -407,6 +407,13 @@ describe("M-Pesa callback", () => {  it("rejects callbacks without a checkout re
       });
     (mockPrisma.payment.findFirst as Mock).mockResolvedValue({ id: 99 });
 
+    (mockPrisma.mPesaTransaction.update as Mock).mockResolvedValue({
+      ...PENDING_TX,
+      checkoutRequestId: "ws_CO_123",
+      merchantRequestId: "m-1",
+      source: "booking-payment",
+      paymentId: 99,
+    });
     const res = createRes();
     await handler(
       createReq({
