@@ -13,6 +13,7 @@ const { mockPrisma, mockInitiateStkPush, mockDecrypt, mockEncrypt, mockNormalize
       mPesaTransaction: { create: vi.fn(), update: vi.fn() },
       user: { update: vi.fn() },
       alert: { create: vi.fn() },
+      $queryRaw: vi.fn(),
       $transaction: vi.fn(),
     },
   })
