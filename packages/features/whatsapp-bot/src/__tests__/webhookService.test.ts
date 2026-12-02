@@ -188,6 +188,7 @@ describe("WhatsAppWebhookService", () => {
         amount: 500,
         checkoutRequestId: "ws_CO_123",
         merchantRequestId: "m-1",
+        source: "whatsapp-bot",
         status: "PENDING",
         // The transaction is recorded atomically with the booking, so the
         // Daraja callback always finds a linked bookingUid.
@@ -346,6 +347,7 @@ describe("WhatsAppWebhookService", () => {
         amount: 500,
         checkoutRequestId: "ws_CO_123",
         merchantRequestId: "m-1",
+        source: "whatsapp-bot",
         status: "PENDING",
       },
     });
