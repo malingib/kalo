@@ -1,7 +1,7 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from "vitest";
 
 import { SIGNUP_ERROR_CODES } from "../constants";
-import { fetchSignup, isUserAlreadyExistsError, hasCheckoutSession, isAccountUnderReview } from "./fetchSignup";
+import { fetchSignup, isUserAlreadyExistsError, isAccountUnderReview } from "./fetchSignup";
 
 function createJsonResponse(json: unknown, status = 200) {
   return new Response(JSON.stringify(json), {
@@ -77,28 +77,6 @@ describe("isUserAlreadyExistsError", () => {
     };
 
     expect(isUserAlreadyExistsError(result)).toBe(false);
-  });
-});
-
-describe("hasCheckoutSession", () => {
-  it("returns true when checkoutSessionId exists", () => {
-    const result = {
-      ok: false as const,
-      status: 402,
-      error: { message: "Payment required", checkoutSessionId: "cs_123" },
-    };
-
-    expect(hasCheckoutSession(result)).toBe(true);
-  });
-
-  it("returns false when checkoutSessionId is absent", () => {
-    const result = {
-      ok: false as const,
-      status: 409,
-      error: { message: "Error" },
-    };
-
-    expect(hasCheckoutSession(result)).toBe(false);
   });
 });
 
