@@ -3240,7 +3240,8 @@ describe("handleNewBooking", () => {
           const handleNewBooking = getNewBookingHandler();
           const booker = getBooker({
             email: "booker@example.com",
-            name: "Booker",          });
+            name: "Booker",
+          });
 
           const organizerOtherEmail = "organizer2@example.com";
           const organizerDestinationCalendarEmailOnEventType = "organizerEventTypeEmail@example.com";
@@ -3410,8 +3411,7 @@ describe("handleNewBooking", () => {
                 description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
-                currency: "KES",
-metadata: {
+                metadata: {
                   apps: {
                     mpesa: {
                       price: 100,
