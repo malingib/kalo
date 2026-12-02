@@ -2446,6 +2446,7 @@ describe("handleNewBooking", () => {
             eventTypes: [
               {
                 id: 1,
+                currency: "KES",
                 slotInterval: 30,
                 requiresConfirmation: true,
                 length: 30,
