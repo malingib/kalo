@@ -2945,9 +2945,7 @@ describe("handleNewBooking", () => {
           const handleNewBooking = getNewBookingHandler();
           const booker = getBooker({
             email: "booker@example.com",
-            name: "Booker",
-          attendeePhoneNumber: "0712345678",
-          });          const organizer = getOrganizer({
+            name: "Booker",          });          const organizer = getOrganizer({
             name: "Organizer",
             email: "organizer@example.com",
             id: 101,
@@ -2970,6 +2968,7 @@ describe("handleNewBooking", () => {
               {
                 id: 1,
                 title: "Paid Event",
+                currency: "KES",
                 description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
@@ -3013,6 +3012,7 @@ describe("handleNewBooking", () => {
               responses: {
                 email: booker.email,
                 name: booker.name,
+                attendeePhoneNumber: "0712345678",
                 location: { optionValue: "", value: BookingLocations.CalVideo },
               },
             },
@@ -3089,9 +3089,7 @@ describe("handleNewBooking", () => {
           const subscriberUrl = "http://my-webhook.example.com";
           const booker = getBooker({
             email: "booker@example.com",
-            name: "Booker",
-          attendeePhoneNumber: "0712345678",
-          });
+            name: "Booker",          });
 
           const organizer = getOrganizer({
             name: "Organizer",
@@ -3158,6 +3156,7 @@ describe("handleNewBooking", () => {
               responses: {
                 email: booker.email,
                 name: booker.name,
+                attendeePhoneNumber: "0712345678",
                 location: { optionValue: "", value: BookingLocations.CalVideo },
               },
             },
@@ -3237,9 +3236,7 @@ describe("handleNewBooking", () => {
           const handleNewBooking = getNewBookingHandler();
           const booker = getBooker({
             email: "booker@example.com",
-            name: "Booker",
-          attendeePhoneNumber: "0712345678",
-          });
+            name: "Booker",          });
 
           const organizerOtherEmail = "organizer2@example.com";
           const organizerDestinationCalendarEmailOnEventType = "organizerEventTypeEmail@example.com";
@@ -3305,6 +3302,7 @@ describe("handleNewBooking", () => {
               responses: {
                 email: booker.email,
                 name: booker.name,
+                attendeePhoneNumber: "0712345678",
                 location: { optionValue: "", value: BookingLocations.CalVideo },
               },
             },
@@ -3404,6 +3402,7 @@ describe("handleNewBooking", () => {
               {
                 id: 1,
                 title: "Paid Event",
+                currency: "KES",
                 description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
@@ -3444,6 +3443,7 @@ describe("handleNewBooking", () => {
               responses: {
                 email: booker.email,
                 name: booker.name,
+                attendeePhoneNumber: "0712345678",
                 location: { optionValue: "", value: "New York" },
               },
             },
@@ -3523,6 +3523,7 @@ describe("handleNewBooking", () => {
           responses: {
             email: booker.email,
             name: booker.name,
+                attendeePhoneNumber: "0712345678",
             location: { optionValue: "", value: "New York" },
           },
         },
@@ -3581,6 +3582,7 @@ describe("handleNewBooking", () => {
           responses: {
             email: booker.email,
             name: booker.name,
+                attendeePhoneNumber: "0712345678",
             location: { optionValue: "", value: "New York" },
           },
         },
@@ -3644,6 +3646,7 @@ describe("handleNewBooking", () => {
           responses: {
             email: booker.email,
             name: booker.name,
+                attendeePhoneNumber: "0712345678",
             location: { optionValue: "", value: "New York" },
           },
         },
@@ -3700,6 +3703,7 @@ describe("handleNewBooking", () => {
           responses: {
             email: booker.email,
             name: booker.name,
+                attendeePhoneNumber: "0712345678",
             location: { optionValue: "", value: "New York" },
           },
         },
@@ -3761,6 +3765,7 @@ describe("handleNewBooking", () => {
           responses: {
             email: booker.email,
             name: booker.name,
+                attendeePhoneNumber: "0712345678",
             location: { optionValue: "", value: "New York" },
           },
         },
@@ -3822,6 +3827,7 @@ describe("handleNewBooking", () => {
           responses: {
             email: booker.email,
             name: booker.name,
+                attendeePhoneNumber: "0712345678",
             location: { optionValue: "", value: "New York" },
           },
         },
