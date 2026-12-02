@@ -128,7 +128,7 @@ const handlePayment = async ({
                 style: "currency",
                 currency: currency,
               }).format(opt.price || 0)})`;
-              return formattedValue === selectedValue;
+              return formattedValue === selectedValue || selectedValue === opt.value || selectedValue.startsWith(`${opt.value} (`);
             });
           } else {
             // For select, match by direct value
