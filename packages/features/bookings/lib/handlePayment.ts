@@ -128,7 +128,8 @@ const handlePayment = async ({
                 style: "currency",
                 currency: currency,
               }).format(opt.price || 0)})`;
-              return formattedValue === selectedValue;
+              const normalize = (value: string) => value.replace(/\\s+/g, " ").trim();
+              return normalize(formattedValue) === normalize(String(selectedValue));
             });
           } else {
             // For select, match by direct value
