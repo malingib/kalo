@@ -1,6 +1,5 @@
 /**
- * These tests are i                attendeePhoneNumber: "0712345678",
-ntegration tests that test the flow from receiving a api/book/event request and then verifying
+ * These tests are integration tests that test the flow from receiving a api/book/event request and then verifying
  * - database entries created in In-MEMORY DB using prismock
  * - emails sent by checking the testEmails global variable
  * - webhooks fired by mocking fetch
@@ -2719,6 +2718,7 @@ describe("handleNewBooking", () => {
               responses: {
                 email: booker.email,
                 name: booker.name,
+                attendeePhoneNumber: "0712345678",
                 location: { optionValue: "", value: BookingLocations.CalVideo },
               },
             },
