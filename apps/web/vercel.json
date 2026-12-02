@@ -1,9 +1,4 @@
 {
   "framework": "nextjs",
-  "crons": [
-    {
-      "path": "/api/cron/mpesa-subscriptions",
-      "schedule": "*/10 * * * *"
-    }
-  ]
+  "crons": []
 }
