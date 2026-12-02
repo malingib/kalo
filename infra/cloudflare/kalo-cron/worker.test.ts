@@ -22,10 +22,16 @@ describe("Kalo Cloudflare cron schedule", () => {
     expect(paths).not.toContain("/api/cron/mpesa-subscriptions");
   });
 
-  it("retains the UTC midnight maintenance jobs", () => {
+  it("retains the UTC midnight cleanup job", () => {
     const paths = scheduledJobs(new Date("2026-12-04T00:00:00.000Z")).map((job) => job.path);
 
     expect(paths).toContain("/api/tasks/cleanup");
+    expect(paths).toContain("/api/cron/mpesa-subscriptions");
+  });
+
+  it("retains the daily calendar cleanup at 03:00 UTC", () => {
+    const paths = scheduledJobs(new Date("2026-12-04T03:00:00.000Z")).map((job) => job.path);
+
     expect(paths).toContain("/api/cron/calendar-subscriptions-cleanup");
     expect(paths).toContain("/api/cron/mpesa-subscriptions");
   });
