@@ -2971,6 +2971,7 @@ describe("handleNewBooking", () => {
                 id: 1,
                 title: "Paid Event",
                 description: "It's a test Paid Event",
+                description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
                 metadata: {
@@ -3404,6 +3405,7 @@ describe("handleNewBooking", () => {
               {
                 id: 1,
                 title: "Paid Event",
+                description: "It's a test Paid Event",
                 description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
