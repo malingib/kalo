@@ -2681,9 +2681,6 @@ describe("handleNewBooking", () => {
             eventTypes: [
               {
                 id: 1,
-                title: "Paid Event",
-                price: 100,
-                currency: "KES",
                 slotInterval: 30,
                 requiresConfirmation: true,
                 metadata: {
@@ -2718,7 +2715,6 @@ describe("handleNewBooking", () => {
               responses: {
                 email: booker.email,
                 name: booker.name,
-                attendeePhoneNumber: "0712345678",
                 location: { optionValue: "", value: BookingLocations.CalVideo },
               },
             },
