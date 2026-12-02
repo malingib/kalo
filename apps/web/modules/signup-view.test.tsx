@@ -5,11 +5,9 @@ import { useForm, FormProvider } from "react-hook-form";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { signupSchema as apiSignupSchema } from "@kalo/prisma/zod-utils";
-
-const signupSchema = apiSignupSchema.extend({
-  apiError: z.string().optional(),
-  cfToken: z.string().optional(),
+const signupSchema = z.object({
+  email: z.string().email("Invalid email"),
+  password: z.string().min(1, "Password is required"),
 });
 
 type FormValues = z.infer<typeof signupSchema>;
@@ -18,7 +16,6 @@ function TestSignupForm() {
   const formMethods = useForm<FormValues>({
     resolver: zodResolver(signupSchema),
     defaultValues: {
-      username: "",
       email: "",
       password: "",
     },
