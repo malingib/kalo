@@ -133,7 +133,7 @@ const handlePayment = async ({
               return (
                 normalizedSelectedValue === normalize(formattedValue) ||
                 normalizedSelectedValue === normalize(opt.value) ||
-                normalizedSelectedValue.startsWith(`${normalize(opt.value)} (`)
+                String(normalizedSelectedValue).startsWith(`${normalize(opt.value)} (`)
               );
             });
           } else {
