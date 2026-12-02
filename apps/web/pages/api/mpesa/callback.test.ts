@@ -406,6 +406,12 @@ describe("M-Pesa callback", () => {  it("rejects callbacks without a checkout re
         paymentId: 99,
       });
     (mockPrisma.payment.findFirst as Mock).mockResolvedValue({ id: 99 });
+    (mockPrisma.mPesaTransaction.updateMany as Mock).mockResolvedValue({ count: 1 });
+    (mockPrisma.booking.findFirst as Mock).mockResolvedValue({
+      id: 123,
+      userId: 42,
+      status: BookingStatus.PENDING,
+    });
 
     (mockPrisma.mPesaTransaction.update as Mock).mockResolvedValue({
       ...PENDING_TX,
