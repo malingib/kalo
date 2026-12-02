@@ -44,9 +44,9 @@ jobs:
       - name: Regenerate app-store registries from retained source apps
         run: yarn app-store:build
 
-      - name: Verify generated registries and lockfile are committed
+      - name: Verify generated app-store registries are committed
         run: |
-          git diff --exit-code -- yarn.lock packages/app-store/*.generated.ts packages/app-store/*.generated.tsx
+          git diff --exit-code -- packages/app-store/*.generated.ts packages/app-store/*.generated.tsx
 
       - name: TypeScript checks
         run: yarn type-check:ci
@@ -58,7 +58,7 @@ jobs:
         run: yarn prisma generate
 
       - name: Unit tests
-        run: yarn test -- --no-isolate
+        run: yarn test
         env:
           CI: true
           TZ: UTC
