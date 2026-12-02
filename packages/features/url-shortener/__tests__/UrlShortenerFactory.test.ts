@@ -33,7 +33,6 @@ vi.mock("@kalo/prisma", () => ({
   default: {},
 }));
 
-import { DubShortener } from "../providers/DubShortener";
 import { NoopShortener } from "../providers/NoopShortener";
 import { SinkShortener } from "../providers/SinkShortener";
 import { UrlShortenerFactory } from "../UrlShortenerFactory";
@@ -132,7 +131,7 @@ describe("UrlShortenerFactory", () => {
 
       const provider = await UrlShortenerFactory.create({ userId: 1, teamId: 2 });
 
-      expect(provider).toBeInstanceOf(DubShortener);
+      expect(provider).toBeInstanceOf(NoopShortener);
     });
 
     it("skips team check when teamId is null", async () => {
@@ -152,7 +151,7 @@ describe("UrlShortenerFactory", () => {
 
       const provider = await UrlShortenerFactory.create({ userId: 1, teamId: 2 });
 
-      expect(provider).toBeInstanceOf(DubShortener);
+      expect(provider).toBeInstanceOf(NoopShortener);
       expect(mockCheckIfUserHasFeature).not.toHaveBeenCalled();
       expect(mockCheckIfTeamHasFeature).not.toHaveBeenCalled();
       expect(mockCheckIfFeatureIsEnabledGlobally).not.toHaveBeenCalled();
@@ -170,7 +169,7 @@ describe("UrlShortenerFactory", () => {
 
       const provider = await UrlShortenerFactory.create({ userId: 1 });
 
-      expect(provider).toBeInstanceOf(DubShortener);
+      expect(provider).toBeInstanceOf(NoopShortener);
     });
   });
 });
