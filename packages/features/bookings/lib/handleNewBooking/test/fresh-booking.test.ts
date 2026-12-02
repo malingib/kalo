@@ -2680,6 +2680,9 @@ describe("handleNewBooking", () => {
             eventTypes: [
               {
                 id: 1,
+                title: "Paid Event",
+                price: 100,
+                currency: "KES",
                 slotInterval: 30,
                 requiresConfirmation: true,
                 metadata: {
@@ -2973,6 +2976,7 @@ describe("handleNewBooking", () => {
                 id: 1,
                 title: "Paid Event",
                 description: "It's a test Paid Event",
+                price: 100,
                 currency: "KES",
                 slotInterval: 30,
                 requiresConfirmation: false,
@@ -3408,6 +3412,7 @@ describe("handleNewBooking", () => {
                 id: 1,
                 title: "Paid Event",
                 description: "It's a test Paid Event",
+                price: 100,
                 currency: "KES",
                 slotInterval: 30,
                 requiresConfirmation: false,
