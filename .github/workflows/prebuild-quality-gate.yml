@@ -35,6 +35,12 @@ jobs:
       - name: Check out repository with project cache settings
         uses: ./.github/actions/cache-checkout
 
+      # Keep lockfile resolution on the same Node runtime as the install action.
+      - name: Use Node v20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: v20.x
+
       - name: Refresh Yarn lockfile for workspace removals
         run: yarn install --mode=update-lockfile
 
