@@ -35,6 +35,13 @@ jobs:
       - name: Check out repository with project cache settings
         uses: ./.github/actions/cache-checkout
 
+      # Pin Node before the lockfile refresh; otherwise the runner's default
+      # Node version can differ from the version used by the Yarn install action.
+      - name: Use Node v20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: v20.x
+
       - name: Refresh Yarn lockfile for workspace removals
         run: yarn install --mode=update-lockfile
 
