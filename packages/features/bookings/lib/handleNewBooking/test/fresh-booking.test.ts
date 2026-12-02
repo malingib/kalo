@@ -2590,6 +2590,7 @@ describe("handleNewBooking", () => {
               responses: {
                 email: booker.email,
                 name: booker.name,
+                attendeePhoneNumber: "0712345678",
                 location: { optionValue: "", value: BookingLocations.CalVideo },
               },
             },
@@ -2951,7 +2952,6 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
-            attendeePhoneNumber: "0712345678",
           });          const organizer = getOrganizer({
             name: "Organizer",
             email: "organizer@example.com",
