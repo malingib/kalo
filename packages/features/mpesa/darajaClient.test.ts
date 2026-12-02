@@ -182,8 +182,9 @@ describe("DarajaClient.initiateStkPush", () => {
     );
 
     const request = DarajaClient.initiateStkPush(baseOptions);
+    const rejection = expect(request).rejects.toThrow("M-Pesa STK Push request timed out");
     await vi.advanceTimersByTimeAsync(15_000);
-    await expect(request).rejects.toThrow("M-Pesa STK Push request timed out");
+    await rejection;
     expect(isDarajaStkOutcomeUncertain(new Error("M-Pesa STK Push request timed out"))).toBe(true);
   });
 
@@ -217,9 +218,10 @@ describe("DarajaClient.initiateStkPush", () => {
     );
 
     const request = DarajaClient.initiateStkPush(baseOptions);
+    const rejection = expect(request).rejects.toThrow("M-Pesa auth request timed out");
     await vi.advanceTimersByTimeAsync(15_000);
 
-    await expect(request).rejects.toThrow("M-Pesa auth request timed out");
+    await rejection;
   });
 
   it("rejects an OAuth response without an access token", async () => {
