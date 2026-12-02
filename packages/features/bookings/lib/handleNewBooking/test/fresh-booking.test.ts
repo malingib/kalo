@@ -2945,7 +2945,8 @@ describe("handleNewBooking", () => {
           const handleNewBooking = getNewBookingHandler();
           const booker = getBooker({
             email: "booker@example.com",
-            name: "Booker",          });          const organizer = getOrganizer({
+            name: "Booker",
+          });          const organizer = getOrganizer({
             name: "Organizer",
             email: "organizer@example.com",
             id: 101,
@@ -2972,7 +2973,8 @@ describe("handleNewBooking", () => {
                 description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
-                metadata: {
+                currency: "KES",
+metadata: {
                   apps: {
                     // EventType is connected to mpesa.
                     mpesa: {
@@ -3116,7 +3118,8 @@ describe("handleNewBooking", () => {
                 id: 1,
                 slotInterval: 30,
                 requiresConfirmation: true,
-                metadata: {
+                currency: "KES",
+metadata: {
                   apps: {
                     mpesa: {
                       price: 100,
@@ -3406,7 +3409,8 @@ describe("handleNewBooking", () => {
                 description: "It's a test Paid Event",
                 slotInterval: 30,
                 requiresConfirmation: false,
-                metadata: {
+                currency: "KES",
+metadata: {
                   apps: {
                     mpesa: {
                       price: 100,
