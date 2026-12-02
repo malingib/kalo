@@ -33,7 +33,6 @@ vi.mock("@kalo/prisma", () => ({
   default: {},
 }));
 
-import { DubShortener } from "../providers/DubShortener";
 import { NoopShortener } from "../providers/NoopShortener";
 import { SinkShortener } from "../providers/SinkShortener";
 import { UrlShortenerFactory } from "../UrlShortenerFactory";
@@ -125,7 +124,7 @@ describe("UrlShortenerFactory", () => {
       expect(mockCheckIfTeamHasFeature).toHaveBeenCalledWith(2, "sink-shortener");
     });
 
-    it("returns DubShortener when both user and team flags are off", async () => {
+    it("returns NoopShortener when both user and team flags are off", async () => {
       vi.stubEnv("SINK_API_URL", "https://sink.test.com");
       vi.stubEnv("SINK_API_KEY", "test-key");
       vi.stubEnv("DUB_API_KEY", "dub-test-key");
