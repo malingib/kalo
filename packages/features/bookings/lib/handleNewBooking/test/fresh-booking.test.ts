@@ -111,6 +111,7 @@ describe("handleNewBooking", () => {
         const booker = getBooker({
           email: "booker@example.com",
           name: "Booker",
+            attendeePhoneNumber: "0712345678",
         });
 
         const organizerOtherEmail = "organizer2@example.com";
@@ -294,6 +295,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -445,6 +447,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -591,6 +594,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -702,6 +706,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -859,6 +864,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1007,6 +1013,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1101,6 +1108,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1185,6 +1193,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1277,6 +1286,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1370,6 +1380,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1474,6 +1485,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1563,6 +1575,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1657,6 +1670,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1717,6 +1731,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1802,6 +1817,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -1884,6 +1900,7 @@ describe("handleNewBooking", () => {
             const booker = getBooker({
               email: "booker@example.com",
               name: "Booker",
+            attendeePhoneNumber: "0712345678",
             });
 
             const organizer = getOrganizer({
@@ -1956,6 +1973,7 @@ describe("handleNewBooking", () => {
             const booker = getBooker({
               email: "booker@example.com",
               name: "Booker",
+            attendeePhoneNumber: "0712345678",
             });
 
             const organizer = getOrganizer({
@@ -2043,6 +2061,7 @@ describe("handleNewBooking", () => {
             const booker = getBooker({
               email: "booker@example.com",
               name: "Booker",
+            attendeePhoneNumber: "0712345678",
             });
 
             const organizer = getOrganizer({
@@ -2128,6 +2147,7 @@ describe("handleNewBooking", () => {
               const booker = getBooker({
                 email: "booker@example.com",
                 name: "Booker",
+            attendeePhoneNumber: "0712345678",
               });
 
               const organizer = getOrganizer({
@@ -2210,6 +2230,7 @@ describe("handleNewBooking", () => {
               const booker = getBooker({
                 email: "booker@example.com",
                 name: "Booker",
+            attendeePhoneNumber: "0712345678",
               });
 
               const organizer = getOrganizer({
@@ -2303,6 +2324,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -2422,6 +2444,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -2530,6 +2553,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
           const subscriberUrl = "http://my-webhook.example.com";
 
@@ -2656,6 +2680,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -2769,6 +2794,7 @@ describe("handleNewBooking", () => {
         const booker = getBooker({
           email: "booker@example.org",
           name: "Booker",
+            attendeePhoneNumber: "0712345678",
         });
         const organizer = TestData.users.example;
 
@@ -2838,6 +2864,7 @@ describe("handleNewBooking", () => {
         const booker = getBooker({
           email: "booker@example.com",
           name: "Booker",
+            attendeePhoneNumber: "0712345678",
         });
 
         const organizer = getOrganizer({
@@ -2951,6 +2978,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           attendeePhoneNumber: "0712345678",
           });          const organizer = getOrganizer({
             name: "Organizer",
@@ -3097,6 +3125,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           attendeePhoneNumber: "0712345678",
           });
 
@@ -3123,6 +3152,9 @@ describe("handleNewBooking", () => {
             eventTypes: [
               {
                 id: 1,
+                title: "Paid Event",
+                price: 100,
+                currency: "KES",
                 slotInterval: 30,
                 requiresConfirmation: true,
                 metadata: {
@@ -3245,6 +3277,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           attendeePhoneNumber: "0712345678",
           });
 
@@ -3395,6 +3428,7 @@ describe("handleNewBooking", () => {
           const booker = getBooker({
             email: "booker@example.com",
             name: "Booker",
+            attendeePhoneNumber: "0712345678",
           });
 
           const organizer = getOrganizer({
@@ -3514,6 +3548,7 @@ describe("handleNewBooking", () => {
       const booker = getBooker({
         email: "booker@example.com",
         name: "Booker",
+            attendeePhoneNumber: "0712345678",
       });
 
       const organizer = getOrganizer({
@@ -3572,6 +3607,7 @@ describe("handleNewBooking", () => {
       const booker = getBooker({
         email: "booker@example.com",
         name: "Booker",
+            attendeePhoneNumber: "0712345678",
       });
 
       const organizer = getOrganizer({
@@ -3634,6 +3670,7 @@ describe("handleNewBooking", () => {
       const booker = getBooker({
         email: "booker@example.com",
         name: "Booker",
+            attendeePhoneNumber: "0712345678",
       });
 
       const organizer = getOrganizer({
@@ -3689,6 +3726,7 @@ describe("handleNewBooking", () => {
       const booker = getBooker({
         email: "booker@example.com",
         name: "Booker",
+            attendeePhoneNumber: "0712345678",
       });
 
       const organizer = getOrganizer({
@@ -3750,6 +3788,7 @@ describe("handleNewBooking", () => {
       const booker = getBooker({
         email: "booker@example.com",
         name: "Booker",
+            attendeePhoneNumber: "0712345678",
       });
 
       const organizer = getOrganizer({
@@ -3811,6 +3850,7 @@ describe("handleNewBooking", () => {
       const booker = getBooker({
         email: "booker@example.com",
         name: "Booker",
+            attendeePhoneNumber: "0712345678",
       });
 
       const organizer = getOrganizer({
