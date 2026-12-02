@@ -14,6 +14,7 @@ const { mockPrisma, mockInitiateStkPush, mockDecrypt, mockEncrypt, mockNormalize
       user: { update: vi.fn() },
       alert: { create: vi.fn() },
       $transaction: vi.fn(),
+      $queryRaw: vi.fn().mockResolvedValue([]),
     },
   })
 );
