@@ -3,12 +3,17 @@
   "compilerOptions": {
     "moduleResolution": "bundler",
     "paths": {
+      "app/*": ["./app/*"],
+      "react-timezone-select": ["../../node_modules/react-timezone-select/dist/esm/dist/index.d.ts"],
+      "package.json": ["./package.json"],
       "~/*": ["./modules/*"],
       "@components/*": ["./components/*"],
       "@pages/*": ["./pages/*"],
       "@lib/*": ["./lib/*"],
       "@server/*": ["./server/*"],
       "@prisma/client/*": ["../../packages/prisma/client/*"],
+      "@kalo/atoms/*": ["../../packages/platform/atoms/*"],
+      "@kalo/platform-libraries": ["../../packages/platform/libraries/index.ts"],
       "@kalo/testing/*": ["./../../packages/testing/src/*"],
       "@coss/ui/*": ["./../../packages/coss-ui/src/*"]
     },

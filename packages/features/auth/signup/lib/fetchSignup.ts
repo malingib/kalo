@@ -16,6 +16,7 @@ type SignupSuccessResponse = {
 
 type SignupErrorResponse = {
   message: string;
+  checkoutSessionId?: string;
 };
 
 type SignupResponse = SignupSuccessResponse | SignupErrorResponse;
@@ -84,6 +85,10 @@ export function isUserAlreadyExistsError(result: SignupResult): boolean {
   return (
     !result.ok && result.status === 409 && result.error.message === SIGNUP_ERROR_CODES.USER_ALREADY_EXISTS
   );
+}
+
+export function hasCheckoutSession(result: SignupResult): boolean {
+  return !result.ok && typeof result.error.checkoutSessionId === "string" && result.error.checkoutSessionId.length > 0;
 }
 
 export function isAccountUnderReview(result: SignupResult): boolean {

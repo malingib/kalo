@@ -14,6 +14,7 @@ const { mockPrisma, mockInitiateStkPush, mockDecrypt, mockEncrypt, mockNormalize
       user: { update: vi.fn() },
       alert: { create: vi.fn() },
       $transaction: vi.fn(),
+      $queryRaw: vi.fn().mockResolvedValue([]),
     },
   })
 );
@@ -55,7 +56,8 @@ describe("native M-Pesa booking PaymentService", () => {
     vi.stubEnv("MPESA_CREDENTIALS_ENCRYPTION_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
 
     mockPrisma.$transaction.mockImplementation(async (operation: unknown) => {
-      if (typeof operation === "function") return operation(mockPrisma);
+      const transactionClient = { ...mockPrisma, $queryRaw: vi.fn().mockResolvedValue([]) };
+      if (typeof operation === "function") return operation(transactionClient);
       return Promise.all(operation as Promise<unknown>[]);
     });
     mockPrisma.booking.findUnique.mockResolvedValue(booking);

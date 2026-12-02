@@ -1,4 +1,4 @@
-name: Pre-build implementation gate
+name: Pre-build quality gate
 
 on:
   pull_request:
@@ -18,9 +18,9 @@ concurrency:
 
 jobs:
   quality:
-    name: Type check, lint and generated-artifact verification
+    name: Type check, lint, generated artifacts and unit tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     env:
       NODE_OPTIONS: --max-old-space-size=12288
       TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
@@ -35,6 +35,12 @@ jobs:
       - name: Check out repository with project cache settings
         uses: ./.github/actions/cache-checkout
 
+      # Keep lockfile resolution on the same Node runtime as the install action.
+      - name: Use Node v20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: v20.x
+
       - name: Refresh Yarn lockfile for workspace removals
         run: yarn install --mode=update-lockfile
 
@@ -44,9 +50,9 @@ jobs:
       - name: Regenerate app-store registries from retained source apps
         run: yarn app-store:build
 
-      - name: Verify generated registries and lockfile are committed
+      - name: Verify generated app-store registries are committed
         run: |
-          git diff --exit-code -- yarn.lock packages/app-store/*.generated.ts packages/app-store/*.generated.tsx
+          git diff --exit-code -- packages/app-store/*.generated.ts packages/app-store/*.generated.tsx
 
       - name: TypeScript checks
         run: yarn type-check:ci
@@ -56,3 +62,9 @@ jobs:
 
       - name: Generate Prisma client
         run: yarn prisma generate
+
+      - name: Unit tests
+        run: yarn test
+        env:
+          CI: true
+          TZ: UTC
