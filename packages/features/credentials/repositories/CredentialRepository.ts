@@ -45,13 +45,14 @@ export class CredentialRepository {
   }
 
   async findByIdWithDelegationCredential(id: number) {
-    return this.prismaClient.credential.findUnique({
+    const credential = await this.prismaClient.credential.findUnique({
       where: { id },
       select: {
         ...credentialForCalendarServiceSelect,
         delegationCredential: true,
       },
     });
+    return buildNonDelegationCredential(credential);
   }
 
   static async create(data: CredentialCreateInput) {
@@ -93,12 +94,10 @@ export class CredentialRepository {
   }
 
   static async findFirstByAppIdAndUserId({ appId, userId }: { appId: string; userId: number }) {
-    return await prisma.credential.findFirst({
-      where: {
-        appId,
-        userId,
-      },
+    const credential = await prisma.credential.findFirst({
+      where: { appId, userId },
     });
+    return buildNonDelegationCredential(credential);
   }
 
   static async findFirstByUserIdAndType({ userId, type }: { userId: number; type: string }) {
@@ -152,7 +151,7 @@ export class CredentialRepository {
       },
     });
 
-    return dbCredential;
+    return buildNonDelegationCredential(dbCredential);
   }
 
   static async findAllDelegationByUserIdsListAndDelegationCredentialIdAndType({
@@ -195,12 +194,11 @@ export class CredentialRepository {
       take,
     });
     return delegationUserCredentials.map(({ delegationCredentialId, ...rest }) => {
-      return {
+      return buildNonDelegationCredential({
         ...rest,
         // We queried only those where delegationCredentialId is not null
-
         delegationCredentialId: delegationCredentialId!,
-      };
+      });
     });
   }
 
@@ -227,7 +225,7 @@ export class CredentialRepository {
       });
     }
 
-    return delegationUserCredentials[0];
+    return buildNonDelegationCredential(delegationUserCredentials[0]);
   }
 
   static async updateWhereUserIdAndDelegationCredentialId({
@@ -258,7 +256,6 @@ export class CredentialRepository {
     type,
     key,
     appId,
-    encryptedKey,
   }: {
     userId: number;
     delegationCredentialId: string;
@@ -293,15 +290,11 @@ export class CredentialRepository {
     appId: string | null;
     teamId: number;
   }) {
-    return await prisma.credential.findFirst({
-      where: {
-        teamId,
-        appId,
-      },
-      include: {
-        app: true,
-      },
+    const credential = await prisma.credential.findFirst({
+      where: { teamId, appId },
+      include: { app: true },
     });
+    return buildNonDelegationCredential(credential);
   }
 
   static async findPaymentCredentialByAppIdAndUserId({
@@ -311,15 +304,11 @@ export class CredentialRepository {
     appId: string | null;
     userId: number;
   }) {
-    return await prisma.credential.findFirst({
-      where: {
-        userId,
-        appId,
-      },
-      include: {
-        app: true,
-      },
+    const credential = await prisma.credential.findFirst({
+      where: { userId, appId },
+      include: { app: true },
     });
+    return buildNonDelegationCredential(credential);
   }
 
   static async findPaymentCredentialByAppIdAndUserIdOrTeamId({
@@ -332,15 +321,11 @@ export class CredentialRepository {
     teamId?: number | null;
   }) {
     const idToSearchObject = teamId ? { teamId } : { userId };
-    return await prisma.credential.findFirst({
-      where: {
-        ...idToSearchObject,
-        appId,
-      },
-      include: {
-        app: true,
-      },
+    const credential = await prisma.credential.findFirst({
+      where: { ...idToSearchObject, appId },
+      include: { app: true },
     });
+    return buildNonDelegationCredential(credential);
   }
 
   findByTeamIdAndSlugs({ teamId, slugs }: { teamId: number; slugs: string[] }) {
@@ -383,25 +368,19 @@ export class CredentialRepository {
     value: Prisma.InputJsonValue;
     keyFields?: string[];
   }) {
-    const credential = await this.prismaClient.credential.findFirst({
-      where: {
-        appId,
-        key: {
-          path: keyPath,
-          equals: value,
-        },
-      },
+    // Credential secrets are encrypted at rest, so JSON-path filtering must be
+    // performed after decrypting server-side rather than querying the legacy
+    // plaintext JSON column.
+    const candidates = await this.prismaClient.credential.findMany({
+      where: { appId },
       select: {
         ...safeCredentialSelect,
+        key: true,
+        encryptedKey: true,
         integrationAttributeSyncs: {
           select: {
             id: true,
-            attributeSyncRule: {
-              select: {
-                id: true,
-                rule: true,
-              },
-            },
+            attributeSyncRule: { select: { id: true, rule: true } },
             syncFieldMappings: {
               select: {
                 id: true,
@@ -412,25 +391,41 @@ export class CredentialRepository {
             },
           },
         },
-        key: keyFields ? true : false,
       },
     });
 
-    if (!credential || !keyFields) {
-      return credential;
+    const expected = JSON.stringify(value);
+    for (const candidate of candidates) {
+      const hydrated = buildNonDelegationCredential(candidate);
+      const key = hydrated?.key as Record<string, unknown> | undefined;
+      if (!key) continue;
+
+      let actual: unknown = key;
+      for (const segment of keyPath) {
+        if (!actual || typeof actual !== "object" || !(segment in actual)) {
+          actual = undefined;
+          break;
+        }
+        actual = (actual as Record<string, unknown>)[segment];
+      }
+      if (JSON.stringify(actual) !== expected) continue;
+
+      if (!keyFields) {
+        const { key: _key, encryptedKey: _encryptedKey, ...safeCredential } = hydrated;
+        return safeCredential;
+      }
+
+      const filteredKey = keyFields.reduce(
+        (acc, field) => {
+          if (field in key) acc[field] = key[field];
+          return acc;
+        },
+        {} as Record<string, unknown>
+      );
+      const { encryptedKey: _encryptedKey, ...credentialWithoutEnvelope } = hydrated;
+      return { ...credentialWithoutEnvelope, key: filteredKey };
     }
 
-    const key = credential.key as Record<string, unknown>;
-    const filteredKey = keyFields.reduce(
-      (acc, field) => {
-        if (field in key) {
-          acc[field] = key[field];
-        }
-        return acc;
-      },
-      {} as Record<string, unknown>
-    );
-
-    return { ...credential, key: filteredKey };
+    return null;
   }
 }
