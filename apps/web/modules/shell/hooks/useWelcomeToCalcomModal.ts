@@ -7,8 +7,8 @@ const STORAGE_KEY = "showWelcomeToKaloModal";
 const ORG_MODAL_STORAGE_KEY = "showNewOrgModal";
 
 export function useWelcomeToKaloModal() {
-  const [welcomeToCalcomModal, setWelcomeToCalcomModal] = useQueryState(
-    "welcomeToCalcomModal",
+  const [welcomeToKaloModal, setWelcomeToCalcomModal] = useQueryState(
+    "welcomeToKaloModal",
     parseAsBoolean.withDefault(false)
   );
 
@@ -22,7 +22,7 @@ export function useWelcomeToKaloModal() {
       return;
     }
 
-    if (welcomeToCalcomModal) {
+    if (welcomeToKaloModal) {
       setIsOpen(true);
       return;
     }
@@ -30,7 +30,7 @@ export function useWelcomeToKaloModal() {
     if (sessionStorage.getItem(STORAGE_KEY) === "true") {
       setIsOpen(true);
     }
-  }, [welcomeToCalcomModal]);
+  }, [welcomeToKaloModal]);
 
   const closeModal = () => {
     setIsOpen(false);
