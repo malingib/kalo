@@ -7,6 +7,7 @@ import { appStoreMetadata } from "@kalo/app-store/appStoreMetaData";
 import { CREDENTIAL_SYNC_SECRET, CREDENTIAL_SYNC_SECRET_HEADER_NAME } from "@kalo/lib/constants";
 import { APP_CREDENTIAL_SHARING_ENABLED } from "@kalo/lib/constants";
 import { symmetricDecrypt } from "@kalo/lib/crypto";
+import { buildCredentialCreateData, buildCredentialUpdateData } from "@kalo/features/credentials/services/CredentialDataService";
 import prisma from "@kalo/prisma";
 
 const appCredentialWebhookRequestBodySchema = z.object({
@@ -81,19 +82,17 @@ async function postHandler(request: NextRequest) {
         where: {
           id: appCredential.id,
         },
-        data: {
-          key: keys,
-        },
+        data: buildCredentialUpdateData(appMetadata.type, keys),
       });
       return NextResponse.json({ message: `Credentials updated for userId: ${reqBody.userId}` });
     } else {
       await prisma.credential.create({
-        data: {
+        data: buildCredentialCreateData({
           key: keys,
           userId: reqBody.userId,
           appId: appMetadata.slug,
           type: appMetadata.type,
-        },
+        }),
       });
       return NextResponse.json({ message: `Credentials created for userId: ${reqBody.userId}` });
     }
