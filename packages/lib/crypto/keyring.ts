@@ -3,7 +3,7 @@ import process from "node:process";
 
 type KeyringName = "CREDENTIALS";
 
-type SecretEnvelopeV1 = {
+export type SecretEnvelopeV1 = {
   v: 1;
   alg: "AES-256-GCM";
   ring: KeyringName;
