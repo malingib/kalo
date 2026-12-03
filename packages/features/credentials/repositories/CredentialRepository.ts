@@ -172,12 +172,20 @@ export class CredentialRepository {
   }
 
   static async findAllDelegationByTypeIncludeUserAndTake({ type, take }: { type: string; take: number }) {
-    const delegationUserCredentials = await prisma.credential.findMany({
+    // This query is specifically for delegation records. Preserve the non-null
+    // delegationCredentialId instead of passing these rows through the
+    // non-delegation credential hydrator, which intentionally nulls that field.
+    // Select only the fields consumed by the selected-calendars cron; no secret
+    // payload (plaintext or encrypted) is needed by this workflow.
+    return prisma.credential.findMany({
       where: {
         delegationCredentialId: { not: null },
         type,
       },
-      include: {
+      select: {
+        id: true,
+        userId: true,
+        delegationCredentialId: true,
         user: {
           select: {
             email: true,
@@ -186,13 +194,6 @@ export class CredentialRepository {
         },
       },
       take,
-    });
-    return delegationUserCredentials.map(({ delegationCredentialId, ...rest }) => {
-      return buildNonDelegationCredential({
-        ...rest,
-        // We queried only those where delegationCredentialId is not null
-        delegationCredentialId: delegationCredentialId!,
-      });
     });
   }
 
