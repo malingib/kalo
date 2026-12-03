@@ -4,7 +4,6 @@ import { redirect } from "next/navigation";
 
 import { checkOnboardingRedirect } from "@kalo/features/auth/lib/onboardingUtils";
 import { getServerSession } from "@kalo/features/auth/lib/getServerSession";
-import { Logo } from "@kalo/ui/components/logo/Logo";
 import { buildLegacyRequest } from "@lib/buildLegacyCtx";
 
 export const metadata = {
@@ -55,7 +54,7 @@ const steps = [
 function Brand() {
   return (
     <Link href="/" aria-label="Kalo home" className="inline-flex items-center gap-2.5">
-      <Logo src="/api/logo" />
+      <img src="/api/logo" alt="Kalo" className="h-9 w-auto" />
     </Link>
   );
 }
