@@ -4,6 +4,7 @@ import type { EmbedProps } from "app/WithEmbedSSR";
 import { useSearchParams } from "next/navigation";
 
 import { BookerWebWrapper as Booker } from "@kalo/web/modules/bookings/components/BookerWebWrapper";
+import { buildWhatsAppContactLink } from "../../event-types/lib/buildWhatsAppShareLink";
 import { getBookerWrapperClasses } from "@kalo/features/bookings/Booker/utils/getBookerWrapperClasses";
 
 import type { inferSSRProps } from "@lib/types/inferSSRProps";
@@ -24,7 +25,7 @@ export const getMultipleDurationValue = (
   return defaultValue;
 };
 
-function Type({ slug, user, isEmbed, booking, isBrandingHidden, eventData, orgBannerUrl }: PageProps) {
+function Type({ slug, user, isEmbed, booking, isBrandingHidden, eventData, orgBannerUrl, whatsappNumber }: PageProps) {
   const searchParams = useSearchParams();
 
   return (
@@ -48,6 +49,21 @@ function Type({ slug, user, isEmbed, booking, isBrandingHidden, eventData, orgBa
             eventData.length
           )}
         />
+        {whatsappNumber && (
+          <div className="mx-auto mt-4 max-w-3xl px-4 text-center">
+            <a
+              href={buildWhatsAppContactLink({
+                phoneNumber: whatsappNumber,
+                message: `Hello, I would like to ask about ${eventData.title} on Kalo.`,
+              }) || undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center justify-center gap-2 rounded-md border border-subtle px-4 py-2 text-sm font-medium text-default transition hover:bg-subtle"
+              data-testid="public-booking-whatsapp-contact">
+              Contact on WhatsApp
+            </a>
+          </div>
+        )}
       </main>
     </BookingPageErrorBoundary>
   );
