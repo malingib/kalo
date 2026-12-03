@@ -116,6 +116,31 @@ describe("WhatsApp webhook", () => {
     expect(mockHandleMessage).toHaveBeenCalled();
   });
 
+  it("fails closed in production when the Meta app secret is not configured", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "");
+    mockGetRawBody.mockResolvedValue(Buffer.from(JSON.stringify(META_PAYLOAD)));
+
+    const res = createRes();
+    await handler(createReq(), res);
+
+    expect(res._status).toBe(503);
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+  });
+
+  it("rejects unsigned legacy bridge payloads in production", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "appsecret");
+    mockGetRawBody.mockResolvedValue(Buffer.from(JSON.stringify({ from: "254712345678", body: "Hi" })));
+
+    const signature = `sha256=${crypto.createHmac("sha256", "appsecret").update(Buffer.from(JSON.stringify({ from: "254712345678", body: "Hi" }))).digest("hex")}`;
+    const res = createRes();
+    await handler(createReq({ headers: { "x-hub-signature-256": signature } }), res);
+
+    expect(res._status).toBe(400);
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+  });
+
   it("answers the Meta verification handshake on GET", async () => {
     vi.stubEnv("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "verify-token");
 
