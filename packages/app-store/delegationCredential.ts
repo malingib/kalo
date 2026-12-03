@@ -1,4 +1,5 @@
 import { CredentialRepository } from "@kalo/features/credentials/repositories/CredentialRepository";
+import { buildNonDelegationCredentials } from "@kalo/lib/delegationCredential";
 import { prisma } from "@kalo/prisma";
 import type { SelectedCalendar } from "@kalo/prisma/client";
 import { credentialForCalendarServiceSelect } from "@kalo/prisma/selects/credential";
@@ -155,15 +156,12 @@ export async function findUniqueDelegationCalendarCredential(_args: {
 }
 
 export async function getUsersCredentialsIncludeServiceAccountKey(user: { id: number; email: string }) {
-  return prisma.credential.findMany({
-    where: {
-      userId: user.id,
-    },
+  const credentials = await prisma.credential.findMany({
+    where: { userId: user.id },
     select: credentialForCalendarServiceSelect,
-    orderBy: {
-      id: "asc",
-    },
+    orderBy: { id: "asc" },
   });
+  return buildNonDelegationCredentials(credentials);
 }
 
 export async function getUsersCredentials(user: { id: number; email: string }) {
