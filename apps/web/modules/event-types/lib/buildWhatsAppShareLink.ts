@@ -11,8 +11,8 @@ export function buildWhatsAppShareLink({
   bookingUrl: string;
   eventTitle: string;
 }): string {
-  const message = \`Book \${eventTitle} on Kalo: \${bookingUrl}\`;
-  return \`https://wa.me/?text=\${encodeURIComponent(message)}\`;
+  const message = "Book " + eventTitle + " on Kalo: " + bookingUrl;
+  return "https://wa.me/?text=" + encodeURIComponent(message);
 }
 
 /**
@@ -36,6 +36,6 @@ export function buildWhatsAppContactLink({
     return null;
   }
 
-  const query = message ? \`?text=\${encodeURIComponent(message)}\` : "";
-  return \`https://wa.me/\${normalizedPhone}\${query}\`;
+  const query = message ? "?text=" + encodeURIComponent(message) : "";
+  return "https://wa.me/" + normalizedPhone + query;
 }
