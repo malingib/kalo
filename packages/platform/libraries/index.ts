@@ -98,6 +98,8 @@ export { getCalendarLinks } from "@kalo/features/bookings/lib/getCalendarLinks";
 export { BookingReferenceRepository } from "@kalo/features/bookingReference/repositories/BookingReferenceRepository";
 export { BookingAccessService } from "@kalo/features/bookings/services/BookingAccessService";
 export { CredentialRepository } from "@kalo/features/credentials/repositories/CredentialRepository";
+export { buildCredentialCreateData, buildCredentialUpdateData } from "@kalo/features/credentials/services/CredentialDataService";
+export { buildNonDelegationCredential, buildNonDelegationCredentials } from "@kalo/lib/delegationCredential";
 export type { OrgMembershipLookup } from "@kalo/features/di/modules/OrgMembershipLookup";
 export type { OAuth2Tokens } from "@kalo/features/oauth/services/OAuthService";
 export { OAuthService } from "@kalo/features/oauth/services/OAuthService";
