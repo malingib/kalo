@@ -5,11 +5,13 @@ import { z } from "zod";
 
 export type TUpdateUserMetadataAllowedKeys = {
   sessionTimeout?: number;
+  publicWhatsAppNumber?: string;
   defaultBookerLayouts?: z.infer<typeof bookerLayouts>;
 };
 
 export const updateUserMetadataAllowedKeys: z.ZodType<TUpdateUserMetadataAllowedKeys> = z.object({
   sessionTimeout: z.number().optional(), // Minutes
+  publicWhatsAppNumber: z.string().max(20).optional(),
   defaultBookerLayouts: bookerLayouts.optional(),
 });
 
