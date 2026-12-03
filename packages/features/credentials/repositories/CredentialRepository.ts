@@ -1,4 +1,5 @@
 import { buildNonDelegationCredential } from "@kalo/lib/delegationCredential";
+import { buildCredentialCreateData, buildCredentialUpdateData } from "@kalo/features/credentials/services/CredentialDataService";
 import logger from "@kalo/lib/logger";
 import { prisma } from "@kalo/prisma";
 import type { Prisma, PrismaClient } from "@kalo/prisma/client";
@@ -55,7 +56,7 @@ export class CredentialRepository {
 
   static async create(data: CredentialCreateInput) {
     const credential = await prisma.credential.create({
-      data,
+      data: buildCredentialCreateData(data),
     });
     return buildNonDelegationCredential(credential);
   }
@@ -112,9 +113,12 @@ export class CredentialRepository {
   }
 
   static async updateCredentialById({ id, data }: { id: number; data: CredentialUpdateInput }) {
+    const updateData = data.key
+      ? { ...data, ...buildCredentialUpdateData(data.type ?? (await prisma.credential.findUniqueOrThrow({ where: { id }, select: { type: true } })).type, data.key) }
+      : data;
     await prisma.credential.update({
       where: { id },
-      data,
+      data: updateData,
     });
   }
 
@@ -237,12 +241,14 @@ export class CredentialRepository {
       key: Prisma.InputJsonValue;
     };
   }) {
+    const credential = await prisma.credential.findFirst({
+      where: { userId, delegationCredentialId },
+      select: { type: true },
+    });
+    if (!credential) return { count: 0 };
     return prisma.credential.updateMany({
-      where: {
-        userId,
-        delegationCredentialId,
-      },
-      data,
+      where: { userId, delegationCredentialId },
+      data: { ...buildCredentialUpdateData(credential.type, data.key as object) },
     });
   }
 
@@ -262,12 +268,22 @@ export class CredentialRepository {
     encryptedKey?: string | null;
   }) {
     return prisma.credential.create({
-      data: { userId, delegationCredentialId, type, key, appId, ...(encryptedKey && { encryptedKey }) },
+      data: buildCredentialCreateData({
+        userId,
+        delegationCredentialId,
+        type,
+        key: key as object,
+        appId,
+      }),
     });
   }
 
   static async updateWhereId({ id, data }: { id: number; data: { key: Prisma.InputJsonValue } }) {
-    return prisma.credential.update({ where: { id }, data });
+    const credential = await prisma.credential.findUniqueOrThrow({ where: { id }, select: { type: true } });
+    return prisma.credential.update({
+      where: { id },
+      data: buildCredentialUpdateData(credential.type, data.key as object),
+    });
   }
 
   static async findPaymentCredentialByAppIdAndTeamId({
