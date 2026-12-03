@@ -278,7 +278,7 @@ const ProfileView = ({ user }: Props) => {
             ...profileValues,
             metadata: {
               ...existingMetadata,
-              publicWhatsAppNumber: publicWhatsAppNumber.trim().replace(/\\s+/g, ""),
+              publicWhatsAppNumber: publicWhatsAppNumber.trim().replace(/\s+/g, ""),
             },
           };
 
@@ -297,7 +297,6 @@ const ProfileView = ({ user }: Props) => {
         handleAccountDisconnect={(values) => {
           if (isCALIdentityProvider) return;
           if (user?.passwordAdded) {
-            setTempFormValues(values);
             setShowAccountDisconnectWarning(true);
             return;
           }
@@ -545,7 +544,7 @@ const ProfileForm = ({
     publicWhatsAppNumber: z
       .string()
       .trim()
-      .refine((value) => value === "" || /^\\+[1-9]\\d{7,14}$/.test(value), {
+      .refine((value) => value === "" || /^\+[1-9]\d{7,14}$/.test(value), {
         message: "Use international format, for example +254712345678",
       }),
     secondaryEmails: z.array(
