@@ -1274,7 +1274,10 @@ export class UserRepository {
         destinationCalendar: true,
       },
     });
-    return users.map(withSelectedCalendars);
+    return users.map((user) => ({
+      ...withSelectedCalendars(user),
+      credentials: buildNonDelegationCredentials(user.credentials),
+    }));
   }
 
   async updateStripeCustomerId({
@@ -1305,7 +1308,7 @@ export class UserRepository {
     });
 
     // TODO: Should be moved to UserRepository
-    return this.prismaClient.user.findMany({
+    const users = await this.prismaClient.user.findMany({
       where,
       select: {
         locked: true,
@@ -1316,6 +1319,10 @@ export class UserRepository {
         },
       },
     });
+    return users.map((user) => ({
+      ...user,
+      credentials: buildNonDelegationCredentials(user.credentials),
+    }));
   }
 
   async findUsersByIds(userIds: number[]) {
@@ -1389,7 +1396,7 @@ export class UserRepository {
   }
 
   async findByIdWithCredentialsAndCalendar({ userId }: { userId: number }) {
-    return this.prismaClient.user.findUnique({
+    const user = await this.prismaClient.user.findUnique({
       where: { id: userId },
       select: {
         id: true,
@@ -1406,6 +1413,9 @@ export class UserRepository {
         destinationCalendar: true,
       },
     });
+    return user
+      ? { ...user, credentials: buildNonDelegationCredentials(user.credentials) }
+      : user;
   }
 
   async findForPasswordReset({ id }: { id: number }) {
