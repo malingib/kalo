@@ -26,6 +26,7 @@ type Props = {
   isSEOIndexable: boolean | null;
   themeBasis: null | string;
   orgBannerUrl: null;
+  whatsappNumber: string | null;
 };
 
 async function processReschedule({
@@ -111,6 +112,12 @@ async function processSeatedEvent({
   }
 }
 
+const getPublicWhatsAppNumber = (metadata: unknown): string | null => {
+  if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
+  const number = (metadata as Record<string, unknown>).publicWhatsAppNumber;
+  return typeof number === "string" && /^\\+[1-9]\\d{7,14}$/.test(number) ? number : null;
+};
+
 async function getDynamicGroupPageProps(context: GetServerSidePropsContext) {
   const session = await getServerSession({ req: context.req });
   const { user: usernames, type: slug } = paramsSchema.parse(context.params);
@@ -181,6 +188,7 @@ async function getDynamicGroupPageProps(context: GetServerSidePropsContext) {
     bookingUid: bookingUid ? `${bookingUid}` : null,
     rescheduleUid: null,
     orgBannerUrl: null,
+    whatsappNumber: getPublicWhatsAppNumber(users[0]?.metadata),
   };
 
   if (rescheduleUid) {
@@ -277,6 +285,7 @@ async function getUserPageProps(context: GetServerSidePropsContext) {
     bookingUid: bookingUid ? `${bookingUid}` : null,
     rescheduleUid: null,
     orgBannerUrl: eventData?.owner?.profile?.organization?.bannerUrl ?? null,
+    whatsappNumber: getPublicWhatsAppNumber(user.metadata),
   };
   if (rescheduleUid) {
     const processRescheduleResult = await processReschedule({
