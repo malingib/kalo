@@ -84,13 +84,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const rawBody = await getRawBody(req);
 
-  // Meta signs Graph API webhook deliveries with X-Hub-Signature-256 when the
-  // app secret is configured. Verification is opt-in via
-  // WHATSAPP_WEBHOOK_APP_SECRET so local bridges/simulators (which send bare
-  // { from, body } payloads without signing) keep working in development — but
-  // in production the secret should be set so forged messages can't drive the
-  // bot.
+  // Production accepts only authenticated Meta Cloud API deliveries.
+  // The unsigned bare-payload bridge is retained for local development only;
+  // it must never be reachable as a production message-ingress path.
   const appSecret = process.env.WHATSAPP_WEBHOOK_APP_SECRET;
+  if (process.env.NODE_ENV === "production" && !appSecret) {
+    return res.status(503).json({ message: "WhatsApp webhook signature verification is not configured" });
+  }
   if (appSecret) {
     const signature = req.headers["x-hub-signature-256"];
     if (
@@ -107,6 +107,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     parsedBody = JSON.parse(rawBody.toString("utf8")) as Record<string, unknown>;
   } catch {
     return res.status(400).json({ message: "Invalid JSON body" });
+  }
+
+  // Bare { from, body } payloads are a legacy local simulator contract,
+  // not a supported production provider format. Production ingress is Meta's
+  // signed Cloud API envelope only.
+  if (process.env.NODE_ENV === "production" && !Array.isArray(parsedBody.entry)) {
+    return res.status(400).json({ message: "Unsupported WhatsApp webhook payload" });
   }
 
   const incoming = extractIncomingMessage(parsedBody);
