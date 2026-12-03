@@ -17,6 +17,7 @@ export const getEventTypesFromDB = async (id: number) => {
     email: true,
     timeZone: true,
     isPlatformManaged: true,
+    metadata: true,
   };
   const eventType = await prisma.eventType.findUnique({
     where: {
