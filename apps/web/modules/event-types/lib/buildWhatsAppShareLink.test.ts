@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildWhatsAppShareLink } from "./buildWhatsAppShareLink";
+import { buildWhatsAppContactLink, buildWhatsAppShareLink } from "./buildWhatsAppShareLink";
 
 describe("buildWhatsAppShareLink", () => {
   it("opens WhatsApp with an encoded booking title and URL", () => {
@@ -26,9 +26,8 @@ describe("buildWhatsAppShareLink", () => {
   });
 });
 
-  it("opens a direct chat using an international business number", async () => {
-    const { buildWhatsAppContactLink } = await import("./buildWhatsAppShareLink");
-
+describe("buildWhatsAppContactLink", () => {
+  it("opens a direct chat using an international business number", () => {
     expect(
       buildWhatsAppContactLink({
         phoneNumber: "+254 712 345 678",
@@ -39,18 +38,15 @@ describe("buildWhatsAppShareLink", () => {
     );
   });
 
-  it("rejects local-format and invalid phone numbers instead of creating a broken link", async () => {
-    const { buildWhatsAppContactLink } = await import("./buildWhatsAppShareLink");
-
+  it("rejects local-format and invalid phone numbers instead of creating a broken link", () => {
     expect(buildWhatsAppContactLink({ phoneNumber: "0712345678" })).toBeNull();
     expect(buildWhatsAppContactLink({ phoneNumber: "not-a-number" })).toBeNull();
     expect(buildWhatsAppContactLink({ phoneNumber: "+254" })).toBeNull();
   });
 
-  it("can open a direct chat without a prefilled message", async () => {
-    const { buildWhatsAppContactLink } = await import("./buildWhatsAppShareLink");
-
+  it("can open a direct chat without a prefilled message", () => {
     expect(buildWhatsAppContactLink({ phoneNumber: "254712345678" })).toBe(
       "https://wa.me/254712345678"
     );
   });
+});
