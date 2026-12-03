@@ -161,7 +161,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
       const metadata = eventType.users[0]?.metadata;
       if (!metadata || typeof metadata !== "object" || Array.isArray(metadata)) return null;
       const number = "publicWhatsAppNumber" in metadata ? metadata.publicWhatsAppNumber : null;
-      return typeof number === "string" && /^\\+[1-9]\\d{7,14}$/.test(number) ? number : null;
+      return typeof number === "string" && /^\+[1-9]\d{7,14}$/.test(number) ? number : null;
     })(),
     ...getBrandingForEventType({ eventType: eventTypeRaw }),
     slug: eventType.team?.slug || eventType.users[0]?.username || null,
