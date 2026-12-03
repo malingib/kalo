@@ -11,6 +11,7 @@ import { useLocale } from "@kalo/lib/hooks/useLocale";
 import { md } from "@kalo/lib/markdownIt";
 import turndown from "@kalo/lib/turndownService";
 import { IdentityProvider } from "@kalo/prisma/enums";
+import { userMetadata as userMetadataSchema } from "@kalo/prisma/zod-utils";
 import type { RouterOutputs } from "@kalo/trpc/react";
 import { trpc } from "@kalo/trpc/react";
 import type { AppRouter } from "@kalo/trpc/types/server/routers/_app";
@@ -59,6 +60,7 @@ export type FormValues = {
   name: string;
   email: string;
   bio: string;
+  publicWhatsAppNumber: string;
   secondaryEmails: Email[];
 };
 type Props = {
@@ -124,7 +126,7 @@ const ProfileView = ({ user }: Props) => {
   const resendVerifyEmailMutation = trpc.viewer.auth.resendVerifyEmail.useMutation();
 
   const [confirmPasswordOpen, setConfirmPasswordOpen] = useState(false);
-  const [tempFormValues, setTempFormValues] = useState<ExtendedFormValues | null>(null);
+  const [tempFormValues, setTempFormValues] = useState<ProfileUpdateValues | null>(null);
   const [confirmPasswordErrorMessage, setConfirmPasswordDeleteErrorMessage] = useState("");
   const [showCreateAccountPasswordDialog, setShowCreateAccountPasswordDialog] = useState(false);
   const [showAccountDisconnectWarning, setShowAccountDisconnectWarning] = useState(false);
@@ -232,6 +234,7 @@ const ProfileView = ({ user }: Props) => {
     name: user.name || "",
     email: userEmail,
     bio: user.bio || "",
+    publicWhatsAppNumber: userMetadataSchema.parse(user.metadata)?.publicWhatsAppNumber || "",
     // We add the primary email as the first item in the list
     secondaryEmails: [
       {
@@ -269,11 +272,21 @@ const ProfileView = ({ user }: Props) => {
         user={user}
         userOrganization={user.organization}
         onSubmit={(values) => {
+          const { publicWhatsAppNumber, ...profileValues } = values;
+          const existingMetadata = userMetadataSchema.parse(user.metadata) || {};
+          const updateValues: ProfileUpdateValues = {
+            ...profileValues,
+            metadata: {
+              ...existingMetadata,
+              publicWhatsAppNumber: publicWhatsAppNumber.trim().replace(/\\s+/g, ""),
+            },
+          };
+
           if (values.email !== user.email && isCALIdentityProvider) {
-            setTempFormValues(values);
+            setTempFormValues(updateValues);
             setConfirmPasswordOpen(true);
           } else {
-            updateProfileMutation.mutate(values);
+            updateProfileMutation.mutate(updateValues);
           }
         }}
         handleAddSecondaryEmail={() => setShowSecondaryEmailModalOpen(true)}
@@ -483,6 +496,10 @@ type ExtendedFormValues = Omit<FormValues, "secondaryEmails"> & {
   secondaryEmails: SecondaryEmailApiPayload[];
 };
 
+type ProfileUpdateValues = Omit<ExtendedFormValues, "publicWhatsAppNumber"> & {
+  metadata: NonNullable<z.infer<typeof userMetadataSchema>>;
+};
+
 const ProfileForm = ({
   defaultValues,
   onSubmit,
@@ -525,6 +542,12 @@ const ProfileForm = ({
       }),
     email: emailSchema.toLowerCase(),
     bio: z.string(),
+    publicWhatsAppNumber: z
+      .string()
+      .trim()
+      .refine((value) => value === "" || /^\\+[1-9]\\d{7,14}$/.test(value), {
+        message: "Use international format, for example +254712345678",
+      }),
     secondaryEmails: z.array(
       z.object({
         id: z.number(),
@@ -654,6 +677,16 @@ const ProfileForm = ({
         </p>
         <div className="mt-6">
           <TextField label={t("full_name")} {...formMethods.register("name")} />
+        </div>
+        <div className="mt-6">
+          <TextField
+            label="Public WhatsApp contact"
+            placeholder="+254712345678"
+            {...formMethods.register("publicWhatsAppNumber")}
+          />
+          <p className="mt-1 text-sm text-subtle">
+            Shown to customers on your booking confirmation. Use an international number; this is not your login or verification number.
+          </p>
         </div>
         <div className="mt-6">
           <Label>{t("email")}</Label>
