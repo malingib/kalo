@@ -1,4 +1,4 @@
-import { decryptAndMaybeReencrypt, decryptSecret, encryptSecret, type SecretEnvelopeV1 } from "@kalo/lib/crypto/keyring";
+import { decryptAndMaybeReencrypt, encryptSecret, type SecretEnvelopeV1 } from "@kalo/lib/crypto/keyring";
 
 export type CredentialCreateData = {
   type: string;
