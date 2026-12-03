@@ -1,6 +1,5 @@
 "use client";
 
-import { WEBAPP_URL } from "@kalo/lib/constants";
 import { useLocale } from "@kalo/lib/hooks/useLocale";
 import { Avatar } from "@kalo/ui/components/avatar";
 import { Button } from "@kalo/ui/components/button";
@@ -17,20 +16,7 @@ type OnboardingBrowserViewProps = {
   teamSlug?: string;
 };
 
-const getDisplayUrl = (
-  orgSlug: string | null | undefined,
-  username: string | null | undefined,
-  teamSlug: string | undefined
-): string => {
-  if (orgSlug) {
-    return teamSlug !== undefined
-      ? `${orgSlug}.${""}/team/${teamSlug || ""}`
-      : `${orgSlug}.${""}/${username || ""}`;
-  }
-
-  const webappUrl = WEBAPP_URL.replace(/^https?:\/\//, "");
-  return teamSlug !== undefined ? `${webappUrl}/team/${teamSlug || ""}` : `${webappUrl}/${username || ""}`;
-};
+const getDisplayUrl = (): string => "Your Kalo booking page";
 
 export const OnboardingBrowserView = ({
   avatar,
@@ -43,7 +29,7 @@ export const OnboardingBrowserView = ({
   const pathname = usePathname();
   const orgBranding = null as { slug: string } | null;
 
-  const displayUrl = getDisplayUrl(orgBranding?.slug, username, teamSlug);
+  const displayUrl = getDisplayUrl();
 
   // Animation variants for entry and exit
   const containerVariants = {
