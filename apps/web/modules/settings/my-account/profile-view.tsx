@@ -294,7 +294,7 @@ const ProfileView = ({ user }: Props) => {
           resendVerifyEmailMutation.mutate({ email });
           showToast(t("email_sent"), "success");
         }}
-        handleAccountDisconnect={(values) => {
+        handleAccountDisconnect={() => {
           if (isCALIdentityProvider) return;
           if (user?.passwordAdded) {
             setShowAccountDisconnectWarning(true);
