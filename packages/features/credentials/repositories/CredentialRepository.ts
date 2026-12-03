@@ -1,5 +1,6 @@
 import { buildNonDelegationCredential } from "@kalo/lib/delegationCredential";
 import { buildCredentialCreateData, buildCredentialUpdateData } from "@kalo/features/credentials/services/CredentialDataService";
+import type { CredentialCreateData } from "@kalo/features/credentials/services/CredentialDataService";
 import logger from "@kalo/lib/logger";
 import { prisma } from "@kalo/prisma";
 import type { Prisma, PrismaClient } from "@kalo/prisma/client";
@@ -8,14 +9,7 @@ import { credentialForCalendarServiceSelect } from "@kalo/prisma/selects/credent
 
 const log = logger.getSubLogger({ prefix: ["CredentialRepository"] });
 
-type CredentialCreateInput = {
-  type: string;
-  key: object;
-  userId: number;
-  appId: string;
-  delegationCredentialId?: string | null;
-  encryptedKey?: string | null;
-};
+type CredentialCreateInput = CredentialCreateData;
 
 type CredentialUpdateInput = {
   type?: string;
