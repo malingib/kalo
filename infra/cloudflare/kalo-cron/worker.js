@@ -4,6 +4,11 @@ const TASKS = {
     { path: "/api/cron/calendar-subscriptions", method: "GET", auth: "secret" },
     { path: "/api/cron/selected-calendars", method: "GET", auth: "secret" }
   ],
+  everyTenMinutes: {
+    path: "/api/cron/mpesa-subscriptions",
+    method: "GET",
+    auth: "secret"
+  },
   everyFifteenMinutes: {
     path: "/api/cron/cancelStaleWhatsappReservations",
     method: "POST",
@@ -23,6 +28,7 @@ function scheduledJobs(date) {
   const hour = date.getUTCHours();
 
   if (minute % 5 === 0) jobs.push(...TASKS.everyFiveMinutes);
+  if (minute % 10 === 0) jobs.push(TASKS.everyTenMinutes);
   if (minute % 15 === 0) jobs.push(TASKS.everyFifteenMinutes);
   if (hour === 0 && minute === 0) jobs.push(TASKS.midnightUtc);
   if (hour === 3 && minute === 0) jobs.push(TASKS.dailyCalendarCleanupUtc);

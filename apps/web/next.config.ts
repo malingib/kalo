@@ -238,6 +238,11 @@ const nextConfig = (phase: string): NextConfig => {
       cpus: 1,
       optimizePackageImports: ["@kalo/ui"],
     },
+    // The web build runs type-check:ci before next build. Keep Next from
+    // launching a second, concurrent TypeScript worker that exceeds Hobby RAM.
+    typescript: {
+      ignoreBuildErrors: true,
+    },
     productionBrowserSourceMaps: true,
     transpilePackages: [
       "@kalo/app-store",

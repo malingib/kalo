@@ -56,6 +56,14 @@ const workspaces = packagedEmbedTestsOnly
       : [
           {
             test: {
+              name: "@kalo/cloudflare-cron",
+              include: ["infra/cloudflare/kalo-cron/**/*.{test,spec}.{ts,js}"],
+              environment: "node",
+              pool,
+            },
+          },
+          {
+            test: {
               include: ["packages/**/*.{test,spec}.{ts,js}", "apps/**/*.{test,spec}.{ts,js}"],
               exclude: [
                 "**/node_modules/**/*",

@@ -18,6 +18,13 @@ async function main(): Promise<void> {
     console.info("SKIP_DB_MIGRATIONS set, skipping migrations");
     return;
   }
+  // Preview deployments must never run schema migrations against production data.
+  // A preview database is intentionally not provisioned for this project, so
+  // Preview builds stop here even if inherited environment variables are present.
+  if (process.env.VERCEL_ENV === "preview") {
+    console.info("Vercel Preview detected, skipping database migrations");
+    return;
+  }
   if (!process.env.DATABASE_URL) {
     console.info("No DATABASE_URL found, skipping migrations");
     return;
