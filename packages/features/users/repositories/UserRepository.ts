@@ -1274,10 +1274,7 @@ export class UserRepository {
         destinationCalendar: true,
       },
     });
-    return users.map((user) => ({
-      ...withSelectedCalendars(user),
-      credentials: buildNonDelegationCredentials(user.credentials),
-    }));
+    return users.map(withSelectedCalendars);
   }
 
   async updateStripeCustomerId({
@@ -1468,7 +1465,10 @@ export class UserRepository {
         },
       },
     });
-    return users.map(withSelectedCalendars);
+    return users.map((user) => ({
+      ...withSelectedCalendars(user),
+      credentials: buildNonDelegationCredentials(user.credentials),
+    }));
   }
 
   async findByEmailAndTeamId({ email, teamId }: { email: string; teamId: number }) {
