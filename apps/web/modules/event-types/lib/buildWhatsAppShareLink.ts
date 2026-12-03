@@ -29,7 +29,13 @@ export function buildWhatsAppContactLink({
   phoneNumber: string;
   message?: string;
 }): string | null {
-  const normalizedPhone = phoneNumber.replace(/[^\d]/g, "");
+  // Accept only an international number with optional presentation separators.
+  // Do not silently strip arbitrary text (for example, "call me 254...") into a valid link.
+  if (!/^\+?[0-9\s().-]+$/.test(phoneNumber.trim())) {
+    return null;
+  }
+
+  const normalizedPhone = phoneNumber.replace(/[\s().-]/g, "").replace(/^\+/, "");
 
   // wa.me requires an international number without a leading plus sign.
   if (!/^[1-9]\d{7,14}$/.test(normalizedPhone)) {
