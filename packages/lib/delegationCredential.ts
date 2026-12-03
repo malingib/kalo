@@ -28,7 +28,7 @@ function decryptCredentialPayload<T extends Record<string, unknown>>(credential:
   // Keep the existing internal credential payload contract while ensuring the
   // database column itself contains only the encrypted envelope.
   const { encryptedKey: _encryptedKey, ...credentialWithoutEnvelope } = credential;
-  return { ...credentialWithoutEnvelope, key } as T;
+  return { ...credentialWithoutEnvelope, key } as unknown as T;
 }
 
 export function isInMemoryDelegationCredential({
