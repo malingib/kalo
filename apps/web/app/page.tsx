@@ -62,11 +62,11 @@ function Brand() {
 
 function CalendarPreview() {
   const days = [
-    { day: "Mon", date: "14" },
-    { day: "Tue", date: "15" },
-    { day: "Wed", date: "16", active: true },
-    { day: "Thu", date: "17" },
-    { day: "Fri", date: "18" },
+    { day: "Mon", date: "7" },
+    { day: "Tue", date: "8" },
+    { day: "Wed", date: "9", active: true },
+    { day: "Thu", date: "10" },
+    { day: "Fri", date: "11" },
   ];
   const times = ["09:00", "10:30", "12:00", "14:00"];
   return (
@@ -75,7 +75,7 @@ function CalendarPreview() {
       <div className="overflow-hidden rounded-2xl border border-default bg-default shadow-xl">
         <div className="flex items-center justify-between border-b border-default px-5 py-4">
           <div className="flex items-center gap-3">
-            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-brand">
+            <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white">
               <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
                 <rect x="3.5" y="5" width="17" height="15" rx="2.5" />
                 <path d="M7.5 3.5v3M16.5 3.5v3M3.5 9.5h17M8 13h2m4 0h2M8 16.5h2" strokeLinecap="round" />
@@ -91,7 +91,7 @@ function CalendarPreview() {
         <div className="p-5 sm:p-6">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-sm font-semibold text-emphasis">October 2026</p>
+              <p className="text-sm font-semibold text-emphasis">December 2026</p>
               <p className="mt-1 text-xs text-subtle">Available appointments</p>
             </div>
             <div className="flex gap-1.5">
@@ -102,15 +102,15 @@ function CalendarPreview() {
           <div className="mt-5 grid grid-cols-5 gap-2">
             {days.map((day) => (
               <div key={day.day} className={"rounded-xl border px-1 py-3 text-center " + (day.active ? "border-brand bg-brand text-brand" : "border-default bg-subtle/40")}>
-                <span className={"block text-[11px] " + (day.active ? "text-brand" : "text-subtle")}>{day.day}</span>
-                <span className={"mt-1 block text-base font-semibold " + (day.active ? "text-brand" : "text-emphasis")}>{day.date}</span>
+                <span className={"block text-[11px] " + (day.active ? "text-white" : "text-subtle")}>{day.day}</span>
+                <span className={"mt-1 block text-base font-semibold " + (day.active ? "text-white" : "text-emphasis")}>{day.date}</span>
               </div>
             ))}
           </div>
-          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.12em] text-subtle">Wednesday, October 16</p>
+          <p className="mt-6 text-xs font-semibold uppercase tracking-[0.12em] text-subtle">Wednesday, December 9</p>
           <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {times.map((time, index) => (
-              <div key={time} className={"rounded-lg border px-2 py-3 text-center text-xs font-medium " + (index === 1 ? "border-brand bg-brand text-brand" : "border-default text-emphasis")}>{time}</div>
+              <div key={time} className={"rounded-lg border px-2 py-3 text-center text-xs font-medium " + (index === 1 ? "border-brand bg-brand text-white" : "border-default text-emphasis")}>{time}</div>
             ))}
           </div>
           <div className="mt-5 flex items-center justify-between border-t border-default pt-4">
@@ -150,7 +150,7 @@ function LandingPage() {
           </nav>
           <div className="hidden items-center gap-3 md:flex">
             <Link href="/auth/login" className="rounded-lg px-4 py-2.5 text-sm font-semibold text-emphasis transition-colors hover:bg-subtle">Log in</Link>
-            <Link href="/signup" className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-brand-text shadow-sm transition hover:opacity-90">
+            <Link href="/signup" className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:opacity-90">
               Get started
               <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 10h12m-5-5 5 5-5 5" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </Link>
@@ -171,7 +171,7 @@ function LandingPage() {
       </header>
 
       <section className="relative overflow-hidden border-b border-default">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-b from-subtle/60 to-transparent" />
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-px bg-brand/20" />
         <div className="relative mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-16 lg:grid-cols-[1fr_1fr] lg:px-8 lg:pb-28 lg:pt-24">
           <div>
             <span className="inline-flex items-center gap-2 rounded-full border border-default bg-default px-3 py-1.5 text-xs font-semibold text-subtle shadow-sm">
