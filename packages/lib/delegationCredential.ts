@@ -1,3 +1,35 @@
+import { decryptSecret, type SecretEnvelopeV1 } from "@kalo/lib/crypto/keyring";
+
+function decryptCredentialPayload<T extends Record<string, unknown>>(credential: T): T {
+  const encryptedKey = credential.encryptedKey;
+  const type = credential.type;
+  if (typeof encryptedKey !== "string" || typeof type !== "string") return credential;
+
+  const envelope: unknown = JSON.parse(encryptedKey);
+  if (
+    !envelope ||
+    typeof envelope !== "object" ||
+    (envelope as SecretEnvelopeV1).v !== 1 ||
+    (envelope as SecretEnvelopeV1).alg !== "AES-256-GCM" ||
+    (envelope as SecretEnvelopeV1).ring !== "CREDENTIALS"
+  ) {
+    throw new Error("Credential encryption envelope is invalid");
+  }
+
+  const plaintext = decryptSecret({
+    envelope: envelope as SecretEnvelopeV1,
+    aad: { type },
+  });
+  const key: unknown = JSON.parse(plaintext);
+  if (!key || typeof key !== "object" || Array.isArray(key)) {
+    throw new Error("Decrypted credential payload must be a JSON object");
+  }
+
+  // Keep the existing internal credential payload contract while ensuring the
+  // database column itself contains only the encrypted envelope.
+  return { ...credential, key };
+}
+
 export function isInMemoryDelegationCredential({
   credentialId,
 }: {
@@ -19,8 +51,9 @@ export const buildNonDelegationCredential = <T extends Record<string, unknown> |
       };
 
   if (!credential) return null as WithDelegationCredential;
+  const hydrated = decryptCredentialPayload(credential);
   return {
-    ...credential,
+    ...hydrated,
     delegatedTo: null,
     delegatedToId: null,
     delegationCredentialId: null,
