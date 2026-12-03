@@ -58,8 +58,10 @@ describe("CredentialDataService", () => {
   });
 
   it("re-encrypts an old key version with the current key during reads", () => {
+    vi.stubEnv("KALO_KEYRING_CREDENTIALS_CURRENT", "K0");
     vi.stubEnv("KALO_KEYRING_CREDENTIALS_K0", keyOne);
     const oldEnvelope = buildCredentialUpdateData("google_calendar", { access_token: "rotate-me" }).encryptedKey;
+    vi.stubEnv("KALO_KEYRING_CREDENTIALS_CURRENT", "K1");
     vi.stubEnv("KALO_KEYRING_CREDENTIALS_K1", keyTwo);
 
     const result = readCredentialKey({
