@@ -12,8 +12,6 @@ type OnboardingBrowserViewProps = {
   avatar?: string | null;
   name?: string;
   bio?: string;
-  username?: string | null;
-  teamSlug?: string;
 };
 
 const getDisplayUrl = (): string => "Your Kalo booking page";
@@ -22,13 +20,9 @@ export const OnboardingBrowserView = ({
   avatar,
   name,
   bio,
-  username,
-  teamSlug,
 }: OnboardingBrowserViewProps) => {
   const { t } = useLocale();
   const pathname = usePathname();
-  const orgBranding = null as { slug: string } | null;
-
   const displayUrl = getDisplayUrl();
 
   // Animation variants for entry and exit
