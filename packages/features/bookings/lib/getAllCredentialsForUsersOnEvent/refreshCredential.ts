@@ -1,4 +1,5 @@
 import prisma from "@kalo/prisma";
+import { buildNonDelegationCredential } from "@kalo/lib/delegationCredential";
 import { credentialForCalendarServiceSelect } from "@kalo/prisma/selects/credential";
 import type { CredentialPayload } from "@kalo/types/Credential";
 
@@ -18,6 +19,6 @@ export async function refreshCredential(credential: CredentialPayload): Promise<
   if (!newCredential) {
     return credential;
   } else {
-    return newCredential;
+    return buildNonDelegationCredential(newCredential) as CredentialPayload;
   }
 }
