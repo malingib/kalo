@@ -14,3 +14,28 @@ export function buildWhatsAppShareLink({
   const message = `Book ${eventTitle} on Kalo: ${bookingUrl}`;
   return `https://wa.me/?text=${encodeURIComponent(message)}`;
 }
+
+/**
+ * Creates a direct WhatsApp chat URL for a business contact.
+ *
+ * The number must include its international country code (for example,
+ * 2547XXXXXXXX for Kenya). This only opens WhatsApp with a prefilled message;
+ * it never sends a message or requires WhatsApp Business Platform credentials.
+ */
+export function buildWhatsAppContactLink({
+  phoneNumber,
+  message,
+}: {
+  phoneNumber: string;
+  message?: string;
+}): string | null {
+  const normalizedPhone = phoneNumber.replace(/[^\\d]/g, "");
+
+  // wa.me requires an international number without a leading plus sign.
+  if (!/^[1-9]\\d{7,14}$/.test(normalizedPhone)) {
+    return null;
+  }
+
+  const query = message ? `?text=${encodeURIComponent(message)}` : "";
+  return `https://wa.me/${normalizedPhone}${query}`;
+}
