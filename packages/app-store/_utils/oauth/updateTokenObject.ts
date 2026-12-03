@@ -2,7 +2,6 @@ import type z from "zod";
 
 import { CredentialRepository } from "@kalo/features/credentials/repositories/CredentialRepository";
 import logger from "@kalo/lib/logger";
-import { prisma } from "@kalo/prisma";
 import type { Prisma } from "@kalo/prisma/client";
 
 import type { OAuth2UniversalSchemaWithCalcomBackwardCompatibility } from "./universalSchema";
@@ -18,13 +17,9 @@ export const updateTokenObject = async ({
   tokenObject: z.infer<typeof OAuth2UniversalSchemaWithCalcomBackwardCompatibility>;
   credentialId: number;
 }) => {
-  await prisma.credential.update({
-    where: {
-      id: credentialId,
-    },
-    data: {
-      key: tokenObject as unknown as Prisma.InputJsonValue,
-    },
+  await CredentialRepository.updateWhereId({
+    id: credentialId,
+    data: { key: tokenObject as Prisma.InputJsonValue },
   });
 };
 
