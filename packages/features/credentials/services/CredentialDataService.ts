@@ -22,6 +22,12 @@ function credentialAad(type: string) {
   return { type };
 }
 
+function assertCredentialObject(value: unknown): asserts value is Record<string, unknown> {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    throw new Error("Credential payload must be a JSON object");
+  }
+}
+
 function parseEnvelope(value: string): SecretEnvelopeV1 {
   const parsed: unknown = JSON.parse(value);
   if (
@@ -52,6 +58,7 @@ export function buildCredentialCreateData(data: {
   appId: string;
   delegationCredentialId?: string | null;
 }): CredentialCreateData {
+  assertCredentialObject(data.key);
   const encryptedKey = encryptSecret({
     ring: "CREDENTIALS",
     plaintext: JSON.stringify(data.key),
@@ -112,6 +119,7 @@ export function readCredentialKey(record: CredentialRecord): {
 
 /** Encrypt a replacement payload and clear the legacy plaintext JSON column. */
 export function buildCredentialUpdateData(type: string, key: object) {
+  assertCredentialObject(key);
   const envelope = encryptSecret({
     ring: "CREDENTIALS",
     plaintext: JSON.stringify(key),
