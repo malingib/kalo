@@ -11,8 +11,8 @@ export function buildWhatsAppShareLink({
   bookingUrl: string;
   eventTitle: string;
 }): string {
-  const message = `Book ${eventTitle} on Kalo: ${bookingUrl}`;
-  return `https://wa.me/?text=${encodeURIComponent(message)}`;
+  const message = \`Book \${eventTitle} on Kalo: \${bookingUrl}\`;
+  return \`https://wa.me/?text=\${encodeURIComponent(message)}\`;
 }
 
 /**
@@ -29,13 +29,13 @@ export function buildWhatsAppContactLink({
   phoneNumber: string;
   message?: string;
 }): string | null {
-  const normalizedPhone = phoneNumber.replace(/[^\\d]/g, "");
+  const normalizedPhone = phoneNumber.replace(/[^\d]/g, "");
 
   // wa.me requires an international number without a leading plus sign.
-  if (!/^[1-9]\\d{7,14}$/.test(normalizedPhone)) {
+  if (!/^[1-9]\d{7,14}$/.test(normalizedPhone)) {
     return null;
   }
 
-  const query = message ? `?text=${encodeURIComponent(message)}` : "";
-  return `https://wa.me/${normalizedPhone}${query}`;
+  const query = message ? \`?text=\${encodeURIComponent(message)}\` : "";
+  return \`https://wa.me/\${normalizedPhone}\${query}\`;
 }
