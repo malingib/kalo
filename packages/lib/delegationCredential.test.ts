@@ -28,7 +28,7 @@ describe("buildNonDelegationCredential", () => {
     });
 
     expect(credential?.key).toEqual({ access_token: "server-only-token" });
-    expect(credential?.encryptedKey).toBe(JSON.stringify(encryptedKey));
+    expect(credential?.encryptedKey).toBeUndefined();
     expect(credential?.delegatedTo).toBeNull();
   });
 
