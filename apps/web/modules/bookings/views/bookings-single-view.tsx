@@ -68,7 +68,7 @@ import EventReservationSchema from "@kalo/web/components/schemas/EventReservatio
 import { timeZone } from "@kalo/web/lib/clock";
 
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
-import { buildWhatsAppContactLink } from "@kalo/modules/event-types/lib/buildWhatsAppShareLink";
+import { buildWhatsAppContactLink } from "../../event-types/lib/buildWhatsAppShareLink";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
 const stringToBoolean = z
@@ -794,6 +794,25 @@ export default function Success(props: PageProps) {
                             </>
                           )}
                       </div>
+                      {props.profile.whatsappNumber && !isCancelled && !isFeedbackMode && (
+                        <div className="mt-6 text-center">
+                          <a
+                            href={buildWhatsAppContactLink({
+                              phoneNumber: props.profile.whatsappNumber,
+                              message: `Hello, I have a booking for ${eventName} on Kalo.`,
+                            }) || undefined}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center justify-center gap-2 rounded-md border border-subtle px-4 py-2 text-sm font-medium text-default transition hover:bg-subtle"
+                            data-testid="booking-whatsapp-contact">
+                            <Icon name="message-circle" className="size-4" />
+                            Contact business on WhatsApp
+                          </a>
+                          <p className="mt-1 text-xs text-subtle">
+                            Opens WhatsApp with a message draft. You choose whether to send it.
+                          </p>
+                        </div>
+                      )}
                       <div className="text-bookingdark dark:border-darkgray-200 mt-8 text-left dark:text-gray-300">
                         {eventType.bookingFields.map((field) => {
                           if (!field) return null;
