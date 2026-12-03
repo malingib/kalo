@@ -12,6 +12,8 @@ type OnboardingBrowserViewProps = {
   avatar?: string | null;
   name?: string;
   bio?: string;
+  username?: string | null;
+  teamSlug?: string;
 };
 
 const getDisplayUrl = (): string => "Your Kalo booking page";
