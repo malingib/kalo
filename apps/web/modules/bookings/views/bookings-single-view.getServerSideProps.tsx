@@ -127,6 +127,7 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
           brandColor: null,
           darkBrandColor: null,
           isPlatformManaged: false,
+          metadata: null,
         });
       } else {
         return { notFound: true } as const;
