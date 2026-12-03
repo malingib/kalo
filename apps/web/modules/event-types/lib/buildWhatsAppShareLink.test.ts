@@ -25,3 +25,32 @@ describe("buildWhatsAppShareLink", () => {
     expect(url.searchParams.get("text")).toContain("https://kalo.mobiwave.co.ke/team/consultation");
   });
 });
+
+  it("opens a direct chat using an international business number", async () => {
+    const { buildWhatsAppContactLink } = await import("./buildWhatsAppShareLink");
+
+    expect(
+      buildWhatsAppContactLink({
+        phoneNumber: "+254 712 345 678",
+        message: "Hello, I would like to ask about my Kalo booking.",
+      })
+    ).toBe(
+      "https://wa.me/254712345678?text=Hello%2C%20I%20would%20like%20to%20ask%20about%20my%20Kalo%20booking."
+    );
+  });
+
+  it("rejects local-format and invalid phone numbers instead of creating a broken link", async () => {
+    const { buildWhatsAppContactLink } = await import("./buildWhatsAppShareLink");
+
+    expect(buildWhatsAppContactLink({ phoneNumber: "0712345678" })).toBeNull();
+    expect(buildWhatsAppContactLink({ phoneNumber: "not-a-number" })).toBeNull();
+    expect(buildWhatsAppContactLink({ phoneNumber: "+254" })).toBeNull();
+  });
+
+  it("can open a direct chat without a prefilled message", async () => {
+    const { buildWhatsAppContactLink } = await import("./buildWhatsAppShareLink");
+
+    expect(buildWhatsAppContactLink({ phoneNumber: "254712345678" })).toBe(
+      "https://wa.me/254712345678"
+    );
+  });
