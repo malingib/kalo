@@ -74,3 +74,24 @@ Before enabling it, verify:
 2. Business WhatsApp contact setting and direct-chat actions.
 3. Optional MobiWave WA provider integration.
 4. Coexistence feasibility and, if viable, onboarding integration.
+
+
+## Optional MobiWave WA provider contract
+
+Kalo integrates with the existing MobiWave WA Developer API as a server-side provider. The integration is optional and must never block booking creation.
+
+- Base URL: `https://wap.mobiwave.co.ke/api/v1`.
+- Use the unified `POST /messages` endpoint.
+- Authenticate only from the Kalo server using a workspace API key with the minimum `messages:send` scope; never expose the key to browser code.
+- Include an `Idempotency-Key` on every send. Reuse the same key for uncertain retries.
+- Use approved Meta templates for appointment confirmations and reminders where required by the WhatsApp customer-service window.
+- A recipient must exist in MobiWave WA contacts with recorded `opted_in` consent before sending.
+- Kalo must capture and retain explicit WhatsApp messaging consent separately from the customer's phone number and booking acceptance. Never infer opt-in from providing a phone number or clicking a click-to-chat link.
+- Use MobiWave WA customer webhooks for supported inbound messages and delivery status. Verify HMAC-SHA256 signatures over the raw request body and deduplicate delivery IDs.
+- A 202 accepted response means Meta accepted the submission, not that the message was delivered. Reflect delivery states only when callback evidence exists.
+- Store the API key using Kalo's established server-side encrypted credential mechanism after confirming its exact lifecycle. Do not add plaintext API-key columns or client-side storage.
+- Provider failures must be recorded as communication failures and must not undo a booking or payment.
+
+## WhatsApp Coexistence feasibility gate
+
+Before presenting Coexistence as a supported connection flow, verify current Meta eligibility and onboarding requirements against Meta's official documentation and a real test business. The test must establish number eligibility, Embedded Signup behaviour, app continuity, webhook delivery, template access, supported message types, message-history limitations, pricing and recovery from disconnects. Until these tests pass, label Coexistence as under investigation and do not promise that every WhatsApp Business App number can connect.
