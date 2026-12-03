@@ -68,6 +68,7 @@ import EventReservationSchema from "@kalo/web/components/schemas/EventReservatio
 import { timeZone } from "@kalo/web/lib/clock";
 
 import { usePaymentStatus } from "../hooks/usePaymentStatus";
+import { buildWhatsAppContactLink } from "@kalo/modules/event-types/lib/buildWhatsAppShareLink";
 import type { PageProps } from "./bookings-single-view.getServerSideProps";
 
 const stringToBoolean = z
