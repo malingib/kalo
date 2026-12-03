@@ -239,15 +239,17 @@ export class CredentialRepository {
       key: Prisma.InputJsonValue;
     };
   }) {
-    const credential = await prisma.credential.findFirst({
+    const credentials = await prisma.credential.findMany({
       where: { userId, delegationCredentialId },
-      select: { type: true },
+      select: { id: true, type: true },
     });
-    if (!credential) return { count: 0 };
-    return prisma.credential.updateMany({
-      where: { userId, delegationCredentialId },
-      data: { ...buildCredentialUpdateData(credential.type, data.key as object) },
-    });
+    for (const credential of credentials) {
+      await prisma.credential.update({
+        where: { id: credential.id },
+        data: buildCredentialUpdateData(credential.type, data.key as object),
+      });
+    }
+    return { count: credentials.length };
   }
 
   static async createDelegationCredential({
