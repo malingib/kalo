@@ -41,6 +41,8 @@ describe("buildWhatsAppContactLink", () => {
   it("rejects local-format and invalid phone numbers instead of creating a broken link", () => {
     expect(buildWhatsAppContactLink({ phoneNumber: "0712345678" })).toBeNull();
     expect(buildWhatsAppContactLink({ phoneNumber: "not-a-number" })).toBeNull();
+    expect(buildWhatsAppContactLink({ phoneNumber: "call me 254712345678" })).toBeNull();
+    expect(buildWhatsAppContactLink({ phoneNumber: "++254712345678" })).toBeNull();
     expect(buildWhatsAppContactLink({ phoneNumber: "+254" })).toBeNull();
   });
 
