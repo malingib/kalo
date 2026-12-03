@@ -1,6 +1,7 @@
 import type { NextApiRequest } from "next";
 
 import { HttpError } from "@kalo/lib/http-error";
+import { buildCredentialCreateData } from "@kalo/features/credentials/services/CredentialDataService";
 import prisma from "@kalo/prisma";
 
 import { decodeOAuthState } from "../oauth/decodeOAuthState";
@@ -32,22 +33,22 @@ const createOAuthAppCredential = async (
     await throwIfNotHaveAdminAccessToTeam({ teamId: state?.teamId ?? null, userId });
 
     return await prisma.credential.create({
-      data: {
+      data: buildCredentialCreateData({
         type: appData.type,
-        key: key || {},
+        key: (key || {}) as object,
         teamId: state.teamId,
         appId: appData.appId,
-      },
+      }),
     });
   }
 
   return await prisma.credential.create({
-    data: {
+    data: buildCredentialCreateData({
       type: appData.type,
-      key: key || {},
+      key: (key || {}) as object,
       userId,
       appId: appData.appId,
-    },
+    }),
   });
 };
 
