@@ -3,6 +3,7 @@ import type { z } from "zod";
 import { enrichUserWithDelegationCredentialsIncludeServiceAccountKey } from "@kalo/app-store/delegationCredential";
 import { eventTypeAppMetadataOptionalSchema } from "@kalo/app-store/zod-utils";
 import { UserRepository } from "@kalo/features/users/repositories/UserRepository";
+import { buildNonDelegationCredentials } from "@kalo/lib/delegationCredential";
 import prisma from "@kalo/prisma";
 import { credentialForCalendarServiceSelect } from "@kalo/prisma/selects/credential";
 import type { EventTypeMetaDataSchema } from "@kalo/prisma/zod-utils";
@@ -23,7 +24,7 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
   user: { id: number; username: string | null; email: string; credentials: CredentialPayload[] },
   eventType: EventType
 ) => {
-  let allCredentials = Array.isArray(user.credentials) ? user.credentials : [];
+  let allCredentials = Array.isArray(user.credentials) ? buildNonDelegationCredentials(user.credentials) : [];
 
   if (eventType?.team?.id) {
     const teamCredentialsQuery = await prisma.credential.findMany({
@@ -33,7 +34,7 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
       select: credentialForCalendarServiceSelect,
     });
     if (Array.isArray(teamCredentialsQuery)) {
-      allCredentials.push(...teamCredentialsQuery);
+      allCredentials.push(...buildNonDelegationCredentials(teamCredentialsQuery));
     }
   }
 
@@ -53,7 +54,7 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
       },
     });
     if (teamCredentialsQuery?.credentials && Array.isArray(teamCredentialsQuery.credentials)) {
-      allCredentials.push(...teamCredentialsQuery.credentials);
+      allCredentials.push(...buildNonDelegationCredentials(teamCredentialsQuery.credentials));
     }
   }
 
@@ -74,7 +75,7 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
     });
 
     if (org?.credentials && Array.isArray(org.credentials)) {
-      allCredentials.push(...org.credentials);
+      allCredentials.push(...buildNonDelegationCredentials(org.credentials));
     }
   }
 
