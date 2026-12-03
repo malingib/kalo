@@ -2,6 +2,7 @@ import type { NextApiRequest } from "next";
 
 import { HttpError } from "@kalo/lib/http-error";
 import { buildCredentialCreateData } from "@kalo/features/credentials/services/CredentialDataService";
+import { buildNonDelegationCredential } from "@kalo/lib/delegationCredential";
 import prisma from "@kalo/prisma";
 
 import { decodeOAuthState } from "../oauth/decodeOAuthState";
@@ -32,7 +33,7 @@ const createOAuthAppCredential = async (
     // Check that the user belongs to the team
     await throwIfNotHaveAdminAccessToTeam({ teamId: state?.teamId ?? null, userId });
 
-    return await prisma.credential.create({
+    const credential = await prisma.credential.create({
       data: buildCredentialCreateData({
         type: appData.type,
         key: (key || {}) as object,
@@ -40,9 +41,10 @@ const createOAuthAppCredential = async (
         appId: appData.appId,
       }),
     });
+    return buildNonDelegationCredential(credential);
   }
 
-  return await prisma.credential.create({
+  const credential = await prisma.credential.create({
     data: buildCredentialCreateData({
       type: appData.type,
       key: (key || {}) as object,
@@ -50,6 +52,7 @@ const createOAuthAppCredential = async (
       appId: appData.appId,
     }),
   });
+  return buildNonDelegationCredential(credential);
 };
 
 export default createOAuthAppCredential;
