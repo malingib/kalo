@@ -6,7 +6,6 @@ import { Controller, FormProvider, useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { isPasswordValid } from "@kalo/lib/auth/isPasswordValid";
-import { WEBSITE_URL } from "@kalo/lib/constants";
 import { emailRegex } from "@kalo/lib/emailSchema";
 import { useLocale } from "@kalo/lib/hooks/useLocale";
 import { Button } from "@kalo/ui/components/button";
@@ -102,8 +101,6 @@ export const AdminUser = (props: {
     }
   }, onError);
 
-  const longWebsiteUrl = WEBSITE_URL.length > 30;
-
   return (
     <FormProvider {...formMethods}>
       <form id="wizard-step-1" name="wizard-step-1" className="stack-y-4" onSubmit={onSubmit}>
@@ -113,29 +110,18 @@ export const AdminUser = (props: {
             control={formMethods.control}
             render={({ field: { onBlur, onChange, value } }) => (
               <>
-                <Label htmlFor="username" className={classNames(longWebsiteUrl && "mb-0")}>
-                  <span className="block">{t("username")}</span>
-                  {longWebsiteUrl && (
-                    <small className="items-centerpx-3 bg-subtle border-default text-subtle mt-2 inline-flex rounded-t-md border border-b-0 px-3 py-1">
-                      {process.env.NEXT_PUBLIC_WEBSITE_URL}
-                    </small>
-                  )}
-                </Label>
+                <Label htmlFor="username">{t("username")}</Label>
                 <TextField
-                  addOnLeading={
-                    !longWebsiteUrl && (
-                      <span className="text-subtle inline-flex items-center rounded-none text-sm">
-                        {process.env.NEXT_PUBLIC_WEBSITE_URL}/
-                      </span>
-                    )
-                  }
                   id="username"
                   labelSrOnly={true}
                   value={value || ""}
-                  className={classNames("my-0", longWebsiteUrl && "rounded-t-none")}
+                  className="my-0"
                   onBlur={onBlur}
                   name="username"
                   onChange={(e) => onChange(e.target.value)}
+                  autoCapitalize="none"
+                  autoComplete="username"
+                  autoCorrect="off"
                 />
               </>
             )}
