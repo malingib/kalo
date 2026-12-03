@@ -40,7 +40,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ error: "Invalid credential ID" });
   }
 
-  const salesforceCredentialId = (credential.key as { id?: string } | null)?.id;
+  const salesforceCredentialId = ("key" in credential ? (credential.key as { id?: string } | null)?.id : undefined);
 
   if (!salesforceCredentialId) {
     log.error(`Missing SFDC id for credential ${credential.id}`);
