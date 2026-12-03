@@ -1,5 +1,5 @@
 import { prisma } from "@kalo/prisma";
-import type { Prisma } from "@kalo/prisma/client";
+import { buildCredentialUpdateData, readCredentialKey } from "@kalo/features/credentials/services/CredentialDataService";
 
 import { TRPCError } from "@trpc/server";
 
@@ -39,18 +39,17 @@ export const updateAppCredentialsHandler = async ({ ctx, input }: UpdateAppCrede
     });
   }
 
+  const current = readCredentialKey(credential);
   const validatedKeys = await handleCustomValidations({ ctx, input, appId: credential.appId || "" });
 
   const updated = await prisma.credential.update({
     where: {
       id: credential.id,
     },
-    data: {
-      key: {
-        ...(credential.key as Prisma.JsonObject),
-        ...(validatedKeys as Prisma.JsonObject),
-      },
-    },
+    data: buildCredentialUpdateData(credential.type, {
+      ...current.key,
+      ...(validatedKeys as Record<string, unknown>),
+    }),
   });
 
   return !!updated;
