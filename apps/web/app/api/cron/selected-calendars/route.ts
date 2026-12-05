@@ -18,7 +18,6 @@ import logger from "@kalo/lib/logger";
 import { safeStringify } from "@kalo/lib/safeStringify";
 import { SelectedCalendarRepository } from "@kalo/features/selectedCalendar/repositories/SelectedCalendarRepository";
 import type { CredentialForCalendarServiceWithEmail } from "@kalo/types/Credential";
-import type { Ensure } from "@kalo/types/utils";
 
 import { defaultResponderForAppDir } from "../../defaultResponderForAppDir";
 
