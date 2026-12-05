@@ -55,14 +55,17 @@ type DelegationUserCredential = Awaited<
   ReturnType<typeof CredentialRepository.findAllDelegationByTypeIncludeUserAndTake>
 >[number];
 
-type DelegationUserCredentialWithEnsuredUser = Ensure<DelegationUserCredential, "user">;
+type DelegationUserCredentialWithEnsuredUser = Omit<DelegationUserCredential, "user" | "delegationCredentialId"> & {
+  user: NonNullable<DelegationUserCredential["user"]>;
+  delegationCredentialId: string;
+};
 
 async function getDelegationUserCredentialsToProcess(delegationUserCredentials: DelegationUserCredential[]) {
   const delegationUserCredentialsToProcess = await Promise.all(
     delegationUserCredentials
       .filter(
         (delegationUserCredential): delegationUserCredential is DelegationUserCredentialWithEnsuredUser =>
-          delegationUserCredential.user !== null
+          delegationUserCredential.user !== null && delegationUserCredential.delegationCredentialId !== null
       )
       .map(async (delegationUserCredential) => {
         const userEmail = delegationUserCredential.user.email;
