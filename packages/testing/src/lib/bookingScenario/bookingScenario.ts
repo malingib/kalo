@@ -1388,41 +1388,11 @@ export const TestData = {
         client_secret: "client_secret",
       },
     },
-    "google-meet": {
-      ...appStoreMetadata.googlevideo,
-      keys: {
-        expiry_date: Infinity,
-        client_id: "client_id",
-        client_secret: "client_secret",
-        redirect_uris: ["http://localhost:3000/auth/callback"],
-      },
-    },
-    "daily-video": {
-      ...appStoreMetadata.dailyvideo,
-      keys: {
-        expiry_date: Infinity,
-        api_key: "",
-        scale_plan: "false",
-        client_id: "client_id",
-        client_secret: "client_secret",
-        redirect_uris: ["http://localhost:3000/auth/callback"],
-      },
-    },
     mpesa: {
       ...appStoreMetadata.mpesa,
       keys: {},
     },
-    zoomvideo: {
-      ...appStoreMetadata.zoomvideo,
-      keys: {
-        expiry_date: Infinity,
-        api_key: "",
-        scale_plan: "false",
-        client_id: "client_id",
-        client_secret: "client_secret",
-        redirect_uris: ["http://localhost:3000/auth/callback"],
-      },
-    },
+
   },
 };
 
@@ -2176,11 +2146,6 @@ export function getMockBookingReference(
   bookingReference: Partial<BookingReference> & Pick<BookingReference, "type" | "uid" | "credentialId">
 ) {
   let credentialId = bookingReference.credentialId;
-  if (bookingReference.type === appStoreMetadata.dailyvideo.type) {
-    // Right now we seems to be storing credentialId for `dailyvideo` in BookingReference as null. Another possible value is 0 in there.
-    credentialId = null;
-    log.debug("Ensuring null credentialId for dailyvideo");
-  }
   return {
     ...bookingReference,
     credentialId,

@@ -8,11 +8,23 @@ import getRawBody from "raw-body";
 export const config = { api: { bodyParser: false } };
 
 type MobiWaveInboundEvent = {
-  id?: unknown;
-  type?: unknown;
+  event_id?: unknown;
+  event_type?: unknown;
+  occurred_at?: unknown;
   data?: {
-    contact?: { phone_e164?: unknown };
-    message?: { text?: unknown };
+    message_id?: unknown;
+    conversation_id?: unknown;
+    contact?: {
+      id?: unknown;
+      phone_e164?: unknown;
+      display_name?: unknown;
+      profile_name?: unknown;
+    };
+    message?: {
+      type?: unknown;
+      text?: unknown;
+      timestamp?: unknown;
+    };
   };
 };
 
