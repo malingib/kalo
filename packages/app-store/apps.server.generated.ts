@@ -48,7 +48,6 @@ export const apiHandlers = {
   qr_code: import("./qr_code/api"),
   riverside: import("./riverside/api"),
   roam: import("./roam/api"),
-  salesforce: import("./salesforce/api"),
   salesroom: import("./salesroom/api"),
   sendgrid: import("./sendgrid/api"),
   shimmervideo: import("./shimmervideo/api"),
@@ -71,5 +70,4 @@ export const apiHandlers = {
   wipemycalother: import("./wipemycalother/api"),
   "zoho-bigin": import("./zoho-bigin/api"),
   zohocalendar: import("./zohocalendar/api"),
-  zohocrm: import("./zohocrm/api"),
 };

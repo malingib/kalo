@@ -5,7 +5,5 @@
 export const CrmServiceMap = {
   closecom: import("./closecom/lib/CrmService"),
   "pipedrive-crm": import("./pipedrive-crm/lib/CrmService"),
-  salesforce: import("./salesforce/lib/CrmService"),
   "zoho-bigin": import("./zoho-bigin/lib/CrmService"),
-  zohocrm: import("./zohocrm/lib/CrmService"),
 };

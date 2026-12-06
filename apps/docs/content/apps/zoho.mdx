@@ -1,38 +1,3 @@
-# Zoho
-
-#### Obtaining ZohoCRM Client ID and Secret
-
-1. **Sign into Zoho API Console** - Go to [Zoho API Console](https://api-console.zoho.com/) and sign into your account, or create a new one.
-
-2. **Go to Applications** - From the API console page, navigate to "Applications".
-
-3. **Add a New Client** - Click the "ADD CLIENT" button at the top right and select "Server-based Applications".
-
-4. **Fill in Client Details** - Enter any desired information in the "Client Details" tab.
-
-5. **Go to the Client Secret tab** - Navigate to the "Client Secret" tab.
-
-6. **Save Client ID and Secret to .env** - Copy the Client ID and Client Secret into your `.env` file under:
-
-```
-ZOHOCRM_CLIENT_ID
-ZOHOCRM_CLIENT_SECRET
-```
-
-7. **Set the Redirect URL for OAuth** - Set the Redirect URL for OAuth to:
-
-```
-<Kalo URL>/api/integrations/zohocrm/callback
-```
-
-Replace `<Kalo URL>` with your application URL.
-
-8. **Enable Multi-DC Option** - In the "Settings" section, check the "Multi-DC" option if you wish to use the same OAuth credentials for all data centers.
-
-9. **Save your settings** - Click "Save" or "UPDATE" at the bottom of the page.
-
-10. **Integration is Ready** - Your ZohoCRM integration can now be easily added in the Kalo settings.
-
 #### Obtaining Zoho Calendar Client ID and Secret
 
 1. **Sign into Zoho API Console** - Go to [Zoho API Console](https://api-console.zoho.com/) and sign into your account, or create a new one.
