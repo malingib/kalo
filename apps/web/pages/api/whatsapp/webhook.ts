@@ -1,144 +1,146 @@
 import crypto from "node:crypto";
 import process from "node:process";
+import prisma from "@kalo/prisma";
 import { whatsAppWebhookService } from "@kalo/features/whatsapp-bot/src/webhookService";
 import type { NextApiRequest, NextApiResponse } from "next";
 import getRawBody from "raw-body";
 
-// We read the raw body ourselves so Meta's X-Hub-Signature-256 (an HMAC over
-// the exact bytes) can be verified.
 export const config = { api: { bodyParser: false } };
 
-/**
- * Verifies Meta's X-Hub-Signature-256 header against the raw request body.
- * Returns true when the signature is valid, false otherwise.
- */
-function verifyHubSignature(rawBody: Buffer, expectedSignature: string, appSecret: string): boolean {
-  // Reject anything that isn't a valid hex digest before converting: Buffer.from
-  // silently truncates on non-hex input, which would turn a length match into a
-  // buffer-length mismatch and make timingSafeEqual throw instead of returning
-  // false — an easy way to force 500s.
-  if (!/^[0-9a-f]+$/i.test(expectedSignature)) return false;
-  const computed = crypto.createHmac("sha256", appSecret).update(rawBody).digest("hex");
-  const actual = Buffer.from(computed, "hex");
-  const expected = Buffer.from(expectedSignature, "hex");
-  // timingSafeEqual throws on length mismatch — check first, like the BTCPay
-  // webhook does.
-  if (actual.length !== expected.length) return false;
-  return crypto.timingSafeEqual(actual, expected);
-}
-
-type WhatsAppTextMessage = {
-  from: string;
-  text: { body: string };
-  direction?: string;
+type MobiWaveInboundEvent = {
+  id?: unknown;
+  type?: unknown;
+  data?: {
+    contact?: { phone_e164?: unknown };
+    message?: { text?: unknown };
+  };
 };
 
-/**
- * Extracts the sender + text from the two payload shapes we accept:
- * - Meta Cloud API envelope: { entry: [{ changes: [{ value: { messages: [...] } }] }] }
- * - Bare shape used by local bridges/simulators: { from, body }
- *
- * Returns null for anything that isn't an inbound text message (status updates,
- * echoes of the bot's own outbound messages, empty text) so it can be acked
- * silently instead of being processed as customer input.
- */
-function extractIncomingMessage(payload: Record<string, unknown>): { from: string; body: string } | null {
-  const entry = payload?.entry;
-  const change = Array.isArray(entry) ? entry[0]?.changes?.[0] : undefined;
-  const message: WhatsAppTextMessage | undefined = change?.value?.messages?.[0];
+function verifyMobiWaveSignature(rawBody: Buffer, signature: string, secret: string): boolean {
+  const supplied = signature.startsWith("sha256=") ? signature.slice(7) : "";
+  if (!/^[0-9a-f]{64}$/i.test(supplied)) return false;
+  const expected = crypto.createHmac("sha256", secret).update(rawBody).digest();
+  const actual = Buffer.from(supplied, "hex");
+  return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
+}
 
-  // Meta delivers the bot's own outbound messages through the same webhook when
-  // subscribed to all messages. Skip anything that isn't an inbound customer
-  // message to avoid the bot responding to itself.
-  if (message?.direction && message.direction !== "inbound") {
-    return null;
-  }
-  if (message?.from && typeof message.text?.body === "string") {
-    return { from: String(message.from), body: message.text.body };
-  }
+function sendText(to: string, body: string, deliveryId: string): Promise<void> {
+  const apiKey = process.env.MOBIWAVE_WA_API_KEY;
+  const endpoint = process.env.MOBIWAVE_WA_MESSAGES_URL || "https://wap.mobiwave.co.ke/api/v1/messages";
+  if (!apiKey) throw new Error("MobiWave WA API key is not configured");
 
-  if (typeof payload?.from === "string" && typeof payload?.body === "string") {
-    return { from: payload.from, body: payload.body };
-  }
+  return fetch(endpoint, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${apiKey}`,
+      "Content-Type": "application/json",
+      "Idempotency-Key": `kalo-wa-${deliveryId}`,
+    },
+    body: JSON.stringify({ to, type: "text", text: { body } }),
+    signal: AbortSignal.timeout(20_000),
+  }).then(async (response) => {
+    if (!response.ok) {
+      const result = await response.json().catch(() => null) as { error?: { message?: string }; message?: string } | null;
+      throw new Error(result?.error?.message ?? result?.message ?? `MobiWave WA API returned HTTP ${response.status}`);
+    }
+  });
+}
 
-  return null;
+function isUniqueConflict(error: unknown): boolean {
+  return Boolean(error && typeof error === "object" && "code" in error && error.code === "P2002");
 }
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
-  // Meta Cloud API webhook verification handshake: on first registration Meta
-  // calls GET /whatsapp/webhook?hub.mode=subscribe&hub.verify_token=...&hub.challenge=...
-  if (req.method === "GET") {
-    const mode = req.query["hub.mode"];
-    const token = req.query["hub.verify_token"];
-    const challenge = req.query["hub.challenge"];
+  if (req.method !== "POST") return res.status(405).json({ message: "Method Not Allowed" });
 
-    if (mode === "subscribe" && token === process.env.WHATSAPP_WEBHOOK_VERIFY_TOKEN && challenge) {
-      return res.status(200).send(challenge);
-    }
-    return res.status(403).json({ message: "Verification token mismatch" });
-  }
+  const secret = process.env.MOBIWAVE_WA_WEBHOOK_SECRET;
+  if (!secret) return res.status(503).json({ message: "MobiWave WA webhook verification is not configured" });
 
-  if (req.method !== "POST") {
-    return res.status(405).json({ message: "Method Not Allowed" });
-  }
-
-  const rawBody = await getRawBody(req);
-
-  // Production accepts only authenticated Meta Cloud API deliveries.
-  // The unsigned bare-payload bridge is retained for local development only;
-  // it must never be reachable as a production message-ingress path.
-  const appSecret = process.env.WHATSAPP_WEBHOOK_APP_SECRET;
-  if (process.env.NODE_ENV === "production" && !appSecret) {
-    return res.status(503).json({ message: "WhatsApp webhook signature verification is not configured" });
-  }
-  if (appSecret) {
-    const signature = req.headers["x-hub-signature-256"];
-    if (
-      typeof signature !== "string" ||
-      !signature.startsWith("sha256=") ||
-      !verifyHubSignature(rawBody, signature.slice("sha256=".length), appSecret)
-    ) {
-      return res.status(401).json({ message: "Invalid signature" });
-    }
-  }
-
-  let parsedBody: Record<string, unknown>;
+  let rawBody: Buffer;
   try {
-    parsedBody = JSON.parse(rawBody.toString("utf8")) as Record<string, unknown>;
+    rawBody = await getRawBody(req, { limit: "128kb" });
+  } catch {
+    return res.status(413).json({ message: "Webhook body is invalid or too large" });
+  }
+
+  const signature = req.headers["x-mobiwave-signature"];
+  if (
+    typeof signature !== "string" ||
+    !verifyMobiWaveSignature(rawBody, signature, secret)
+  ) {
+    return res.status(401).json({ message: "Invalid MobiWave webhook signature" });
+  }
+
+  let event: MobiWaveInboundEvent;
+  try {
+    event = JSON.parse(rawBody.toString("utf8")) as MobiWaveInboundEvent;
   } catch {
     return res.status(400).json({ message: "Invalid JSON body" });
   }
 
-  // Bare { from, body } payloads are a legacy local simulator contract,
-  // not a supported production provider format. Production ingress is Meta's
-  // signed Cloud API envelope only.
-  if (process.env.NODE_ENV === "production" && !Array.isArray(parsedBody.entry)) {
-    return res.status(400).json({ message: "Unsupported WhatsApp webhook payload" });
-  }
-
-  const incoming = extractIncomingMessage(parsedBody);
-
-  // Meta sends non-message events (status updates, echo) and empty text.
-  // Acknowledge silently so Meta doesn't retry them.
-  if (!incoming || !incoming.body.trim()) {
+  if (event.type !== "message.inbound") {
     return res.status(200).json({ status: "ignored" });
   }
 
+  const deliveryHeader = req.headers["x-mobiwave-delivery"];
+  const deliveryId = typeof deliveryHeader === "string" ? deliveryHeader : "";
+  if (!deliveryId || deliveryId.length > 128 || event.id !== deliveryId) {
+    return res.status(400).json({ message: "A matching MobiWave delivery ID is required" });
+  }
+
+  const from = event.data?.contact?.phone_e164;
+  const body = event.data?.message?.text;
+  if (typeof from !== "string" || !/^\+[1-9]\d{7,14}$/.test(from) || typeof body !== "string" || !body.trim()) {
+    return res.status(200).json({ status: "ignored" });
+  }
+
+  let claimed = false;
   try {
-    const result = await whatsAppWebhookService.handleMessage({
-      from: incoming.from,
-      body: incoming.body,
+    await prisma.whatsAppWebhookEvent.create({
+      data: { deliveryId, eventType: "message.inbound", status: "PROCESSING" },
     });
-    // Returning the reply as JSON; the WhatsApp engine (Baileys bridge) is what
-    // actually delivers it back to the customer.
-    return res.status(200).json(result);
+    claimed = true;
   } catch (error) {
-    console.error("WhatsApp webhook error:", error);
-    return res.status(200).json({
-      replyText:
-        "⚠️ Something went wrong on our side. Please try again in a moment, or reply *0* for the main menu.",
-      state: "IDLE",
-      stkPushTriggered: false,
+    if (!isUniqueConflict(error)) {
+      console.error("Could not persist MobiWave WA webhook event.", error);
+      return res.status(503).json({ message: "Webhook event could not be recorded" });
+    }
+
+    const existing = await prisma.whatsAppWebhookEvent.findUnique({ where: { deliveryId } });
+    if (!existing) return res.status(503).json({ message: "Webhook event state could not be verified" });
+    if (existing.status === "COMPLETED") return res.status(200).json({ status: "duplicate" });
+
+    const staleBefore = new Date(Date.now() - 2 * 60 * 1000);
+    const retryClaim = await prisma.whatsAppWebhookEvent.updateMany({
+      where: {
+        deliveryId,
+        OR: [{ status: "FAILED" }, { status: "PROCESSING", updatedAt: { lt: staleBefore } }],
+      },
+      data: { status: "PROCESSING", lastError: null },
     });
+    if (retryClaim.count !== 1) return res.status(202).json({ status: "processing" });
+    claimed = true;
+  }
+
+  if (!claimed) return res.status(202).json({ status: "processing" });
+
+  try {
+    const result = await whatsAppWebhookService.handleMessage({ from, body });
+    await sendText(from, result.replyText, deliveryId);
+    await prisma.whatsAppWebhookEvent.update({
+      where: { deliveryId },
+      data: { status: "COMPLETED", replyText: result.replyText, lastError: null, processedAt: new Date() },
+    });
+    return res.status(200).json({ status: "processed", state: result.state, stkPushTriggered: result.stkPushTriggered });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Unknown webhook processing error";
+    await prisma.whatsAppWebhookEvent.update({
+      where: { deliveryId },
+      data: { status: "FAILED", lastError: message.slice(0, 500) },
+    }).catch((persistError) => {
+      console.error("Could not persist failed MobiWave WA webhook state.", persistError);
+    });
+    console.error("MobiWave WA webhook processing failed.", error);
+    return res.status(503).json({ message: "Message processing failed; retry with the same delivery ID" });
   }
 }
