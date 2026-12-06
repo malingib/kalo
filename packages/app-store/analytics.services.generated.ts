@@ -6,5 +6,4 @@ export const AnalyticsServiceMap =
   process.env.NEXT_PUBLIC_IS_E2E === "1"
     ? {}
     : {
-        dub: import("./dub/lib/AnalyticsService"),
       };

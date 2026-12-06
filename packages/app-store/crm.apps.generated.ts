@@ -3,7 +3,4 @@
     Don't modify this file manually.
 **/
 export const CrmServiceMap = {
-  closecom: import("./closecom/lib/CrmService"),
-  "pipedrive-crm": import("./pipedrive-crm/lib/CrmService"),
-  "zoho-bigin": import("./zoho-bigin/lib/CrmService"),
 };
