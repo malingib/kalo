@@ -2943,6 +2943,21 @@ model WhatsAppMessageLog {
   @@index([userId, customerPhone])
 }
 
+// Durable idempotency ledger for inbound MobiWave WA customer webhooks.
+model WhatsAppWebhookEvent {
+  id          String    @id @default(uuid())
+  deliveryId  String    @unique
+  eventType   String
+  status      String    @default("PROCESSING")
+  replyText   String?
+  lastError   String?
+  processedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([status, updatedAt])
+}
+
 // ─── PLATFORM (SUPER ADMIN) GLOBAL SETTINGS ───────────────────────────────────
 // Single-row table: only one PlatformSettings record should ever exist.
 model PlatformSettings {
