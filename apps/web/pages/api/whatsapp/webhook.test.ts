@@ -143,23 +143,26 @@ describe("MobiWave WA inbound webhook", () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 
-  it("reuses the same idempotency key when retrying a failed delivery", async () => {
+  it("does not replay a failed inbound event when no reply was persisted", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
-    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({ status: "FAILED" });
+    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+      status: "FAILED",
+      replyText: null,
+    });
     const res = createRes();
 
     await handler(signedRequest(), res);
 
+    expect(res._status).toBe(202);
+    expect(res._body).toEqual({ status: "reconciliation_required" });
     expect(mockPrisma.whatsAppWebhookEvent.updateMany).toHaveBeenCalledWith(
-      expect.objectContaining({ where: expect.objectContaining({ deliveryId: EVENT.id }) })
-    );
-    expect(res._status).toBe(200);
-    expect(fetch).toHaveBeenCalledWith(
-      expect.any(String),
       expect.objectContaining({
-        headers: expect.objectContaining({ "Idempotency-Key": "kalo-wa-delivery-12345678" }),
+        where: { deliveryId: EVENT.id, status: "FAILED" },
+        data: expect.objectContaining({ status: "RECONCILIATION_REQUIRED" }),
       })
     );
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
   });
   it("replays the persisted reply after a send failure without advancing the booking state twice", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
