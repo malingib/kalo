@@ -184,7 +184,7 @@ export default function ReceiptsPage() {
 
             <div className="space-y-2 border-t border-gray-200 pt-3 dark:border-gray-700">
               <div className="flex justify-between text-sm text-gray-500">
-                <span>Subtotal</span><span>{fmt(selected.totalAmount - selected.platformFee)}</span>
+                <span>Subtotal</span><span>{fmt(selected.subtotal)}</span>
               </div>
               {selected.depositPaid > 0 && (
                 <div className="flex justify-between text-sm text-gray-500">
