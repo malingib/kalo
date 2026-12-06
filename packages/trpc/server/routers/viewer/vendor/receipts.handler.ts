@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 
 import prisma from "@kalo/prisma";
+import type { Prisma } from "@kalo/prisma/client";
 
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 import type { TCreateReceiptSchema } from "./receipts.schema";
@@ -30,7 +31,7 @@ const RECEIPT_SELECT = {
 } as const;
 
 /** Generate receipt numbers in Kenya time, serializing concurrent issuances per day. */
-async function createReceiptNumber(tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]): Promise<string> {
+async function createReceiptNumber(tx: Prisma.TransactionClient): Promise<string> {
   const kenyaNow = new Date(Date.now() + 3 * 60 * 60 * 1000);
   const date = kenyaNow.toISOString().slice(0, 10);
   const dateStr = date.replace(/-/g, "");
