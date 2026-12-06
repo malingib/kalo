@@ -475,82 +475,23 @@ following
 5. Use **Application (client) ID** as the **MS_GRAPH_CLIENT_ID** attribute value in .env
 6. Click **Certificates & secrets** create a new client secret and use the value as the **MS_GRAPH_CLIENT_SECRET** attribute
 
-### Obtaining Zoom Client ID and Secret
 
-1. Open [Zoom Marketplace](https://marketplace.zoom.us/) and sign in with your Zoom account.
-2. On the upper right, click "Develop" => "Build App".
-3. Select "General App" , click "Create".
-4. Name your App.
-5. Choose "User-managed app" for "Select how the app is managed".
-6. De-select the option to publish the app on the Zoom App Marketplace, if asked.
-7. Now copy the Client ID and Client Secret to your `.env` file into the `ZOOM_CLIENT_ID` and `ZOOM_CLIENT_SECRET` fields.
-8. Set the "OAuth Redirect URL" under "OAuth Information" as `<Kalo URL>/api/integrations/zoomvideo/callback` replacing Kalo URL with the URI at which your application runs.
-9. Also add the redirect URL given above as an allow list URL and enable "Subdomain check". Make sure, it says "saved" below the form.
-10. You don't need to provide basic information about your app. Instead click on "Scopes" and then on "+ Add Scopes". On the left,
-    1. click the category "Meeting" and check the scope `meeting:write:meeting`.
-    2. click the category "User" and check the scope `user:read:settings`.
-11. Click "Done".
-12. You're good to go. Now you can easily add your Zoom integration in the Kalo settings.
+### Connecting MobiWave WA API
 
-### Obtaining Daily API Credentials
+Kalo's WhatsApp booking assistant uses the official MobiWave WA Developer API. It does not use QR-based sessions or an unofficial WhatsApp Web client.
 
-1. Open [Daily.co](https://daily.co/) and create an account.
-2. From within your dashboard, go to the [developers](https://dashboard.daily.co/developers) tab.
-3. Copy your API key.
-4. Now paste the API key to your `.env` file into the `DAILY_API_KEY` field in your `.env` file.
-5. If you have the [Daily Scale Plan](https://daily.co/pricing) set the `DAILY_SCALE_PLAN` variable to `true` in order to use features like video recording.
+1. In the MobiWave WA workspace, create a Developer API integration key with the `messages:send` scope. Keep the key server-side.
+2. Configure a customer webhook for the `message.inbound` event, pointing to `https://<KALO-DOMAIN>/api/whatsapp/webhook`.
+3. Use the same webhook signing secret in the MobiWave WA webhook configuration and Kalo's `MOBIWAVE_WA_WEBHOOK_SECRET` environment variable.
+4. Set `MOBIWAVE_WA_API_KEY` to the integration key. The outbound endpoint defaults to `https://wap.mobiwave.co.ke/api/v1/messages`; set `MOBIWAVE_WA_MESSAGES_URL` only when using a different trusted API endpoint.
+5. Ensure the webhook is enabled and the MobiWave WA workspace has the required API access. Kalo replies to customer-initiated messages using free-form text within Meta's 24-hour customer-service window.
 
-### Obtaining Basecamp Client ID and Secret
+The webhook verifies MobiWave's HMAC-SHA256 signature and delivery ID. Outbound sends use an idempotency key so uncertain retries do not submit duplicate replies.
 
-1. Visit the [37 Signals Integrations Dashboard](launchpad.37signals.com/integrations) and sign in.
-2. Register a new application by clicking the Register one now link.
-3. Fill in your company details.
-4. Select Basecamp 4 as the product to integrate with.
-5. Set the Redirect URL for OAuth `<Kalo URL>/api/integrations/basecamp3/callback` replacing Kalo URL with the URI at which your application runs.
-6. Click on done and copy the Client ID and secret into the `BASECAMP3_CLIENT_ID` and `BASECAMP3_CLIENT_SECRET` fields.
-7. Set the `BASECAMP3_CLIENT_SECRET` env variable to `{your_domain} ({support_email})`.
-
-### Obtaining HubSpot Client ID and Secret
-
-1. Open [HubSpot Developer](https://developer.hubspot.com/) and sign into your account, or create a new one.
-2. From within the home of the Developer account page, go to "Manage apps".
-3. Click "Create legacy app" button top right and select public app.
-4. Fill in any information you want in the "App info" tab
-5. Go to tab "Auth"
-6. Now copy the Client ID and Client Secret to your `.env` file into the `HUBSPOT_CLIENT_ID` and `HUBSPOT_CLIENT_SECRET` fields.
-7. Set the Redirect URL for OAuth `<Kalo URL>/api/integrations/hubspot/callback` replacing Kalo URL with the URI at which your application runs.
-8. In the "Scopes" section at the bottom of the page, make sure you select "Read" and "Write" for scopes called `crm.objects.contacts` and `crm.lists`.
-9. Click the "Save" button at the bottom footer.
-10. You're good to go. Now you can see any booking in Kalo created as a meeting in HubSpot for your contacts.
-
-### Obtaining Webex Client ID and Secret
-
-[See Webex Readme](./packages/app-store/webex/)
-
-### Obtaining ZohoCRM Client ID and Secret
-
-1. Open [Zoho API Console](https://api-console.zoho.com/) and sign into your account, or create a new one.
-2. From within the API console page, go to "Applications".
-3. Click "ADD CLIENT" button top right and select "Server-based Applications".
-4. Fill in any information you want in the "Client Details" tab
-5. Go to tab "Client Secret" tab.
-6. Now copy the Client ID and Client Secret to your `.env` file into the `ZOHOCRM_CLIENT_ID` and `ZOHOCRM_CLIENT_SECRET` fields.
-7. Set the Redirect URL for OAuth `<Kalo URL>/api/integrations/zohocrm/callback` replacing Kalo URL with the URI at which your application runs.
-8. In the "Settings" section check the "Multi-DC" option if you wish to use the same OAuth credentials for all data centers.
-9. Click the "Save"/ "UPDATE" button at the bottom footer.
-10. You're good to go. Now you can easily add your ZohoCRM integration in the Kalo settings.
 
 ### Obtaining Zoho Calendar Client ID and Secret
 
 [Follow these steps](./packages/app-store/zohocalendar/)
-
-### Obtaining Zoho Bigin Client ID and Secret
-
-[Follow these steps](./packages/app-store/zoho-bigin/)
-
-### Obtaining Pipedrive Client ID and Secret
-
-[Follow these steps](./packages/app-store/pipedrive-crm/)
 
 ### Rate Limiting with Unkey
 
