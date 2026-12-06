@@ -255,6 +255,9 @@ export async function handleCreateSelectedCalendars() {
   // Groups delegationUserCredentials by delegationCredentialId
   const groupedDelegationUserCredentials = allDelegationUserCredentials.reduce(
     (acc, curr) => {
+      if (curr.delegationCredentialId === null) {
+        return acc;
+      }
       acc[curr.delegationCredentialId] = [...(acc[curr.delegationCredentialId] || []), curr];
       return acc;
     },
