@@ -18,7 +18,7 @@ export const ZCreateInventoryItemSchema = z.object({
   eventTypeId: z.number().int().optional().nullable(),
 });
 
-export const ZUpdateInventoryItemSchema = ZCreateInventoryItemSchema.partial().extend({
+export const ZUpdateInventoryItemSchema = ZCreateInventoryItemSchema.omit({ quantity: true }).partial().extend({
   id: z.string().uuid(),
   isActive: z.boolean().optional(),
 });
