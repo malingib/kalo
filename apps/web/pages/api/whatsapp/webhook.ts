@@ -111,19 +111,35 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (!existing) return res.status(503).json({ message: "Webhook event state could not be verified" });
     if (existing.status === "COMPLETED") return res.status(200).json({ status: "duplicate" });
 
-    const staleBefore = new Date(Date.now() - 2 * 60 * 1000);
     const savedReply = typeof existing.replyText === "string" ? existing.replyText : null;
-    const retryClaim = await prisma.whatsAppWebhookEvent.updateMany({
-      where: savedReply
-        ? { deliveryId, status: existing.status }
-        : {
-            deliveryId,
-            OR: [{ status: "FAILED" }, { status: "PROCESSING", updatedAt: { lt: staleBefore } }],
+    if (!savedReply) {
+      // The bot state machine can create a booking or trigger an M-Pesa STK
+      // Push before it returns a reply. If the process died in that window,
+      // replaying the inbound event could duplicate those external side effects.
+      // Only replies persisted before the outbound send are safe to replay.
+      const staleBefore = new Date(Date.now() - 2 * 60 * 1000);
+      const isStaleProcessing =
+        existing.status === "PROCESSING" &&
+        existing.updatedAt instanceof Date &&
+        existing.updatedAt < staleBefore;
+      if (existing.status === "PROCESSING" && !isStaleProcessing) {
+        return res.status(202).json({ status: "processing" });
+      }
+      if (existing.status !== "RECONCILIATION_REQUIRED") {
+        await prisma.whatsAppWebhookEvent.updateMany({
+          where: { deliveryId, status: existing.status },
+          data: {
+            status: "RECONCILIATION_REQUIRED",
+            lastError: "Processing ended before a reply was persisted; automatic replay is disabled to prevent duplicate booking or payment side effects.",
           },
-      data: {
-        status: savedReply ? "REPLY_READY" : "PROCESSING",
-        lastError: null,
-      },
+        });
+      }
+      return res.status(202).json({ status: "reconciliation_required" });
+    }
+
+    const retryClaim = await prisma.whatsAppWebhookEvent.updateMany({
+      where: { deliveryId, status: existing.status },
+      data: { status: "REPLY_READY", lastError: null },
     });
     if (retryClaim.count !== 1) return res.status(202).json({ status: "processing" });
     replyText = savedReply;
