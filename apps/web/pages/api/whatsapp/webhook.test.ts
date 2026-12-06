@@ -1,12 +1,21 @@
 import crypto from "node:crypto";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockGetRawBody, mockHandleMessage } = vi.hoisted(() => ({
+const { mockGetRawBody, mockHandleMessage, mockPrisma } = vi.hoisted(() => ({
   mockGetRawBody: vi.fn(),
   mockHandleMessage: vi.fn(),
+  mockPrisma: {
+    whatsAppWebhookEvent: {
+      create: vi.fn(),
+      findUnique: vi.fn(),
+      updateMany: vi.fn(),
+      update: vi.fn(),
+    },
+  },
 }));
 
 vi.mock("raw-body", () => ({ default: mockGetRawBody }));
+vi.mock("@kalo/prisma", () => ({ default: mockPrisma, prisma: mockPrisma }));
 vi.mock("@kalo/features/whatsapp-bot/src/webhookService", () => ({
   whatsAppWebhookService: { handleMessage: mockHandleMessage },
 }));
@@ -14,16 +23,8 @@ vi.mock("@kalo/features/whatsapp-bot/src/webhookService", () => ({
 import type { NextApiRequest, NextApiResponse } from "next";
 import handler from "./webhook";
 
-function createReq({
-  method = "POST",
-  headers = {},
-  query = {},
-}: {
-  method?: string;
-  headers?: Record<string, string>;
-  query?: Record<string, string | string[]>;
-} = {}): NextApiRequest {
-  return { method, headers, query } as unknown as NextApiRequest;
+function createReq(headers: Record<string, string> = {}): NextApiRequest {
+  return { method: "POST", headers } as unknown as NextApiRequest;
 }
 
 function createRes() {
@@ -36,128 +37,128 @@ function createRes() {
     res._body = body;
     return res;
   }) as unknown as NextApiResponse["json"];
-  res.send = vi.fn((body: unknown) => {
-    res._body = body;
-    return res;
-  }) as unknown as NextApiResponse["send"];
   return res;
 }
 
-const META_PAYLOAD = {
-  entry: [
-    {
-      changes: [{ value: { messages: [{ from: "254712345678", text: { body: "Hi" } }] } }],
-    },
-  ],
+const EVENT = {
+  id: "delivery-12345678",
+  type: "message.inbound",
+  created_at: "2026-12-06T10:00:00.000Z",
+  data: {
+    contact: { phone_e164: "+254712345678", display_name: "Jane" },
+    message: { type: "text", text: "Hi, I need a booking" },
+  },
 };
 
-describe("WhatsApp webhook", () => {
+function signedRequest() {
+  const rawBody = Buffer.from(JSON.stringify(EVENT));
+  mockGetRawBody.mockResolvedValue(rawBody);
+  const signature = "sha256=" + crypto.createHmac("sha256", "webhook-secret").update(rawBody).digest("hex");
+  return createReq({
+    "x-mobiwave-signature": signature,
+    "x-mobiwave-delivery": String(EVENT.id),
+  });
+}
+
+describe("MobiWave WA inbound webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
-  });
-
-  it("verifies a valid X-Hub-Signature-256 when the app secret is configured", async () => {
-    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "appsecret");
-    const rawBody = Buffer.from(JSON.stringify(META_PAYLOAD));
-    mockGetRawBody.mockResolvedValue(rawBody);
+    vi.stubEnv("MOBIWAVE_WA_WEBHOOK_SECRET", "webhook-secret");
+    vi.stubEnv("MOBIWAVE_WA_API_KEY", "mw_live_test_key");
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 202 }));
+    mockPrisma.whatsAppWebhookEvent.create.mockResolvedValue({ deliveryId: EVENT.id });
+    mockPrisma.whatsAppWebhookEvent.update.mockResolvedValue({ deliveryId: EVENT.id });
+    mockPrisma.whatsAppWebhookEvent.updateMany.mockResolvedValue({ count: 1 });
     mockHandleMessage.mockResolvedValue({
-      replyText: "Welcome",
+      replyText: "Welcome to Kalo",
       state: "MAIN_MENU",
       stkPushTriggered: false,
     });
-
-    const signature = `sha256=${crypto.createHmac("sha256", "appsecret").update(rawBody).digest("hex")}`;
-    const res = createRes();
-    await handler(createReq({ headers: { "x-hub-signature-256": signature } }), res);
-
-    expect(res._status).toBe(200);
-    expect(mockHandleMessage).toHaveBeenCalledWith({ from: "254712345678", body: "Hi" });
   });
 
-  it("rejects requests with an invalid signature before touching the service", async () => {
-    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "appsecret");
-    mockGetRawBody.mockResolvedValue(Buffer.from(JSON.stringify(META_PAYLOAD)));
-
+  it("verifies the MobiWave signature and sends the bot reply through MobiWave WA API", async () => {
     const res = createRes();
-    await handler(createReq({ headers: { "x-hub-signature-256": "sha256=deadbeef" } }), res);
+    await handler(signedRequest(), res);
+
+    expect(res._status).toBe(200);
+    expect(mockHandleMessage).toHaveBeenCalledWith({
+      from: "+254712345678",
+      body: "Hi, I need a booking",
+    });
+    expect(fetch).toHaveBeenCalledWith(
+      "https://wap.mobiwave.co.ke/api/v1/messages",
+      expect.objectContaining({
+        method: "POST",
+        headers: expect.objectContaining({
+          Authorization: "Bearer mw_live_test_key",
+          "Idempotency-Key": "kalo-wa-delivery-12345678",
+        }),
+        body: JSON.stringify({
+          to: "+254712345678",
+          type: "text",
+          text: { body: "Welcome to Kalo" },
+        }),
+      })
+    );
+    expect(mockPrisma.whatsAppWebhookEvent.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { deliveryId: EVENT.id },
+        data: expect.objectContaining({ status: "COMPLETED" }),
+      })
+    );
+  });
+
+  it("rejects an invalid signature before processing the message", async () => {
+    const req = signedRequest();
+    req.headers["x-mobiwave-signature"] = "sha256=" + "0".repeat(64);
+    const res = createRes();
+
+    await handler(req, res);
 
     expect(res._status).toBe(401);
     expect(mockHandleMessage).not.toHaveBeenCalled();
   });
 
-  it("returns 401 (not 500) for a same-length non-hex signature instead of crashing", async () => {
-    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "appsecret");
-    mockGetRawBody.mockResolvedValue(Buffer.from(JSON.stringify(META_PAYLOAD)));
-
-    // 64 characters of 'g' passes a string-length check but is not valid hex —
-    // Buffer.from(..., "hex") would silently truncate and timingSafeEqual would
-    // throw on the buffer-length mismatch.
+  it("fails closed when webhook verification is not configured", async () => {
+    vi.stubEnv("MOBIWAVE_WA_WEBHOOK_SECRET", "");
     const res = createRes();
-    await handler(createReq({ headers: { "x-hub-signature-256": `sha256=${"g".repeat(64)}` } }), res);
 
-    expect(res._status).toBe(401);
-    expect(mockHandleMessage).not.toHaveBeenCalled();
-  });
-
-  it("processes bare payloads without a signature when no secret is configured (dev bridges)", async () => {
-    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "");
-    mockGetRawBody.mockResolvedValue(Buffer.from(JSON.stringify({ from: "254712345678", body: "Hi" })));
-    mockHandleMessage.mockResolvedValue({
-      replyText: "Welcome",
-      state: "MAIN_MENU",
-      stkPushTriggered: false,
-    });
-
-    const res = createRes();
-    await handler(createReq(), res);
-
-    expect(res._status).toBe(200);
-    expect(mockHandleMessage).toHaveBeenCalled();
-  });
-
-  it("fails closed in production when the Meta app secret is not configured", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "");
-    mockGetRawBody.mockResolvedValue(Buffer.from(JSON.stringify(META_PAYLOAD)));
-
-    const res = createRes();
     await handler(createReq(), res);
 
     expect(res._status).toBe(503);
-    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(mockGetRawBody).not.toHaveBeenCalled();
   });
 
-  it("rejects unsigned legacy bridge payloads in production", async () => {
-    vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("WHATSAPP_WEBHOOK_APP_SECRET", "appsecret");
-    mockGetRawBody.mockResolvedValue(Buffer.from(JSON.stringify({ from: "254712345678", body: "Hi" })));
-
-    const signature = `sha256=${crypto.createHmac("sha256", "appsecret").update(Buffer.from(JSON.stringify({ from: "254712345678", body: "Hi" }))).digest("hex")}`;
+  it("acknowledges a completed delivery without processing it twice", async () => {
+    mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
+    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({ status: "COMPLETED" });
     const res = createRes();
-    await handler(createReq({ headers: { "x-hub-signature-256": signature } }), res);
 
-    expect(res._status).toBe(400);
-    expect(mockHandleMessage).not.toHaveBeenCalled();
-  });
-
-  it("answers the Meta verification handshake on GET", async () => {
-    vi.stubEnv("WHATSAPP_WEBHOOK_VERIFY_TOKEN", "verify-token");
-
-    const res = createRes();
-    await handler(
-      createReq({
-        method: "GET",
-        query: {
-          "hub.mode": "subscribe",
-          "hub.verify_token": "verify-token",
-          "hub.challenge": "12345",
-        },
-      }),
-      res
-    );
+    await handler(signedRequest(), res);
 
     expect(res._status).toBe(200);
-    expect(res._body).toBe("12345");
+    expect(res._body).toEqual({ status: "duplicate" });
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
+  it("reuses the same idempotency key when retrying a failed delivery", async () => {
+    mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
+    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({ status: "FAILED" });
+    const res = createRes();
+
+    await handler(signedRequest(), res);
+
+    expect(mockPrisma.whatsAppWebhookEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: expect.objectContaining({ deliveryId: EVENT.id }) })
+    );
+    expect(res._status).toBe(200);
+    expect(fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        headers: expect.objectContaining({ "Idempotency-Key": "kalo-wa-delivery-12345678" }),
+      })
+    );
   });
 });
