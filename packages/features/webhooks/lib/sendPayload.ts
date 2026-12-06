@@ -6,7 +6,7 @@ import { getUTCOffsetByTimezone } from "@kalo/lib/dayjs";
 import type { CalendarEvent, Person } from "@kalo/types/Calendar";
 
 // Minimal webhook shape for sending payloads (subset of WebhookSubscriber)
-type WebhookForPayload = Pick<WebhookSubscriber, "subscriberUrl" | "payloadTemplate" | "version">;
+type WebhookForPayload = Pick<WebhookSubscriber, "subscriberUrl" | "appId" | "payloadTemplate" | "version">;
 
 type ContentType = "application/json" | "application/x-www-form-urlencoded";
 

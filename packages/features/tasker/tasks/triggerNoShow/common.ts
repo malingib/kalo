@@ -1,18 +1,14 @@
 import dayjs from "@kalo/dayjs";
 import type { Host } from "@kalo/features/bookings/lib/getHostsAndGuests";
-import { getHostsAndGuests } from "@kalo/features/bookings/lib/getHostsAndGuests";
 import { sendGenericWebhookPayload } from "@kalo/features/webhooks/lib/sendPayload";
 import logger from "@kalo/lib/logger";
-import { safeStringify } from "@kalo/lib/safeStringify";
-import prisma from "@kalo/prisma";
 import type { TimeUnit } from "@kalo/prisma/enums";
-import { BookingStatus, WebhookTriggerEvents } from "@kalo/prisma/enums";
+import { WebhookTriggerEvents } from "@kalo/prisma/enums";
 import { getBooking } from "./getBooking";
-import { getMeetingSessionsFromRoomName } from "./getMeetingSessionsFromRoomName";
 import type { TTriggerNoShowPayloadSchema, TWebhook } from "./schema";
 import { ZSendNoShowWebhookPayloadSchema } from "./schema";
 
-type OriginalRescheduledBooking=
+type OriginalRescheduledBooking =
   | {
       rescheduledBy?: string | null;
     }
@@ -76,11 +72,11 @@ export function sendWebhookPayload(
           ? `Guest didn't join the call or didn't join before ${maxStartTimeHumanReadable}`
           : `Host with email ${hostEmail} didn't join the call or didn't join before ${maxStartTimeHumanReadable}`,
     },
-  }).catch((e) => {
+  }).catch((error) => {
     console.error(
       `Error executing webhook for event: ${triggerEvent}, URL: ${webhook.subscriberUrl}`,
       webhook,
-      e
+      error
     );
     return undefined;
   });
@@ -92,55 +88,14 @@ export function calculateMaxStartTime(startTime: Date, time: number, timeUnit: T
     .unix();
 }
 
-function checkIfHostJoinedTheCall(email: string, allParticipants: ParticipantsWithEmail): boolean {
-  return allParticipants.some(
-    (participant) => participant.email && participant.isLoggedIn && participant.email === email
-  );
-}
-
-function checkIfGuestJoinedTheCall(email: string, allParticipants: ParticipantsWithEmail): boolean {
-  return allParticipants.some((participant) => participant.email && participant.email === email);
-}
-
-const getUserOrGuestById = async (id: string) => {
-  // Try User table (numeric IDs)
-  if (!Number.isNaN(Number(id))) {
-    const user = await prisma.user.findUnique({
-      where: { id: parseInt(id, 10) },
-      select: { email: true },
-    });
-    if (user) return { email: user.email, isLoggedIn: true };
-  }
-
-  // Try VideoCallGuest table (UUID)
-  const guestSession = await prisma.videoCallGuest
-    .findUnique({
-      where: { id },
-      select: { email: true },
-    })
-    .catch(() => null);
-
-  return { email: guestSession?.email, isLoggedIn: false };
-};
-
-export async function getParticipantsWithEmail(
-  allParticipants: Participants
-): Promise<ParticipantsWithEmail> {
-  const participantsWithEmail = await Promise.all(
-    allParticipants.map(async (participant) => {
-      if (!participant.user_id) return participant;
-
-      const { email, isLoggedIn } = await getUserOrGuestById(participant.user_id);
-      return { ...participant, email, isLoggedIn };
-    })
-  );
-
-  return participantsWithEmail;
-}
-
 export const log = logger.getSubLogger({ prefix: ["triggerNoShowTask"] });
 
-export const prepareNoShowTrigger= async (
+/**
+ * Video-based attendance tracking has been retired. Return an empty result that
+ * makes previously queued no-show tasks harmless rather than marking attendees
+ * as absent without verified meeting data.
+ */
+export const prepareNoShowTrigger = async (
   payload: string
 ): Promise<
   | {
@@ -159,105 +114,20 @@ export const prepareNoShowTrigger= async (
   | undefined
 > => {
   const { bookingId, webhook } = ZSendNoShowWebhookPayloadSchema.parse(JSON.parse(payload));
-  log.info("Skipping legacy video-based no-show task because video conferencing integrations have been retired", {
-    bookingId,
-    webhookId: webhook.id,
-  });
-  return;
-
   const booking = await getBooking(bookingId);
-  let originalRescheduledBooking = null;
-
-  if (booking.fromReschedule) {
-    originalRescheduledBooking = await prisma.booking.findFirst({
-      where: {
-        uid: booking.fromReschedule,
-        status: {
-          in: [BookingStatus.ACCEPTED, BookingStatus.CANCELLED, BookingStatus.PENDING],
-        },
-      },
-      select: {
-        rescheduledBy: true,
-      },
-    });
-  }
-
-  if (booking.status !== BookingStatus.ACCEPTED) {
-    log.debug(
-      "Booking is not accepted",
-      safeStringify({
-        bookingId,
-        webhook: { id: webhook.id },
-      })
-    );
-
-    return;
-  }
-
-  const dailyVideoReference =
-    booking.references?.filter((reference) => reference.type === "daily_video")?.pop() ?? null;
-
-  if (!dailyVideoReference) {
-    log.error(
-      "Daily video reference not found",
-      safeStringify({
-        bookingId,
-        webhook: { id: webhook.id },
-      })
-    );
-    throw new Error(`Daily video reference not found in triggerHostNoShow with bookingId ${bookingId}`);
-  }
-  const meetingDetails = await getMeetingSessionsFromRoomName(dailyVideoReference.uid);
-
-  const { hosts, guests } = getHostsAndGuests(booking);
-  const allParticipants = meetingDetails.data.flatMap((meeting) => meeting.participants);
-
-  const participantsWithEmail = await getParticipantsWithEmail(allParticipants);
-  const hostsThatJoinedTheCall: Host[] = [];
-  const hostsThatDidntJoinTheCall: Host[] = [];
-
-  for (const host of hosts) {
-    if (checkIfHostJoinedTheCall(host.email, participantsWithEmail)) {
-      hostsThatJoinedTheCall.push(host);
-    } else {
-      hostsThatDidntJoinTheCall.push(host);
-    }
-  }
-
-  const numberOfHostsThatJoined = hosts.length - hostsThatDidntJoinTheCall.length;
-
-  const requireEmailForGuests = booking.eventType?.calVideoSettings?.requireEmailForGuests ?? false;
-
-  let didGuestJoinTheCall: boolean;
-  const guestsThatJoinedTheCall: { email: string; name: string }[] = [];
-  const guestsThatDidntJoinTheCall: { email: string; name: string }[] = [];
-
-  if (requireEmailForGuests) {
-    for (const guest of guests) {
-      if (checkIfGuestJoinedTheCall(guest.email, participantsWithEmail)) {
-        guestsThatJoinedTheCall.push(guest);
-      } else {
-        guestsThatDidntJoinTheCall.push(guest);
-      }
-    }
-    didGuestJoinTheCall = guestsThatJoinedTheCall.length > 0;
-  } else {
-    didGuestJoinTheCall = meetingDetails.data.some(
-      (meeting) => meeting.max_participants > numberOfHostsThatJoined
-    );
-  }
+  log.info("Skipping retired video-based no-show task", { bookingId, webhookId: webhook.id });
 
   return {
-    hosts,
-    hostsThatDidntJoinTheCall,
-    hostsThatJoinedTheCall,
     booking,
-    numberOfHostsThatJoined,
     webhook,
-    didGuestJoinTheCall,
-    guestsThatJoinedTheCall,
-    guestsThatDidntJoinTheCall,
-    originalRescheduledBooking,
-    participants: participantsWithEmail,
+    hosts: [],
+    hostsThatDidntJoinTheCall: [],
+    hostsThatJoinedTheCall: [],
+    numberOfHostsThatJoined: 0,
+    didGuestJoinTheCall: true,
+    guestsThatJoinedTheCall: [],
+    guestsThatDidntJoinTheCall: [],
+    originalRescheduledBooking: null,
+    participants: [],
   };
 };

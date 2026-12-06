@@ -1,5 +1,6 @@
 import { v4 } from "uuid";
 
+import { getHumanReadableLocationValue } from "@kalo/app-store/locations";
 import dayjs from "@kalo/dayjs";
 import { getCalEventResponses } from "@kalo/features/bookings/lib/getCalEventResponses";
 import tasker from "@kalo/features/tasker";

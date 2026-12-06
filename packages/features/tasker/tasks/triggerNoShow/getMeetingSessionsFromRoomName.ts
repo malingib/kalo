@@ -1,9 +1,9 @@
 import type { TTriggerNoShowPayloadSchema } from "./schema";
 
 /**
- * Kalo no longer provisions video meetings, so there are no provider meeting
- * sessions to query. This typed empty result keeps old scheduled tasks safe.
+ * Video-based attendance lookup is disabled. An empty result prevents legacy
+ * queued no-show tasks from incorrectly marking attendees absent.
  */
 export const getMeetingSessionsFromRoomName = async (
   _roomName: string
-): Promise<TTriggerNoShowPayloadSchema> => ({ data: [] });
+): Promise<TTriggerNoShowPayloadSchema> => ({ total_count: 0, data: [] });

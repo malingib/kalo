@@ -493,7 +493,7 @@ export type BookingNoShowUpdatedPayload = {
 
 export type TranscriptionGeneratedPayload = {
   downloadLinks?: {
-    transcription: TGetTranscriptAccessLink["transcription"];
+    transcription: Array<{ format: string; link: string }>;
     recording: string;
   };
 };
