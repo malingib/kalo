@@ -86,8 +86,10 @@ export async function GET(request: Request) {
   const staleBookingTransactions = await prisma.mPesaTransaction.findMany({
     where: {
       source: "booking-payment",
-      status: { in: ["INITIATING", "PENDING"] },
-      createdAt: { lte: staleBefore },
+      OR: [
+        { status: { in: ["INITIATING", "PENDING"] }, createdAt: { lte: staleBefore } },
+        { status: "PROCESSING", updatedAt: { lte: staleBefore } },
+      ],
     },
     select: {
       id: true,
@@ -123,11 +125,15 @@ export async function GET(request: Request) {
           where: {
             id: transaction.id,
             status: transaction.status,
-            createdAt: { lte: staleBefore },
+            ...(transaction.status === "PROCESSING"
+              ? { updatedAt: { lte: staleBefore } }
+              : { createdAt: { lte: staleBefore } }),
           },
           data: {
             status: "RECONCILIATION_REQUIRED",
-            resultDesc: "No verified Daraja callback was received; verify the payment before confirming the booking",
+            resultDesc: transaction.status === "PROCESSING"
+              ? "Callback processing did not complete; verify the Daraja statement before confirming the booking"
+              : "No verified Daraja callback was received; verify the payment before confirming the booking",
           },
         });
         if (claimed.count !== 1) return;
@@ -142,7 +148,9 @@ export async function GET(request: Request) {
               type: "PAYMENT_RECONCILIATION_REQUIRED",
               channel: "IN_APP",
               title: "M-Pesa booking payment needs verification",
-              body: "No verified Daraja callback was received. Check the M-Pesa statement before confirming the booking or requesting another payment.",
+              body: transaction.status === "PROCESSING"
+                ? "Payment callback processing did not complete. Check the M-Pesa statement before confirming the booking or requesting another payment."
+                : "No verified Daraja callback was received. Check the M-Pesa statement before confirming the booking or requesting another payment.",
               metadata: {
                 bookingUid: transaction.bookingUid,
                 transactionId: transaction.id,

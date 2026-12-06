@@ -2879,6 +2879,7 @@ model MPesaTransaction {
   status             String             @default("PENDING")
   resultDesc         String?
   createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @default(now()) @updatedAt
 
   @@index([bookingUid])
   @@index([phoneNumber])
