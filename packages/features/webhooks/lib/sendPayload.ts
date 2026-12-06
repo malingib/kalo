@@ -176,7 +176,6 @@ const sendPayload = async (
   data = addUTCOffset(data);
 
   let body;
-  /* Zapier id is hardcoded in the DB, we send the raw data for this case  */
   if (isEventPayload(data)) {
     data.description = data.description || data.additionalNotes;
   }

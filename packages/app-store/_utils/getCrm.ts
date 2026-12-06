@@ -1,5 +1,6 @@
 import logger from "@kalo/lib/logger";
 import type { CredentialPayload } from "@kalo/types/Credential";
+import type { CRM } from "@kalo/types/CrmService";
 
 import { CrmServiceMap } from "../crm.apps.generated";
 
@@ -26,7 +27,7 @@ export const getCrm = async (credential: CredentialPayload, appOptions?: Record<
 
   // CRM services now export factory functions instead of classes
   // to prevent SDK types from leaking into the type system
-  return (createCrmService as (credential: CredentialPayload, appOptions?: Record<string, unknown>) => unknown)(credential, appOptions);
+  return (createCrmService as (credential: CredentialPayload, appOptions?: Record<string, unknown>) => CRM)(credential, appOptions);
 };
 
 export default getCrm;

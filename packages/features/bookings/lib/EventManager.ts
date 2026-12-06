@@ -276,13 +276,11 @@ export default class EventManager {
 
   /**
    * Takes a CalendarEvent and creates all necessary integration entries for it.
-   * When a video integration is chosen as the event's location, a video integration
-   * event will be scheduled for it as well.
+   * Calendar-native Google Meet and Microsoft Teams links are created by their
+   * respective calendar providers. Third-party video integrations are retired.
    *
    * @param event
-   * @param options.skipCalendarEvent - When true, skips calendar event creation but still creates video meetings.
-   *   This is useful for platform customers who manage their own calendar events but still want Kalo to create
-   *   video meetings for third-party video apps like Daily.co.
+   * @param options.skipCalendarEvent - When true, skips calendar event creation.
    */
   public async create(
     event: CalendarEvent,

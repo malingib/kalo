@@ -8,7 +8,7 @@ import { safeStringify } from "@kalo/lib/safeStringify";
 import { withReporting } from "@kalo/lib/sentryWrapper";
 import { getTranslation } from "@kalo/i18n/server";
 import { prisma } from "@kalo/prisma";
-import type { Prisma, Webhook, Booking } from "@kalo/prisma/client";
+import type { ApiKey, Prisma, Webhook, Booking } from "@kalo/prisma/client";
 import { BookingStatus, WebhookTriggerEvents } from "@kalo/prisma/enums";
 import { bookingMetadataSchema } from "@kalo/prisma/zod-utils";
 import { DEFAULT_WEBHOOK_VERSION, type WebhookVersion } from "./interface/IWebhookRepository";
