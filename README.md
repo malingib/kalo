@@ -1,5 +1,5 @@
-> [!WARNING]  
-> Use at your own risk. Kalo is a self-hosted, open source scheduling platform. It is strictly recommended for personal, non-production use. Please review all installation and configuration steps carefully. Self-hosting requires advanced knowledge of server administration, database management, and securing sensitive data. Proceed only if you are comfortable with these responsibilities.
+> [!NOTE]
+> Kalo is open-source scheduling software. Self-hosting gives you control over your infrastructure, but production operators remain responsible for secure deployment, backups, monitoring, email delivery and payment-provider configuration.
 
 <!-- PROJECT LOGO -->
 <p align="center">
@@ -10,7 +10,7 @@
   <h3 align="center">Kalo</h3>
 
   <p align="center">
-    The self-hosted, open-source scheduling platform.
+    The open-source scheduling platform for appointment-driven businesses.
     <br />
     <a href="https://github.com/malingib/kalo"><strong>GitHub</strong></a>
     <br />
@@ -32,11 +32,11 @@
 
 ## About Kalo
 
-**Kalo** is a self-hosted, fully open-source scheduling platform, free of commercial/enterprise code.
+**Kalo** is an open-source scheduling and booking platform for appointment-driven businesses. It can be self-hosted or deployed as a managed business service.
 
 Kalo is **100% MIT-licensed** with no proprietary "Enterprise Edition" features. It's designed for individuals and self-hosters who want full control over their scheduling infrastructure without any commercial dependencies.
 
-> **Note:** Kalo is a self-hosted project. There is no hosted/managed version. You run it on your own infrastructure.
+> **Managed deployments:** MobiWave Innovations is preparing a managed Kalo service for businesses that prefer an operated platform. Managed onboarding, integrations and commercial availability are confirmed directly with MobiWave; this repository does not represent that a public hosted service is already live.
 
 ### Built With
 
