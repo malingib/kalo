@@ -95,6 +95,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   let claimed = false;
+  let replyText: string | null = null;
   try {
     await prisma.whatsAppWebhookEvent.create({
       data: { deliveryId, eventType: "message.inbound", status: "PROCESSING" },
@@ -111,27 +112,48 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     if (existing.status === "COMPLETED") return res.status(200).json({ status: "duplicate" });
 
     const staleBefore = new Date(Date.now() - 2 * 60 * 1000);
+    const savedReply = typeof existing.replyText === "string" ? existing.replyText : null;
     const retryClaim = await prisma.whatsAppWebhookEvent.updateMany({
-      where: {
-        deliveryId,
-        OR: [{ status: "FAILED" }, { status: "PROCESSING", updatedAt: { lt: staleBefore } }],
+      where: savedReply
+        ? { deliveryId, status: existing.status }
+        : {
+            deliveryId,
+            OR: [{ status: "FAILED" }, { status: "PROCESSING", updatedAt: { lt: staleBefore } }],
+          },
+      data: {
+        status: savedReply ? "REPLY_READY" : "PROCESSING",
+        lastError: null,
       },
-      data: { status: "PROCESSING", lastError: null },
     });
     if (retryClaim.count !== 1) return res.status(202).json({ status: "processing" });
+    replyText = savedReply;
     claimed = true;
   }
 
   if (!claimed) return res.status(202).json({ status: "processing" });
 
   try {
-    const result = await whatsAppWebhookService.handleMessage({ from, body });
-    await sendText(from, result.replyText, deliveryId);
+    let result: Awaited<ReturnType<typeof whatsAppWebhookService.handleMessage>> | null = null;
+    if (!replyText) {
+      result = await whatsAppWebhookService.handleMessage({ from, body });
+      replyText = result.replyText;
+      // Persist the exact reply before sending. A retry after a provider timeout
+      // must resend this same payload, not run the booking state machine twice.
+      await prisma.whatsAppWebhookEvent.update({
+        where: { deliveryId },
+        data: { status: "REPLY_READY", replyText, lastError: null },
+      });
+    }
+
+    await sendText(from, replyText, deliveryId);
     await prisma.whatsAppWebhookEvent.update({
       where: { deliveryId },
-      data: { status: "COMPLETED", replyText: result.replyText, lastError: null, processedAt: new Date() },
+      data: { status: "COMPLETED", replyText, lastError: null, processedAt: new Date() },
     });
-    return res.status(200).json({ status: "processed", state: result.state, stkPushTriggered: result.stkPushTriggered });
+    return res.status(200).json({
+      status: "processed",
+      ...(result ? { state: result.state, stkPushTriggered: result.stkPushTriggered } : { replayed: true }),
+    });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown webhook processing error";
     await prisma.whatsAppWebhookEvent.update({
