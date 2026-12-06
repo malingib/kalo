@@ -89,7 +89,7 @@ export const PUBLIC_QUICK_AVAILABILITY_ROLLOUT =
 /** @deprecated use `WEBAPP_URL` */
 export const NEXT_PUBLIC_BASE_URL = process.env.NEXT_PUBLIC_WEBAPP_URL || `https://${process.env.VERCEL_URL}`;
 export const LOGO = "/cal-logo-word.svg";
-export const LOGO_DARK = "/cal-logo-word.svg";
+export const LOGO_DARK = "/cal-logo-word-dark.svg";
 export const LOGO_ICON = "/kalo-mark.svg";
 export const AVATAR_FALLBACK = "/avatar.svg";
 export const FAVICON_16 = "/kalo-mark.svg";
