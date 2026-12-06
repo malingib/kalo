@@ -56,11 +56,11 @@ export async function GET(request: Request) {
         await tx.mPesaTransaction.updateMany({
           where: {
             subscriptionId: subscription.id,
-            status: { in: ["INITIATING", "PENDING"] },
+            status: { in: ["INITIATING", "PENDING", "PROCESSING"] },
           },
           data: {
             status: "RECONCILIATION_REQUIRED",
-            resultDesc: "No Daraja callback was received; verify the transaction before requesting another payment",
+            resultDesc: "Subscription payment did not reach a confirmed terminal state; verify the Daraja statement before requesting another payment",
           },
         });
 
@@ -86,11 +86,14 @@ export async function GET(request: Request) {
   const staleBookingTransactions = await prisma.mPesaTransaction.findMany({
     where: {
       source: "booking-payment",
-      status: { in: ["INITIATING", "PENDING"] },
-      createdAt: { lte: staleBefore },
+      OR: [
+        { status: { in: ["INITIATING", "PENDING"] }, createdAt: { lte: staleBefore } },
+        { status: "PROCESSING", updatedAt: { lte: staleBefore } },
+      ],
     },
     select: {
       id: true,
+      status: true,
       paymentId: true,
       booking: { select: { uid: true, userId: true } },
     },
@@ -102,10 +105,18 @@ export async function GET(request: Request) {
     staleBookingTransactions.map(async (transaction) => {
       await prisma.$transaction(async (tx) => {
         const claimed = await tx.mPesaTransaction.updateMany({
-          where: { id: transaction.id, status: { in: ["INITIATING", "PENDING"] } },
+          where: {
+            id: transaction.id,
+            status: transaction.status,
+            ...(transaction.status === "PROCESSING"
+              ? { updatedAt: { lte: staleBefore } }
+              : { createdAt: { lte: staleBefore } }),
+          },
           data: {
             status: "RECONCILIATION_REQUIRED",
-            resultDesc: "No verified Daraja callback was received; verify the payment before confirming the booking",
+            resultDesc: transaction.status === "PROCESSING"
+              ? "Callback processing did not complete; verify the Daraja statement before confirming the booking"
+              : "No verified Daraja callback was received; verify the payment before confirming the booking",
           },
         });
         if (claimed.count !== 1) return;
@@ -117,7 +128,9 @@ export async function GET(request: Request) {
               type: "PAYMENT_RECONCILIATION_REQUIRED",
               channel: "IN_APP",
               title: "M-Pesa booking payment needs verification",
-              body: "No verified Daraja callback was received. Check the M-Pesa statement before confirming the booking or requesting another payment.",
+              body: transaction.status === "PROCESSING"
+                ? "The payment callback started but did not complete. Check the M-Pesa statement before confirming the booking or requesting another payment."
+                : "No verified Daraja callback was received. Check the M-Pesa statement before confirming the booking or requesting another payment.",
               metadata: {
                 bookingUid: transaction.booking.uid,
                 transactionId: transaction.id,
