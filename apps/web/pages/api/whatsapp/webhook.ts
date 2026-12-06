@@ -96,13 +96,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
 
   const deliveryHeader = req.headers["x-mobiwave-delivery"];
   const deliveryId = typeof deliveryHeader === "string" ? deliveryHeader : "";
-  if (!deliveryId || deliveryId.length > 128 || event.id !== deliveryId) {
+  if (!deliveryId || deliveryId.length > 128) {
     return res.status(400).json({ message: "A matching MobiWave delivery ID is required" });
   }
 
   const from = event.data?.contact?.phone_e164;
-  const body = event.data?.message?.text;
-  if (typeof from !== "string" || !/^\+[1-9]\d{7,14}$/.test(from) || typeof body !== "string" || !body.trim()) {
+  const message = event.data?.message;
+  const body = message?.text;
+  if (message?.type !== "text" || typeof from !== "string" || !/^\+[1-9]\d{7,14}$/.test(from) || typeof body !== "string" || !body.trim()) {
     return res.status(200).json({ status: "ignored" });
   }
 

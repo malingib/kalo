@@ -53,8 +53,8 @@ const EVENT = {
   },
 };
 
-function signedRequest() {
-  const rawBody = Buffer.from(JSON.stringify(EVENT));
+function signedRequest(event = EVENT) {
+  const rawBody = Buffer.from(JSON.stringify(event));
   mockGetRawBody.mockResolvedValue(rawBody);
   const signature = "sha256=" + crypto.createHmac("sha256", "webhook-secret").update(rawBody).digest("hex");
   return createReq({
@@ -110,6 +110,23 @@ describe("MobiWave WA inbound webhook", () => {
         data: expect.objectContaining({ status: "COMPLETED" }),
       })
     );
+  });
+
+  it("acknowledges unsupported non-text messages without retrying them", async () => {
+    const event = {
+      ...EVENT,
+      data: {
+        ...EVENT.data,
+        message: { ...EVENT.data.message, type: "image", text: "" },
+      },
+    };
+    const res = createRes();
+
+    await handler(signedRequest(event), res);
+
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual({ status: "ignored" });
+    expect(mockHandleMessage).not.toHaveBeenCalled();
   });
 
   it("rejects an invalid signature before processing the message", async () => {
