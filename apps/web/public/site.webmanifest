@@ -2,19 +2,10 @@
   "name": "Kalo",
   "short_name": "Kalo",
   "description": "Scheduling and booking for individuals and teams.",
-  "icons": [
-    {
-      "src": "/kalo-mark.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
-    }
-  ],
-  "theme_color": "#08A99D",
+  "icons": [{"src": "/kalo-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}],
+  "theme_color": "#0B2345",
   "background_color": "#ffffff",
-  "display_override": [
-    "minimal-ui"
-  ],
+  "display_override": ["minimal-ui"],
   "display": "standalone",
   "scope": "/",
   "start_url": "/"
