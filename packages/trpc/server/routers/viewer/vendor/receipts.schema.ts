@@ -28,7 +28,6 @@ export const ZCreateReceiptSchema = z.object({
   totalAmount: z.number().min(0),
   mpesaReceiptNumber: z.string().optional().nullable(),
   paymentMethod: z.string().optional().default("M-Pesa"),
-  sendViaWhatsapp: z.boolean().optional().default(false),
 });
 
 export type TCreateReceiptSchema = z.infer<typeof ZCreateReceiptSchema>;
