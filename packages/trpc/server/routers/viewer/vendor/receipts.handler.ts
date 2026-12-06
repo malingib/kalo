@@ -29,22 +29,25 @@ const RECEIPT_SELECT = {
   pdfUrl: true,
 } as const;
 
-/** Generate a sequential receipt number: RCP-YYYYMMDD-NNNN */
-async function generateReceiptNumber(): Promise<string> {
-  const today = new Date();
-  const dateStr =
-    today.getFullYear().toString() +
-    String(today.getMonth() + 1).padStart(2, "0") +
-    String(today.getDate()).padStart(2, "0");
+/** Generate receipt numbers in Kenya time, serializing concurrent issuances per day. */
+async function createReceiptNumber(tx: Parameters<Parameters<typeof prisma.$transaction>[0]>[0]): Promise<string> {
+  const kenyaNow = new Date(Date.now() + 3 * 60 * 60 * 1000);
+  const date = kenyaNow.toISOString().slice(0, 10);
+  const dateStr = date.replace(/-/g, "");
+  const dayStart = new Date(`${date}T00:00:00+03:00`);
+  await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kalo:receipt-number'), hashtext(${date}))`;
 
   const prefix = `RCP-${dateStr}-`;
-  const todayStart = new Date(today.getFullYear(), today.getMonth(), today.getDate());
-
-  const count = await prisma.receipt.count({
-    where: { issuedAt: { gte: todayStart } },
+  const latest = await tx.receipt.findFirst({
+    where: { receiptNumber: { startsWith: prefix } },
+    orderBy: { receiptNumber: "desc" },
+    select: { receiptNumber: true },
   });
-
-  return `${prefix}${String(count + 1).padStart(4, "0")}`;
+  const previousSequence = latest ? Number(latest.receiptNumber.slice(prefix.length)) : 0;
+  if (!Number.isSafeInteger(previousSequence) || previousSequence < 0) {
+    throw new Error("The latest receipt number is invalid; manual reconciliation is required");
+  }
+  return `${prefix}${String(previousSequence + 1).padStart(4, "0")}`;
 }
 
 export const listReceiptsHandler = async ({
@@ -79,35 +82,45 @@ export const getReceiptHandler = async ({
 };
 
 export const createReceiptHandler = async ({ ctx, input }: CreateOpts) => {
-  const receiptNumber = await generateReceiptNumber();
+  const receipt = await prisma.$transaction(async (tx) => {
+    if (input.bookingUid) {
+      const booking = await tx.booking.findFirst({
+        where: { uid: input.bookingUid, userId: ctx.user.id },
+        select: { uid: true },
+      });
+      if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found" });
+    }
 
-  const receipt = await prisma.receipt.create({
-    data: {
-      receiptNumber,
-      vendorUserId: ctx.user.id,
-      bookingUid: input.bookingUid,
-      customerPhone: input.customerPhone,
-      customerName: input.customerName,
-      customerEmail: input.customerEmail,
-      lineItemsJson: input.lineItems,
-      subtotal: input.subtotal,
-      platformFee: input.platformFee,
-      depositPaid: input.depositPaid,
-      totalAmount: input.totalAmount,
-      mpesaReceiptNumber: input.mpesaReceiptNumber,
-      paymentMethod: input.paymentMethod,
-      sentViaWhatsapp: input.sendViaWhatsapp,
-    },
-    select: RECEIPT_SELECT,
+    const receiptNumber = await createReceiptNumber(tx);
+    return tx.receipt.create({
+      data: {
+        receiptNumber,
+        vendorUserId: ctx.user.id,
+        bookingUid: input.bookingUid,
+        customerPhone: input.customerPhone,
+        customerName: input.customerName,
+        customerEmail: input.customerEmail,
+        lineItemsJson: input.lineItems,
+        subtotal: input.subtotal,
+        platformFee: input.platformFee,
+        depositPaid: input.depositPaid,
+        totalAmount: input.totalAmount,
+        mpesaReceiptNumber: input.mpesaReceiptNumber,
+        paymentMethod: input.paymentMethod,
+        // Never claim delivery: receipt messaging is not yet wired to a provider.
+        sentViaWhatsapp: false,
+      },
+      select: RECEIPT_SELECT,
+    });
   });
 
-  // Create a PAYMENT_RECEIVED alert for the vendor
+  // Create a PAYMENT_RECEIVED alert for the vendor after the receipt commits.
   await prisma.alert.create({
     data: {
       userId: ctx.user.id,
       type: "PAYMENT_RECEIVED",
       channel: "IN_APP",
-      title: `💰 Payment Received — ${receipt.receiptNumber}`,
+      title: `Payment Received — ${receipt.receiptNumber}`,
       body: `KES ${receipt.totalAmount.toLocaleString()} received from ${receipt.customerName ?? receipt.customerPhone ?? "Customer"} via ${receipt.paymentMethod}.`,
       metadata: {
         receiptId: receipt.id,
