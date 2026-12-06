@@ -14,6 +14,11 @@ import { BookingStatus, WebhookTriggerEvents } from "@kalo/prisma/enums";
 import { bookingMetadataSchema } from "@kalo/prisma/zod-utils";
 import { DEFAULT_WEBHOOK_VERSION, type WebhookVersion } from "./interface/IWebhookRepository";
 
+const NO_SHOW_TRIGGERS: WebhookTriggerEvents[] = [
+  WebhookTriggerEvents.AFTER_HOSTS_CAL_VIDEO_NO_SHOW,
+  WebhookTriggerEvents.AFTER_GUESTS_CAL_VIDEO_NO_SHOW,
+];
+
 const SCHEDULING_TRIGGER: WebhookTriggerEvents[] = [
   WebhookTriggerEvents.MEETING_ENDED,
   WebhookTriggerEvents.MEETING_STARTED,
@@ -512,6 +517,7 @@ export async function updateTriggerForExistingBookings(
 
 export async function cancelNoShowTasksForBooking({
   bookingUid,
+  triggerEvent,
   webhook,
 }: {
   bookingUid?: string;
@@ -519,10 +525,20 @@ export async function cancelNoShowTasksForBooking({
   webhook?: Pick<Webhook, "id" | "userId" | "teamId" | "eventTypeId">;
 }) {
   if (bookingUid) {
-    await prisma.task.deleteMany({ where: { referenceUid: bookingUid } });
-    return;
+    if (triggerEvent && !NO_SHOW_TRIGGERS.includes(triggerEvent)) return;
+
+    if (triggerEvent === WebhookTriggerEvents.AFTER_HOSTS_CAL_VIDEO_NO_SHOW) {
+      await tasker.cancelWithReference(bookingUid, "triggerHostNoShowWebhook");
+    } else if (triggerEvent === WebhookTriggerEvents.AFTER_GUESTS_CAL_VIDEO_NO_SHOW) {
+      await tasker.cancelWithReference(bookingUid, "triggerGuestNoShowWebhook");
+    } else {
+      await prisma.task.deleteMany({ where: { referenceUid: bookingUid } });
+    }
+  } else if (webhook) {
+    const bookings = await fetchBookingsFromWebhook(webhook);
+    if (bookings.length === 0) return;
+    await Promise.all(
+      bookings.map((booking) => prisma.task.deleteMany({ where: { referenceUid: booking.uid } }))
+    );
   }
-  if (!webhook) return;
-  const bookings = await fetchBookingsFromWebhook(webhook);
-  await Promise.all(bookings.map((booking) => prisma.task.deleteMany({ where: { referenceUid: booking.uid } })));
 }
