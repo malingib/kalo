@@ -14,6 +14,9 @@ interface Receipt {
   receiptNumber: string;
   customerName: string | null;
   customerPhone: string | null;
+  customerEmail: string | null;
+  subtotal: number;
+  platformFee: number;
   totalAmount: number;
   depositPaid: number;
   mpesaReceiptNumber: string | null;
