@@ -164,6 +164,29 @@ describe("MobiWave WA inbound webhook", () => {
     expect(mockHandleMessage).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("does not reclaim a stale processing event without a persisted reply", async () => {
+    mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
+    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+      status: "PROCESSING",
+      replyText: null,
+      updatedAt: new Date(Date.now() - 3 * 60 * 1000),
+    });
+    const res = createRes();
+
+    await handler(signedRequest(), res);
+
+    expect(res._status).toBe(202);
+    expect(res._body).toEqual({ status: "reconciliation_required" });
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+    expect(mockPrisma.whatsAppWebhookEvent.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { deliveryId: EVENT.id, status: "PROCESSING" },
+        data: expect.objectContaining({ status: "RECONCILIATION_REQUIRED" }),
+      })
+    );
+  });
+
   it("replays the persisted reply after a send failure without advancing the booking state twice", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
     mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
