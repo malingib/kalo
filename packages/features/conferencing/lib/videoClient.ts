@@ -1,4 +1,3 @@
-import type { GetRecordingsResponseSchema, GetAccessLinkResponseSchema } from "@kalo/prisma/zod-utils";
 import type { CalendarEvent, EventBusyDate } from "@kalo/types/Calendar";
 import type { CredentialPayload, CredentialForCalendarService } from "@kalo/types/Credential";
 import type { EventResult, PartialReference } from "@kalo/types/EventManager";
@@ -43,11 +42,11 @@ export const createInstantMeetingWithCalVideo = async (_endTime: string): Promis
 
 export const getRecordingsOfCalVideoByRoomName = async (
   _roomName: string
-): Promise<GetRecordingsResponseSchema | undefined> => undefined;
+): Promise<undefined> => undefined;
 
 export const getDownloadLinkOfCalVideoByRecordingId = async (
   _recordingId: string
-): Promise<GetAccessLinkResponseSchema | undefined> => undefined;
+): Promise<undefined> => undefined;
 
 export const getAllTranscriptsAccessLinkFromRoomName = async (_roomName: string): Promise<undefined> => undefined;
 
