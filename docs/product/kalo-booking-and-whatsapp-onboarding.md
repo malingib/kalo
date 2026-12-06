@@ -85,9 +85,12 @@ Kalo integrates with the existing MobiWave WA Developer API as a server-side pro
 - Authenticate only from the Kalo server using a workspace API key with the minimum `messages:send` scope; never expose the key to browser code.
 - Include an `Idempotency-Key` on every send. Reuse the same key for uncertain retries.
 - Use approved Meta templates for appointment confirmations and reminders where required by the WhatsApp customer-service window.
-- A recipient must exist in MobiWave WA contacts with recorded `opted_in` consent before sending.
-- Kalo must capture and retain explicit WhatsApp messaging consent separately from the customer's phone number and booking acceptance. Never infer opt-in from providing a phone number or clicking a click-to-chat link.
-- Use MobiWave WA customer webhooks for supported inbound messages and delivery status. Verify HMAC-SHA256 signatures over the raw request body and deduplicate delivery IDs.
+- A recipient must exist in the connected MobiWave WA workspace. Templates, OTP and outbound media require recorded `opted_in` consent.
+- A free-form text reply to a customer-initiated inbound conversation may be sent within the 24-hour service window when consent is `unknown`; this is not marketing consent. Contacts marked `opted_out` are always blocked.
+- Kalo must capture and retain explicit WhatsApp marketing/notification consent separately from the customer's phone number and booking acceptance. Never infer opt-in from providing a phone number or clicking a click-to-chat link.
+- Configure the MobiWave WA customer webhook to `POST /api/whatsapp/webhook`; set `MOBIWAVE_WA_WEBHOOK_SECRET` to the same signing secret in Kalo. Verify `X-MobiWave-Signature` over the raw body and match `X-MobiWave-Delivery` to the signed event ID.
+- Persist inbound delivery IDs before processing. Duplicate completed deliveries are acknowledged without re-running the booking state machine. Failed deliveries may be retried with the same outbound `Idempotency-Key`.
+- Configure `MOBIWAVE_WA_API_KEY` as a server-only key with `messages:send` scope. The default send URL is `https://wap.mobiwave.co.ke/api/v1/messages`; `MOBIWAVE_WA_MESSAGES_URL` is an optional server-side override.
 - A 202 accepted response means Meta accepted the submission, not that the message was delivered. Reflect delivery states only when callback evidence exists.
 - Store the API key using Kalo's established server-side encrypted credential mechanism after confirming its exact lifecycle. Do not add plaintext API-key columns or client-side storage.
 - Provider failures must be recorded as communication failures and must not undo a booking or payment.
