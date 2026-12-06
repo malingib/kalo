@@ -78,7 +78,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ message: "Invalid JSON body" });
   }
 
-  if (event.type !== "message.inbound") {
+  if (event.event_type !== "message.inbound") {
     return res.status(200).json({ status: "ignored" });
   }
 

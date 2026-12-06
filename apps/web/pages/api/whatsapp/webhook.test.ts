@@ -40,13 +40,16 @@ function createRes() {
   return res;
 }
 
+const DELIVERY_ID = "delivery-12345678";
 const EVENT = {
-  id: "delivery-12345678",
-  type: "message.inbound",
-  created_at: "2026-12-06T10:00:00.000Z",
+  event_id: "event-12345678",
+  event_type: "message.inbound",
+  occurred_at: "2026-12-06T10:00:00.000Z",
   data: {
-    contact: { phone_e164: "+254712345678", display_name: "Jane" },
-    message: { type: "text", text: "Hi, I need a booking" },
+    message_id: "wamid.12345678",
+    conversation_id: "conversation-12345678",
+    contact: { id: "contact-12345678", phone_e164: "+254712345678", display_name: "Jane" },
+    message: { type: "text", text: "Hi, I need a booking", timestamp: "2026-12-06T10:00:00.000Z" },
   },
 };
 
@@ -56,7 +59,7 @@ function signedRequest() {
   const signature = "sha256=" + crypto.createHmac("sha256", "webhook-secret").update(rawBody).digest("hex");
   return createReq({
     "x-mobiwave-signature": signature,
-    "x-mobiwave-delivery": String(EVENT.id),
+    "x-mobiwave-delivery": DELIVERY_ID,
   });
 }
 
@@ -67,8 +70,8 @@ describe("MobiWave WA inbound webhook", () => {
     vi.stubEnv("MOBIWAVE_WA_WEBHOOK_SECRET", "webhook-secret");
     vi.stubEnv("MOBIWAVE_WA_API_KEY", "mw_live_test_key");
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 202 }));
-    mockPrisma.whatsAppWebhookEvent.create.mockResolvedValue({ deliveryId: EVENT.id });
-    mockPrisma.whatsAppWebhookEvent.update.mockResolvedValue({ deliveryId: EVENT.id });
+    mockPrisma.whatsAppWebhookEvent.create.mockResolvedValue({ deliveryId: DELIVERY_ID });
+    mockPrisma.whatsAppWebhookEvent.update.mockResolvedValue({ deliveryId: DELIVERY_ID });
     mockPrisma.whatsAppWebhookEvent.updateMany.mockResolvedValue({ count: 1 });
     mockHandleMessage.mockResolvedValue({
       replyText: "Welcome to Kalo",
@@ -103,7 +106,7 @@ describe("MobiWave WA inbound webhook", () => {
     );
     expect(mockPrisma.whatsAppWebhookEvent.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { deliveryId: EVENT.id },
+        where: { deliveryId: DELIVERY_ID },
         data: expect.objectContaining({ status: "COMPLETED" }),
       })
     );
@@ -157,7 +160,7 @@ describe("MobiWave WA inbound webhook", () => {
     expect(res._body).toEqual({ status: "reconciliation_required" });
     expect(mockPrisma.whatsAppWebhookEvent.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { deliveryId: EVENT.id, status: "FAILED" },
+        where: { deliveryId: DELIVERY_ID, status: "FAILED" },
         data: expect.objectContaining({ status: "RECONCILIATION_REQUIRED" }),
       })
     );
@@ -201,7 +204,7 @@ describe("MobiWave WA inbound webhook", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(mockPrisma.whatsAppWebhookEvent.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { deliveryId: EVENT.id, status: "PROCESSING" },
+        where: { deliveryId: DELIVERY_ID, status: "PROCESSING" },
         data: expect.objectContaining({ status: "RECONCILIATION_REQUIRED" }),
       })
     );
