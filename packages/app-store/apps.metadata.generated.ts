@@ -17,7 +17,6 @@ import clara_config_json from "./clara/config.json";
 import clic_config_json from "./clic/config.json";
 import closecom_config_json from "./closecom/config.json";
 import cron_config_json from "./cron/config.json";
-import { metadata as dailyvideo__metadata_ts } from "./dailyvideo/_metadata";
 import databuddy_config_json from "./databuddy/config.json";
 import deel_config_json from "./deel/config.json";
 import demodesk_config_json from "./demodesk/config.json";
@@ -39,18 +38,14 @@ import framer_config_json from "./framer/config.json";
 import ga4_config_json from "./ga4/config.json";
 import { metadata as giphy__metadata_ts } from "./giphy/_metadata";
 import { metadata as googlecalendar__metadata_ts } from "./googlecalendar/_metadata";
-import { metadata as googlevideo__metadata_ts } from "./googlevideo/_metadata";
 import granola_config_json from "./granola/config.json";
 import greetmate_ai_config_json from "./greetmate-ai/config.json";
 import gtm_config_json from "./gtm/config.json";
 import horizon_workrooms_config_json from "./horizon-workrooms/config.json";
-import { metadata as hubspot__metadata_ts } from "./hubspot/_metadata";
-import { metadata as huddle01video__metadata_ts } from "./huddle01video/_metadata";
 import ics_feedcalendar_config_json from "./ics-feedcalendar/config.json";
 import insihts_config_json from "./insihts/config.json";
 import intercom_config_json from "./intercom/config.json";
 import jelly_config_json from "./jelly/config.json";
-import { metadata as jitsivideo__metadata_ts } from "./jitsivideo/_metadata";
 import { metadata as larkcalendar__metadata_ts } from "./larkcalendar/_metadata";
 import lindy_config_json from "./lindy/config.json";
 import linear_config_json from "./linear/config.json";
@@ -65,7 +60,6 @@ import { metadata as mpesa__metadata_ts } from "./mpesa/_metadata";
 import n8n_config_json from "./n8n/config.json";
 import nextcloudtalk_config_json from "./nextcloudtalk/config.json";
 import { metadata as office365calendar__metadata_ts } from "./office365calendar/_metadata";
-import office365video_config_json from "./office365video/config.json";
 import ping_config_json from "./ping/config.json";
 import pipedream_config_json from "./pipedream/config.json";
 import pipedrive_crm_config_json from "./pipedrive-crm/config.json";
@@ -85,7 +79,6 @@ import sirius_video_config_json from "./sirius_video/config.json";
 import skype_config_json from "./skype/config.json";
 import sylapsvideo_config_json from "./sylapsvideo/config.json";
 import synthflow_config_json from "./synthflow/config.json";
-import { metadata as tandemvideo__metadata_ts } from "./tandemvideo/_metadata";
 import telegram_config_json from "./telegram/config.json";
 import telli_config_json from "./telli/config.json";
 import basic_config_json from "./templates/basic/config.json";
@@ -97,18 +90,15 @@ import link_as_an_app_config_json from "./templates/link-as-an-app/config.json";
 import twipla_config_json from "./twipla/config.json";
 import umami_config_json from "./umami/config.json";
 import vimcal_config_json from "./vimcal/config.json";
-import { metadata as vital__metadata_ts } from "./vital/_metadata";
 import weather_in_your_calendar_config_json from "./weather_in_your_calendar/config.json";
 import webex_config_json from "./webex/config.json";
 import whatsapp_config_json from "./whatsapp/config.json";
 import whereby_config_json from "./whereby/config.json";
 import { metadata as wipemycalother__metadata_ts } from "./wipemycalother/_metadata";
 import wordpress_config_json from "./wordpress/config.json";
-import zapier_config_json from "./zapier/config.json";
 import zoho_bigin_config_json from "./zoho-bigin/config.json";
 import zohocalendar_config_json from "./zohocalendar/config.json";
 import zohocrm_config_json from "./zohocrm/config.json";
-import { metadata as zoomvideo__metadata_ts } from "./zoomvideo/_metadata";
 export const appStoreMetadata = {
   amie: amie_config_json,
   applecalendar: applecalendar__metadata_ts,
@@ -125,7 +115,6 @@ export const appStoreMetadata = {
   clic: clic_config_json,
   closecom: closecom_config_json,
   cron: cron_config_json,
-  dailyvideo: dailyvideo__metadata_ts,
   databuddy: databuddy_config_json,
   deel: deel_config_json,
   demodesk: demodesk_config_json,
@@ -147,18 +136,14 @@ export const appStoreMetadata = {
   ga4: ga4_config_json,
   giphy: giphy__metadata_ts,
   googlecalendar: googlecalendar__metadata_ts,
-  googlevideo: googlevideo__metadata_ts,
   granola: granola_config_json,
   "greetmate-ai": greetmate_ai_config_json,
   gtm: gtm_config_json,
   "horizon-workrooms": horizon_workrooms_config_json,
-  hubspot: hubspot__metadata_ts,
-  huddle01video: huddle01video__metadata_ts,
   "ics-feedcalendar": ics_feedcalendar_config_json,
   insihts: insihts_config_json,
   intercom: intercom_config_json,
   jelly: jelly_config_json,
-  jitsivideo: jitsivideo__metadata_ts,
   larkcalendar: larkcalendar__metadata_ts,
   lindy: lindy_config_json,
   linear: linear_config_json,
@@ -173,7 +158,6 @@ export const appStoreMetadata = {
   n8n: n8n_config_json,
   nextcloudtalk: nextcloudtalk_config_json,
   office365calendar: office365calendar__metadata_ts,
-  office365video: office365video_config_json,
   ping: ping_config_json,
   pipedream: pipedream_config_json,
   "pipedrive-crm": pipedrive_crm_config_json,
@@ -193,7 +177,6 @@ export const appStoreMetadata = {
   skype: skype_config_json,
   sylapsvideo: sylapsvideo_config_json,
   synthflow: synthflow_config_json,
-  tandemvideo: tandemvideo__metadata_ts,
   telegram: telegram_config_json,
   telli: telli_config_json,
   basic: basic_config_json,
@@ -205,16 +188,13 @@ export const appStoreMetadata = {
   twipla: twipla_config_json,
   umami: umami_config_json,
   vimcal: vimcal_config_json,
-  vital: vital__metadata_ts,
   weather_in_your_calendar: weather_in_your_calendar_config_json,
   webex: webex_config_json,
   whatsapp: whatsapp_config_json,
   whereby: whereby_config_json,
   wipemycalother: wipemycalother__metadata_ts,
   wordpress: wordpress_config_json,
-  zapier: zapier_config_json,
   "zoho-bigin": zoho_bigin_config_json,
   zohocalendar: zohocalendar_config_json,
   zohocrm: zohocrm_config_json,
-  zoomvideo: zoomvideo__metadata_ts,
 };
