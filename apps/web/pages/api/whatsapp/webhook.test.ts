@@ -164,6 +164,26 @@ describe("MobiWave WA inbound webhook", () => {
     expect(mockHandleMessage).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
+  it("asks MobiWave to retry while another request still owns the event", async () => {
+    mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
+    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+      status: "PROCESSING",
+      replyText: null,
+      updatedAt: new Date(),
+    });
+    const res = createRes();
+
+    await handler(signedRequest(), res);
+
+    expect(res._status).toBe(503);
+    expect(res._body).toEqual({
+      status: "processing",
+      message: "Retry this delivery ID shortly",
+    });
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(fetch).not.toHaveBeenCalled();
+  });
+
   it("does not reclaim a stale processing event without a persisted reply", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
     mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
