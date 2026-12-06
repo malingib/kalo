@@ -148,7 +148,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     await sendText(from, replyText, deliveryId);
     await prisma.whatsAppWebhookEvent.update({
       where: { deliveryId },
-      data: { status: "COMPLETED", replyText, lastError: null, processedAt: new Date() },
+      data: { status: "COMPLETED", replyText: null, lastError: null, processedAt: new Date() },
     });
     return res.status(200).json({
       status: "processed",
