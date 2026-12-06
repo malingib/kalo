@@ -341,11 +341,15 @@ export default function InventoryPage() {
                 </label>
                 <input
                   type="number"
-                  min={1}
+                  min={txType === "ADJUSTMENT" ? undefined : 0.000001}
+                  step="any"
                   value={txQty}
                   onChange={(e) => setTxQty(Number(e.target.value))}
                   className="w-full rounded-lg border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white"
                 />
+                {txType === "ADJUSTMENT" && (
+                  <p className="mt-1 text-xs text-gray-500">Use a positive value to add stock or a negative value to reduce it.</p>
+                )}
               </div>
               <div className="col-span-2">
                 <label className="block text-xs font-medium text-gray-600 dark:text-gray-400 mb-1">
@@ -368,7 +372,7 @@ export default function InventoryPage() {
               </button>
               <button
                 onClick={applyTx}
-                disabled={stockMutation.isPending}
+                disabled={stockMutation.isPending || !Number.isFinite(txQty) || txQty === 0}
                 className="px-4 py-2 bg-black dark:bg-white text-white dark:text-black text-sm font-semibold rounded-lg disabled:opacity-50">
                 {stockMutation.isPending ? "Applying…" : "Apply"}
               </button>
