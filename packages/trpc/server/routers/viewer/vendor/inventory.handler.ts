@@ -77,28 +77,43 @@ export const deleteInventoryItemHandler = async ({
 };
 
 export const recordStockTransactionHandler = async ({ ctx, input }: TxOpts) => {
-  // Ownership guard
-  const item = await prisma.inventoryItem.findFirst({
-    where: { id: input.itemId, vendorUserId: ctx.user.id },
-    select: { id: true, quantity: true, lowStockAlert: true, name: true },
-  });
-  if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Inventory item not found" });
+  // Stock movements must serialize on the inventory row. A read followed by an
+  // absolute quantity update can otherwise lose a concurrent sale/restock.
+  const result = await prisma.$transaction(async (tx) => {
+    const [item] = await tx.$queryRaw<
+      Array<{ id: string; quantity: number; lowStockAlert: number; name: string }>
+    >`SELECT "id", "quantity", "lowStockAlert", "name"
+      FROM "InventoryItem"
+      WHERE "id" = ${input.itemId} AND "vendorUserId" = ${ctx.user.id}
+      FOR UPDATE`;
 
-  // Determine signed quantity (OUT and WRITE_OFF are always negative)
-  const absQty = Math.abs(input.quantity);
-  const signedQty =
-    input.type === "STOCK_IN" ? absQty : -absQty;
+    if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Inventory item not found" });
 
-  const newQuantity = item.quantity + signedQty;
-  if (newQuantity < 0) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: `Insufficient stock. Available: ${item.quantity} ${input.type === "STOCK_OUT" ? "units" : ""}`,
-    });
-  }
+    if (input.bookingUid) {
+      const booking = await tx.booking.findFirst({
+        where: { uid: input.bookingUid, userId: ctx.user.id },
+        select: { uid: true },
+      });
+      if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found" });
+    }
 
-  const [tx] = await prisma.$transaction([
-    prisma.inventoryTransaction.create({
+    const absQty = Math.abs(input.quantity);
+    const signedQty =
+      input.type === "STOCK_IN"
+        ? absQty
+        : input.type === "ADJUSTMENT"
+          ? input.quantity
+          : -absQty;
+
+    const newQuantity = item.quantity + signedQty;
+    if (newQuantity < 0) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: `Insufficient stock. Available: ${item.quantity} units`,
+      });
+    }
+
+    const stockTransaction = await tx.inventoryTransaction.create({
       data: {
         itemId: input.itemId,
         type: input.type as any,
@@ -106,26 +121,33 @@ export const recordStockTransactionHandler = async ({ ctx, input }: TxOpts) => {
         note: input.note,
         bookingUid: input.bookingUid,
       },
-    }),
-    prisma.inventoryItem.update({
+    });
+    await tx.inventoryItem.update({
       where: { id: input.itemId },
       data: { quantity: newQuantity },
-    }),
-  ]);
+    });
 
-  // Fire a low-stock alert if threshold crossed
-  if (newQuantity <= item.lowStockAlert && newQuantity >= 0) {
+    return { stockTransaction, item, newQuantity };
+  });
+
+  // Alert creation happens after the stock transaction commits; a notification
+  // failure must not roll back a valid stock movement.
+  if (result.newQuantity <= result.item.lowStockAlert) {
     await prisma.alert.create({
       data: {
         userId: ctx.user.id,
         type: "LOW_STOCK",
         channel: "IN_APP",
-        title: `Low Stock: ${item.name}`,
-        body: `Only ${newQuantity} ${input.quantity === 1 ? "unit" : "units"} remaining (threshold: ${item.lowStockAlert}).`,
-        metadata: { itemId: input.itemId, inventoryItemName: item.name, quantity: newQuantity },
+        title: `Low Stock: ${result.item.name}`,
+        body: `Only ${result.newQuantity} units remaining (threshold: ${result.item.lowStockAlert}).`,
+        metadata: {
+          itemId: input.itemId,
+          inventoryItemName: result.item.name,
+          quantity: result.newQuantity,
+        },
       },
     });
   }
 
-  return tx;
+  return result.stockTransaction;
 };
