@@ -116,64 +116,9 @@ Here’s what you need to run Kalo.
 
    You can install nvm from [here](https://github.com/nvm-sh/nvm).
 
-#### Quick start with `yarn dx`
+#### Local development without Docker
 
-> - **Requires Docker and Docker Compose to be installed**
-> - Will start a local Postgres instance with a few test users - the credentials will be logged in the console
-
-```sh
-yarn dx
-```
-
-**Default credentials created:**
-
-| Email | Password | Role |
-|-------|----------|------|
-| `free@example.com` | `free` | Free user |
-| `pro@example.com` | `pro` | Pro user |
-| `trial@example.com` | `trial` | Trial user |
-| `admin@example.com` | `ADMINadmin2022!` | Admin user |
-| `onboarding@example.com` | `onboarding` | Onboarding incomplete |
-
-You can use any of these credentials to sign in at [http://localhost:3000](http://localhost:3000)
-
-> **Tip**: To view the full list of seeded users and their details, run `yarn db-studio` and visit [http://localhost:5555](http://localhost:5555)
-
-#### Development tip
-
-1. Add `export NODE_OPTIONS="--max-old-space-size=16384"` to your shell script to increase the memory limit for the node process. Alternatively, you can run this in your terminal before running the app. Replace 16384 with the amount of RAM you want to allocate to the node process.
-
-2. Add `NEXT_PUBLIC_LOGGER_LEVEL={level}` to your .env file to control the logging verbosity for all tRPC queries and mutations.\
-   Where {level} can be one of the following:
-
-   `0` for silly \
-   `1` for trace \
-   `2` for debug \
-   `3` for info \
-   `4` for warn \
-   `5` for error \
-   `6` for fatal
-
-   When you set `NEXT_PUBLIC_LOGGER_LEVEL={level}` in your .env file, it enables logging at that level and higher. Here's how it works:
-
-   The logger will include all logs that are at the specified level or higher. For example: \
-
-   - If you set `NEXT_PUBLIC_LOGGER_LEVEL=2`, it will log from level 2 (debug) upwards, meaning levels 2 (debug), 3 (info), 4 (warn), 5 (error), and 6 (fatal) will be logged. \
-   - If you set `NEXT_PUBLIC_LOGGER_LEVEL=3`, it will log from level 3 (info) upwards, meaning levels 3 (info), 4 (warn), 5 (error), and 6 (fatal) will be logged, but level 2 (debug) and level 1 (trace) will be ignored. \
-
-```sh
-echo 'NEXT_PUBLIC_LOGGER_LEVEL=3' >> .env
-```
-
-for Logger level to be set at info, for example.
-
-#### Gitpod Setup
-
-1. Click the button below to open this project in Gitpod.
-
-2. This will open a fully configured workspace in your browser with all the necessary dependencies already installed.
-
-[![Open in Gitpod](https://gitpod.io/button/open-in-gitpod.svg)](https://gitpod.io/#https://github.com/malingib/kalo)
+Kalo does not require Docker. Use a hosted PostgreSQL provider or install PostgreSQL directly on your development machine, then configure `DATABASE_URL` and `DATABASE_DIRECT_URL` in `.env`. Follow the manual database setup below to apply migrations and seed development data.
 
 #### Manual setup
 
@@ -232,14 +177,7 @@ npx prisma db push
 cd ../..
 ```
    
-4. Run [mailhog](https://github.com/mailhog/MailHog) to view emails sent during development
-
-   > **_NOTE:_** Required when `E2E_TEST_MAILHOG_ENABLED` is "1"
-
-   ```sh
-   docker pull mailhog/mailhog
-   docker run -d -p 8025:8025 -p 1025:1025 mailhog/mailhog
-   ```
+4. Configure SMTP for development. You can use a hosted SMTP sandbox or any local SMTP server. MailHog is optional and is not required to run Kalo.
 
 5. Run (in development mode)
 
