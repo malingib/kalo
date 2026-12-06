@@ -1,14 +1,12 @@
 import { createHmac } from "node:crypto";
 import { compile } from "handlebars";
 
-import type { TGetTranscriptAccessLink } from "@kalo/app-store/dailyvideo/zod";
-import { getHumanReadableLocationValue } from "@kalo/app-store/locations";
 import type { WebhookSubscriber, PaymentData } from "@kalo/features/webhooks/lib/dto/types";
 import { getUTCOffsetByTimezone } from "@kalo/lib/dayjs";
 import type { CalendarEvent, Person } from "@kalo/types/Calendar";
 
 // Minimal webhook shape for sending payloads (subset of WebhookSubscriber)
-type WebhookForPayload = Pick<WebhookSubscriber, "subscriberUrl" | "appId" | "payloadTemplate" | "version">;
+type WebhookForPayload = Pick<WebhookSubscriber, "subscriberUrl" | "payloadTemplate" | "version">;
 
 type ContentType = "application/json" | "application/x-www-form-urlencoded";
 
@@ -42,7 +40,7 @@ export type BookingNoShowUpdatedPayload = {
 
 export type TranscriptionGeneratedPayload = {
   downloadLinks?: {
-    transcription: TGetTranscriptAccessLink["transcription"];
+    transcription: Array<{ format: string; link: string }>;
     recording: string;
   };
 };
@@ -129,57 +127,6 @@ function addUTCOffset(data: WebhookPayloadType): WithUTCOffsetType<WebhookPayloa
   return data as WithUTCOffsetType<WebhookPayloadType>;
 }
 
-function getZapierPayload(data: WithUTCOffsetType<EventPayloadType & { createdAt: string }>): string {
-  const attendees = (data.attendees as (Person & UTCOffset)[]).map((attendee) => {
-    return {
-      name: attendee.name,
-      email: attendee.email,
-      timeZone: attendee.timeZone,
-      utcOffset: attendee.utcOffset,
-    };
-  });
-
-  const t = data.organizer.language.translate;
-  const location = getHumanReadableLocationValue(data.location || "", t);
-
-  const body = {
-    uid: data.uid,
-    title: data.title,
-    description: data.description,
-    customInputs: data.customInputs,
-    responses: data.responses,
-    userFieldsResponses: data.userFieldsResponses,
-    startTime: data.startTime,
-    endTime: data.endTime,
-    location: location,
-    status: data.status,
-    cancellationReason: data.cancellationReason,
-    user: {
-      username: data.organizer.username,
-      usernameInOrg: data.organizer.usernameInOrg,
-      name: data.organizer.name,
-      email: data.organizer.email,
-      timeZone: data.organizer.timeZone,
-      utcOffset: data.organizer.utcOffset,
-      locale: data.organizer.locale,
-    },
-    eventType: {
-      title: data.eventTitle,
-      description: data.eventDescription,
-      requiresConfirmation: data.requiresConfirmation,
-      price: data.price,
-      currency: data.currency,
-      length: data.length,
-    },
-    attendees: attendees,
-    createdAt: data.createdAt,
-    metadata: {
-      videoCallUrl: data.metadata?.videoCallUrl,
-    },
-  };
-  return JSON.stringify(body);
-}
-
 function applyTemplate(
   template: string,
   data: WebhookDataType | Record<string, unknown>,
@@ -221,7 +168,7 @@ const sendPayload = async (
   webhook: WebhookForPayload,
   data: WebhookPayloadType
 ) => {
-  const { appId, payloadTemplate: template } = webhook;
+  const { payloadTemplate: template } = webhook;
 
   const contentType =
     !template || jsonParse(template) ? "application/json" : "application/x-www-form-urlencoded";
@@ -232,9 +179,6 @@ const sendPayload = async (
   /* Zapier id is hardcoded in the DB, we send the raw data for this case  */
   if (isEventPayload(data)) {
     data.description = data.description || data.additionalNotes;
-    if (appId === "zapier") {
-      body = getZapierPayload({ ...data, createdAt });
-    }
   }
 
   if (body === undefined) {

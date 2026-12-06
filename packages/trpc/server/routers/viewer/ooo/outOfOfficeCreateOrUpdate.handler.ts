@@ -1,6 +1,5 @@
 import { v4 as uuidv4 } from "uuid";
 
-import { selectOOOEntries } from "@kalo/app-store/zapier/api/subscriptions/listOOOEntries";
 import dayjs from "@kalo/dayjs";
 import { sendBookingRedirectNotification } from "@kalo/emails/workflow-email-service";
 import type { GetSubscriberOptions } from "@kalo/features/webhooks/lib/getWebhooks";
@@ -16,6 +15,21 @@ import { TRPCError } from "@trpc/server";
 
 import { isAdminForUser } from "./outOfOffice.utils";
 import { type TOutOfOfficeInputSchema } from "./outOfOfficeCreateOrUpdate.schema";
+
+const selectOOOEntries = {
+  id: true,
+  start: true,
+  end: true,
+  createdAt: true,
+  updatedAt: true,
+  notes: true,
+  showNotePublicly: true,
+  reasonId: true,
+  uuid: true,
+  reason: { select: { reason: true, emoji: true } },
+  user: { select: { id: true, name: true, username: true, email: true, timeZone: true } },
+  toUser: { select: { id: true, name: true, username: true, email: true, timeZone: true } },
+} as const;
 
 type TBookingRedirect = {
   ctx: {

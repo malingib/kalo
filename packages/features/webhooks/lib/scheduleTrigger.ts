@@ -1,7 +1,5 @@
 import { v4 } from "uuid";
 
-import { DailyLocationType, getHumanReadableLocationValue } from "@kalo/app-store/locations";
-import { selectOOOEntries } from "@kalo/app-store/zapier/api/subscriptions/listOOOEntries";
 import dayjs from "@kalo/dayjs";
 import { getCalEventResponses } from "@kalo/features/bookings/lib/getCalEventResponses";
 import tasker from "@kalo/features/tasker";
@@ -10,7 +8,7 @@ import { safeStringify } from "@kalo/lib/safeStringify";
 import { withReporting } from "@kalo/lib/sentryWrapper";
 import { getTranslation } from "@kalo/i18n/server";
 import { prisma } from "@kalo/prisma";
-import type { Prisma, Webhook, Booking, ApiKey } from "@kalo/prisma/client";
+import type { Prisma, Webhook, Booking } from "@kalo/prisma/client";
 import { BookingStatus, WebhookTriggerEvents } from "@kalo/prisma/enums";
 import { bookingMetadataSchema } from "@kalo/prisma/zod-utils";
 import { DEFAULT_WEBHOOK_VERSION, type WebhookVersion } from "./interface/IWebhookRepository";
@@ -18,11 +16,6 @@ import { DEFAULT_WEBHOOK_VERSION, type WebhookVersion } from "./interface/IWebho
 const SCHEDULING_TRIGGER: WebhookTriggerEvents[] = [
   WebhookTriggerEvents.MEETING_ENDED,
   WebhookTriggerEvents.MEETING_STARTED,
-];
-
-const NO_SHOW_TRIGGERS: WebhookTriggerEvents[] = [
-  WebhookTriggerEvents.AFTER_HOSTS_CAL_VIDEO_NO_SHOW,
-  WebhookTriggerEvents.AFTER_GUESTS_CAL_VIDEO_NO_SHOW,
 ];
 
 const log = logger.getSubLogger({ prefix: ["[node-scheduler]"] });
@@ -488,50 +481,25 @@ export async function updateTriggerForExistingBookings(
     (trigger) => !updatedEventTriggers.includes(trigger) && SCHEDULING_TRIGGER.includes(trigger)
   );
 
-  const addedNoShowTriggers = updatedEventTriggers.filter(
-    (trigger) => !existingEventTriggers.includes(trigger) && NO_SHOW_TRIGGERS.includes(trigger)
-  );
-  const removedNoShowTriggers = existingEventTriggers.filter(
-    (trigger) => !updatedEventTriggers.includes(trigger) && NO_SHOW_TRIGGERS.includes(trigger)
-  );
-
-  if (
-    addedEventTriggers.length === 0 &&
-    removedEventTriggers.length === 0 &&
-    addedNoShowTriggers.length === 0 &&
-    removedNoShowTriggers.length === 0
-  )
-    return;
+  if (addedEventTriggers.length === 0 && removedEventTriggers.length === 0) return;
 
   const bookings = await fetchBookingsFromWebhook(webhook);
 
   if (bookings.length === 0) return;
 
-  if (addedEventTriggers.length > 0 || addedNoShowTriggers.length > 0 || removedNoShowTriggers.length > 0) {
-    const allPromises = bookings.flatMap((booking) => {
-      return [
-        ...addedEventTriggers.map(async (triggerEvent) => {
-          if (NO_SHOW_TRIGGERS.includes(triggerEvent)) return;
-          await scheduleTrigger({
+  if (addedEventTriggers.length > 0) {
+    await Promise.all(
+      bookings.flatMap((booking) =>
+        addedEventTriggers.map((triggerEvent) =>
+          scheduleTrigger({
             booking,
             subscriberUrl: webhook.subscriberUrl,
             subscriber: webhook,
             triggerEvent,
-          });
-        }),
-        ...addedNoShowTriggers.map(async (triggerEvent) => {
-          await scheduleNoShowTaskForBooking(booking, webhook, triggerEvent);
-        }),
-        ...removedNoShowTriggers.map((triggerEvent) =>
-          cancelNoShowTasksForBooking({
-            bookingUid: booking.uid,
-            triggerEvent,
           })
-        ),
-      ];
-    });
-
-    await Promise.all(allPromises);
+        )
+      )
+    );
   }
 
   const promise = removedEventTriggers.map((triggerEvent) =>
@@ -541,62 +509,8 @@ export async function updateTriggerForExistingBookings(
   await Promise.all(promise);
 }
 
-export async function listOOOEntries(
-  appApiKey?: ApiKey,
-  account?: {
-    id: number;
-    name: string | null;
-    isTeam: boolean;
-  } | null
-) {
-  const userId = appApiKey ? appApiKey.userId : account && !account.isTeam ? account.id : null;
-  const teamId = appApiKey ? appApiKey.teamId : account && account.isTeam ? account.id : null;
-
-  try {
-    const where: Prisma.OutOfOfficeEntryWhereInput = {};
-    if (teamId) {
-      where.user = {
-        teams: {
-          some: {
-            teamId,
-          },
-        },
-      };
-    } else if (userId) {
-      where.userId = userId;
-    }
-
-    // early return
-    if (!where.userId && !where.user) {
-      return [];
-    }
-
-    const oooEntries = await prisma.outOfOfficeEntry.findMany({
-      where: {
-        ...where,
-      },
-      take: 3,
-      orderBy: {
-        id: "desc",
-      },
-      select: selectOOOEntries,
-    });
-
-    if (oooEntries.length === 0) {
-      return [];
-    }
-    return oooEntries;
-  } catch (err) {
-    log.error(
-      `Error retrieving list of ooo entries for user ${userId}. or teamId ${teamId}`,
-      safeStringify(err)
-    );
-  }
-}
-
 export async function cancelNoShowTasksForBooking({
   bookingUid,
-  triggerEvent,
   webhook,
 }: {
   bookingUid?: string;
@@ -604,76 +518,10 @@ export async function cancelNoShowTasksForBooking({
   webhook?: Pick<Webhook, "id" | "userId" | "teamId" | "eventTypeId">;
 }) {
   if (bookingUid) {
-    if (triggerEvent && !NO_SHOW_TRIGGERS.includes(triggerEvent)) return;
-
-    if (triggerEvent === WebhookTriggerEvents.AFTER_HOSTS_CAL_VIDEO_NO_SHOW) {
-      await tasker.cancelWithReference(bookingUid, "triggerHostNoShowWebhook");
-    } else if (triggerEvent === WebhookTriggerEvents.AFTER_GUESTS_CAL_VIDEO_NO_SHOW) {
-      await tasker.cancelWithReference(bookingUid, "triggerGuestNoShowWebhook");
-    } else {
-      await prisma.task.deleteMany({
-        where: {
-          referenceUid: bookingUid,
-        },
-      });
-    }
-  } else if (webhook) {
-    const bookings = await fetchBookingsFromWebhook(webhook);
-
-    if (bookings.length === 0) return;
-
-    const promises = bookings.map(async (booking) => {
-      return await prisma.task.deleteMany({
-        where: {
-          referenceUid: booking.uid,
-        },
-      });
-    });
-
-    await Promise.all(promises);
-  }
-}
-
-export async function scheduleNoShowTaskForBooking(
-  booking: { id: number; uid: string; startTime: Date; location: string | null },
-  webhook: Webhook,
-  triggerEvent: WebhookTriggerEvents
-) {
-  if (!webhook.time || !webhook.timeUnit || !booking.startTime || !booking.location) return;
-
-  const isCalVideoLocation = booking.location === DailyLocationType || booking.location?.trim() === "";
-  if (!isCalVideoLocation) return;
-
-  if (
-    triggerEvent !== WebhookTriggerEvents.AFTER_HOSTS_CAL_VIDEO_NO_SHOW &&
-    triggerEvent !== WebhookTriggerEvents.AFTER_GUESTS_CAL_VIDEO_NO_SHOW
-  )
+    await prisma.task.deleteMany({ where: { referenceUid: bookingUid } });
     return;
-
-  const scheduledAt = dayjs(booking.startTime)
-    .add(webhook.time ?? 0, webhook.timeUnit?.toLowerCase() as dayjs.ManipulateType)
-    .toDate();
-
-  const taskType =
-    triggerEvent === WebhookTriggerEvents.AFTER_HOSTS_CAL_VIDEO_NO_SHOW
-      ? "triggerHostNoShowWebhook"
-      : "triggerGuestNoShowWebhook";
-  const version = (webhook.version as WebhookVersion) ?? DEFAULT_WEBHOOK_VERSION;
-  await tasker.create(
-    taskType,
-    {
-      triggerEvent,
-      bookingId: booking.id,
-      webhook: {
-        ...webhook,
-        time: webhook.time ?? 0,
-        timeUnit: webhook.timeUnit ?? "HOUR",
-        version,
-      },
-    },
-    {
-      scheduledAt,
-      referenceUid: booking.uid,
-    }
-  );
+  }
+  if (!webhook) return;
+  const bookings = await fetchBookingsFromWebhook(webhook);
+  await Promise.all(bookings.map((booking) => prisma.task.deleteMany({ where: { referenceUid: booking.uid } })));
 }
