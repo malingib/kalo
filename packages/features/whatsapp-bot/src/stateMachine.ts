@@ -131,6 +131,9 @@ export class WhatsAppStateMachine {
       case "ENTERING_NAME": {
         const customerName = text;
         const deposit = context.depositAmount || 0;
+        // Daraja STK Push accepts whole KES only. Quote and persist the exact
+        // rounded amount submitted so callback reconciliation matches the prompt.
+        const stkDeposit = Math.ceil(deposit);
 
         if (!customerName) {
           return {
@@ -146,7 +149,7 @@ export class WhatsAppStateMachine {
             replyText:
               `📲 *M-Pesa Deposit Request*\n\n` +
               `Customer: ${customerName}\n` +
-              `Deposit Due: *KES ${deposit.toLocaleString()}*\n\n` +
+              `Deposit Due: *KES ${stkDeposit.toLocaleString()}*\n\n` +
               `We are sending an M-Pesa STK Push prompt to *${normalizedPhone}*.\n` +
               `Please enter your M-Pesa PIN on your phone to complete your deposit reservation.`,
             nextContext: {
@@ -160,7 +163,7 @@ export class WhatsAppStateMachine {
             },
             triggerStkPush: {
               phoneNumber: normalizedPhone,
-              amount: deposit,
+              amount: stkDeposit,
               accountRef: `ORD-${Date.now().toString().slice(-4)}`,
             },
           };
