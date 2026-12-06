@@ -71,7 +71,7 @@ export async function GET(request: Request) {
               type: "PAYMENT_RECONCILIATION_REQUIRED",
               channel: "IN_APP",
               title: "M-Pesa subscription needs verification",
-              body: "No Daraja callback was received. Check the M-Pesa statement before requesting another payment.",
+              body: "The payment did not reach a confirmed terminal state. Check the Daraja statement before requesting another payment.",
               metadata: {
                 subscriptionId: subscription.id,
                 subscriptionType: subscription.subscriptionType,
