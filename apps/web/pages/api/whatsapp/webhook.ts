@@ -123,7 +123,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         existing.updatedAt instanceof Date &&
         existing.updatedAt < staleBefore;
       if (existing.status === "PROCESSING" && !isStaleProcessing) {
-        return res.status(202).json({ status: "processing" });
+        // Keep the provider retry active. If the original request crashes, a
+        // later delivery can detect the stale claim and move it to reconciliation.
+        return res.status(503).json({ status: "processing", message: "Retry this delivery ID shortly" });
       }
       if (existing.status !== "RECONCILIATION_REQUIRED") {
         await prisma.whatsAppWebhookEvent.updateMany({
