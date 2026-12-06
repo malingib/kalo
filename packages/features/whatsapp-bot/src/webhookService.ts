@@ -14,7 +14,7 @@ import { WhatsAppStateMachine } from "./stateMachine";
 import type { ConversationState, UserSessionContext } from "./types";
 
 export interface WhatsAppWebhookMessage {
-  /** Customer's WhatsApp number, e.g. "254712345678". */
+  /** Customer's WhatsApp number in E.164 format, e.g. "+254712345678". */
   from: string;
   /** Message body text. */
   body: string;
@@ -65,8 +65,8 @@ const eventTypeSelect = {
  *    records an MPesaTransaction (checkoutRequestId) so the M-Pesa callback can
  *    confirm the payment server-side.
  *
- * The reply text is returned to the caller; sending it back over WhatsApp is the
- * WhatsApp engine's job (not present in this worktree).
+ * The reply text is returned to the API route, which sends it through the
+ * authenticated MobiWave WA Developer API.
  */
 export class WhatsAppWebhookService {
   private db: PrismaClient;
