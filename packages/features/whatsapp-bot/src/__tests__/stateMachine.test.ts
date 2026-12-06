@@ -69,6 +69,25 @@ describe("WhatsAppStateMachine", () => {
     expect(res.nextContext.state).toBe("WAITING_MPESA_STK");
   });
 
+  it("quotes and requests the whole-KES amount actually charged by Daraja", async () => {
+    const context: UserSessionContext = {
+      ...mockContext,
+      state: "ENTERING_NAME",
+      selectedEventTypeId: 101,
+      depositAmount: 500.25,
+    };
+    const res = await WhatsAppStateMachine.processMessage(
+      "John Kamau",
+      context,
+      "BarberHub Nairobi",
+      mockServices,
+      { shortcode: "174379", passkey: "test-passkey" }
+    );
+
+    expect(res.replyText).toContain("Deposit Due: *KES 501*");
+    expect(res.triggerStkPush?.amount).toBe(501);
+  });
+
   it("does NOT trigger STK Push when the customer phone is invalid — falls back to manual receipt", async () => {
     const context: UserSessionContext = {
       ...mockContext,
