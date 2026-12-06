@@ -1,7 +1,9 @@
-import { fetcher } from "@kalo/app-store/dailyvideo/lib/dailyApiFetcher";
+import type { TTriggerNoShowPayloadSchema } from "./schema";
 
-import { triggerNoShowPayloadSchema } from "./schema";
-
-export const getMeetingSessionsFromRoomName = async (roomName: string) => {
-  return fetcher(`/meetings?room=${roomName}`).then(triggerNoShowPayloadSchema.parse);
-};
+/**
+ * Kalo no longer provisions video meetings, so there are no provider meeting
+ * sessions to query. This typed empty result keeps old scheduled tasks safe.
+ */
+export const getMeetingSessionsFromRoomName = async (
+  _roomName: string
+): Promise<TTriggerNoShowPayloadSchema> => ({ data: [] });

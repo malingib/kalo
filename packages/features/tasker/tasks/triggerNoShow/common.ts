@@ -159,6 +159,11 @@ export const prepareNoShowTrigger= async (
   | undefined
 > => {
   const { bookingId, webhook } = ZSendNoShowWebhookPayloadSchema.parse(JSON.parse(payload));
+  log.info("Skipping legacy video-based no-show task because video conferencing integrations have been retired", {
+    bookingId,
+    webhookId: webhook.id,
+  });
+  return;
 
   const booking = await getBooking(bookingId);
   let originalRescheduledBooking = null;

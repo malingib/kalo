@@ -15,14 +15,15 @@ export const getVideoAdapters = async (withCredentials: CredentialPayload[]): Pr
     const appName = cred.type.split("_").join(""); // Transform `zoom_video` to `zoomvideo`;
     log.silly("Getting video adapter for", safeStringify({ appName, cred: getPiiFreeCredential(cred) }));
 
-    let videoAdapterImport = VideoApiAdapterMap[appName as keyof typeof VideoApiAdapterMap];
+    const adapterMap = VideoApiAdapterMap as unknown as Record<string, Promise<{ default?: VideoApiAdapterFactory }>>;
+    let videoAdapterImport = adapterMap[appName];
 
     // fallback: transforms zoom_video to zoom
     if (!videoAdapterImport) {
       const appTypeVariant = cred.type.substring(0, cred.type.lastIndexOf("_"));
       log.silly(`Adapter not found for ${appName}, trying fallback ${appTypeVariant}`);
 
-      videoAdapterImport = VideoApiAdapterMap[appTypeVariant as keyof typeof VideoApiAdapterMap];
+      videoAdapterImport = adapterMap[appTypeVariant];
     }
 
     if (!videoAdapterImport) {
@@ -31,7 +32,7 @@ export const getVideoAdapters = async (withCredentials: CredentialPayload[]): Pr
     }
 
     const videoAdapterModule = await videoAdapterImport;
-    const makeVideoApiAdapter = videoAdapterModule.default as VideoApiAdapterFactory;
+    const makeVideoApiAdapter = videoAdapterModule.default;
 
     if (makeVideoApiAdapter) {
       const videoAdapter = makeVideoApiAdapter(cred);

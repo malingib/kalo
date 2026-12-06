@@ -432,9 +432,7 @@ export const getLocationValueForDB = (
     }
   });
 
-  if (bookingLocation.trim().length === 0) {
-    bookingLocation = DailyLocationType;
-  }
+  // Do not silently create a Daily video room when no location was selected.
 
   return { bookingLocation, conferenceCredentialId };
 };

@@ -1,4 +1,3 @@
-import { VideoApiAdapterMap } from "@kalo/app-store/video.adapters.generated";
 import type { TrpcSessionUser } from "@kalo/trpc/server/types";
 
 import { TRPCError } from "@trpc/server";
@@ -12,32 +11,9 @@ type GetMeetingInformationOptions = {
   input: TGetMeetingInformationInputSchema;
 };
 
-export const getMeetingInformationHandler = async ({ ctx: _ctx, input }: GetMeetingInformationOptions) => {
-  const { roomName } = input;
-
-  try {
-    const dailyVideoAdapterImport = VideoApiAdapterMap.dailyvideo;
-    if (!dailyVideoAdapterImport) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Daily video adapter not available",
-      });
-    }
-
-    const dailyVideoAdapterModule = await dailyVideoAdapterImport;
-    const videoApiAdapter = dailyVideoAdapterModule.default();
-
-    if (!videoApiAdapter || !videoApiAdapter.getMeetingInformation) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Meeting information feature not available",
-      });
-    }
-    const res = await videoApiAdapter.getMeetingInformation(roomName);
-    return res;
-  } catch (err) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-    });
-  }
+export const getMeetingInformationHandler = async (_options: GetMeetingInformationOptions) => {
+  throw new TRPCError({
+    code: "NOT_FOUND",
+    message: "Video conferencing integrations are no longer available.",
+  });
 };

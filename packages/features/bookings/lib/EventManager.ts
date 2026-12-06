@@ -62,7 +62,7 @@ const delegatedCredentialLast = <T extends { delegatedToId?: string | null }>(a:
 
 export const getLocationRequestFromIntegration = (location: string) => {
   const eventLocationType = getLocationFromApp(location);
-  if (eventLocationType) {
+  if (eventLocationType || location === MeetLocationType || location === MSTeamsLocationType) {
     const requestId = uuidv5(location, uuidv5.URL);
 
     return {

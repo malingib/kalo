@@ -1,447 +1,67 @@
-import short from "short-uuid";
-import { v5 as uuidv5 } from "uuid";
-
-import { DailyLocationType } from "@kalo/app-store/constants";
-import { getDailyAppKeys } from "@kalo/app-store/dailyvideo/lib/getDailyAppKeys";
-import { getVideoAdapters } from "@kalo/app-store/getVideoAdapters";
-import { sendBrokenIntegrationEmail } from "@kalo/emails/integration-email-service";
-import { getUid } from "@kalo/lib/CalEventParser";
-import { CAL_VIDEO, CAL_VIDEO_TYPE } from "@kalo/lib/constants";
-import logger from "@kalo/lib/logger";
-import { getPiiFreeCalendarEvent, getPiiFreeCredential } from "@kalo/lib/piiFreeData";
-import { safeStringify } from "@kalo/lib/safeStringify";
-import { prisma } from "@kalo/prisma";
 import type { GetRecordingsResponseSchema, GetAccessLinkResponseSchema } from "@kalo/prisma/zod-utils";
 import type { CalendarEvent, EventBusyDate } from "@kalo/types/Calendar";
 import type { CredentialPayload, CredentialForCalendarService } from "@kalo/types/Credential";
 import type { EventResult, PartialReference } from "@kalo/types/EventManager";
 import type { VideoCallData } from "@kalo/types/VideoApiAdapter";
 
-const log = logger.getSubLogger({ prefix: ["[features/conferencing/lib] videoClient"] });
+/**
+ * Video integrations have been retired from the Kalo app store.
+ * These compatibility exports deliberately do not create external meetings.
+ * Static meeting links and calendar-native Google Meet / Teams remain supported.
+ */
+export const getBusyVideoTimes = async (_credentials: CredentialPayload[]): Promise<EventBusyDate[]> => [];
 
-const translator = short();
-
-const getBusyVideoTimes = async (withCredentials: CredentialPayload[]) =>
-  Promise.all((await getVideoAdapters(withCredentials)).map((c) => c?.getAvailability())).then((results) =>
-    results.reduce((acc, availability) => acc.concat(availability), [] as (EventBusyDate | undefined)[])
-  );
-
-const createMeeting = async (
+export const createMeeting = async (
   credential: CredentialPayload | CredentialForCalendarService,
   calEvent: CalendarEvent
-) => {
-  const uid: string = getUid(calEvent.uid);
-  log.debug(
-    "createMeeting",
-    safeStringify({
-      credential: getPiiFreeCredential(credential),
-      uid,
-      calEvent: getPiiFreeCalendarEvent(calEvent),
-    })
-  );
-  if (!credential || !credential.appId) {
-    throw new Error(
-      "Credentials must be set! Video platforms are optional, so this method shouldn't even be called when no video credentials are set."
-    );
-  }
+): Promise<EventResult<VideoCallData>> => ({
+  appName: credential.appName || credential.appId || "",
+  type: credential.type,
+  uid: calEvent.uid || "",
+  originalEvent: calEvent,
+  success: false,
+});
 
-  const videoAdapters = await getVideoAdapters([credential]);
-  const [firstVideoAdapter] = videoAdapters;
-  let createdMeeting;
-  let returnObject: {
-    appName: string;
-    type: string;
-    uid: string;
-    originalEvent: CalendarEvent;
-    success: boolean;
-    createdEvent: VideoCallData | undefined;
-    credentialId: number;
-  } = {
-    appName: credential.appName || credential.appId || "",
-    type: credential.type,
-    uid,
-    originalEvent: calEvent,
-    success: false,
-    createdEvent: undefined,
-    credentialId: credential.id,
-  };
-  try {
-    // Check to see if video app is enabled
-    const enabledApp = await prisma.app.findUnique({
-      where: {
-        slug: credential.appId,
-      },
-      select: {
-        enabled: true,
-      },
-    });
-
-    if (!enabledApp?.enabled)
-      throw `Location app ${credential.appId} is either disabled or not seeded at all`;
-
-    createdMeeting = await firstVideoAdapter?.createMeeting(calEvent);
-
-    returnObject = { ...returnObject, createdEvent: createdMeeting, success: true };
-    log.debug("created Meeting", safeStringify(returnObject));
-  } catch (err) {
-    await sendBrokenIntegrationEmail(calEvent, "video");
-    log.error(
-      "createMeeting failed",
-      safeStringify(err),
-      safeStringify({ calEvent: getPiiFreeCalendarEvent(calEvent) })
-    );
-    // Default to calVideo
-    const defaultMeeting = await createMeetingWithCalVideo(calEvent);
-    if (defaultMeeting) {
-      calEvent.location = DailyLocationType;
-    }
-
-    returnObject = { ...returnObject, originalEvent: calEvent, createdEvent: defaultMeeting };
-  }
-
-  return returnObject;
-};
-
-const updateMeeting = async (
+export const updateMeeting = async (
   credential: CredentialPayload | CredentialForCalendarService,
   calEvent: CalendarEvent,
-  bookingRef: PartialReference | null
-): Promise<EventResult<VideoCallData>> => {
-  const uid = translator.fromUUID(uuidv5(JSON.stringify(calEvent), uuidv5.URL));
-  let success = true;
-  const [firstVideoAdapter] = await getVideoAdapters([credential]);
-  const canCallUpdateMeeting = !!(credential && bookingRef);
-  const updatedMeeting = canCallUpdateMeeting
-    ? await firstVideoAdapter?.updateMeeting(bookingRef, calEvent).catch(async (e) => {
-        await sendBrokenIntegrationEmail(calEvent, "video");
-        log.error("updateMeeting failed", e, calEvent);
-        success = false;
-        return undefined;
-      })
-    : undefined;
+  _bookingRef: PartialReference | null
+): Promise<EventResult<VideoCallData>> => ({
+  appName: credential.appName || credential.appId || "",
+  type: credential.type,
+  uid: calEvent.uid || "",
+  originalEvent: calEvent,
+  success: false,
+});
 
-  if (!updatedMeeting) {
-    log.error(
-      "updateMeeting failed",
-      safeStringify({ bookingRef, canCallUpdateMeeting, calEvent, credential })
-    );
-    return {
-      appName: credential.appName || credential.appId || "",
-      type: credential.type,
-      success,
-      uid,
-      originalEvent: calEvent,
-    };
-  }
+export const deleteMeeting = async (
+  _credential: CredentialPayload | CredentialForCalendarService | null,
+  _uid: string
+): Promise<unknown> => ({});
 
-  return {
-    appName: credential.appName || credential.appId || "",
-    type: credential.type,
-    success,
-    uid,
-    updatedEvent: updatedMeeting,
-    originalEvent: calEvent,
-  };
-};
+export const createInstantMeetingWithCalVideo = async (_endTime: string): Promise<undefined> => undefined;
 
-const deleteMeeting = async (
-  credential: CredentialPayload | CredentialForCalendarService | null,
-  uid: string
-): Promise<unknown> => {
-  if (credential) {
-    const videoAdapter = (await getVideoAdapters([credential]))[0];
-    log.debug(
-      "Calling deleteMeeting for",
-      safeStringify({ credential: getPiiFreeCredential(credential), uid })
-    );
-    // There are certain video apps with no video adapter defined. e.g. riverby,whereby
-    if (videoAdapter) {
-      return videoAdapter.deleteMeeting(uid);
-    }
-  }
+export const getRecordingsOfCalVideoByRoomName = async (
+  _roomName: string
+): Promise<GetRecordingsResponseSchema | undefined> => undefined;
 
-  return Promise.resolve({});
-};
+export const getDownloadLinkOfCalVideoByRecordingId = async (
+  _recordingId: string
+): Promise<GetAccessLinkResponseSchema | undefined> => undefined;
 
-// @TODO: This is a temporary solution to create a meeting with cal.com video as fallback url
-const createMeetingWithCalVideo = async (calEvent: CalendarEvent) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-  return videoAdapter?.createMeeting(calEvent);
-};
+export const getAllTranscriptsAccessLinkFromRoomName = async (_roomName: string): Promise<undefined> => undefined;
 
-export const createInstantMeetingWithCalVideo = async (endTime: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-  return videoAdapter?.createInstantCalVideoRoom?.(endTime);
-};
+export const getAllTranscriptsAccessLinkFromMeetingId = async (_meetingId: string): Promise<undefined> => undefined;
 
-const getRecordingsOfCalVideoByRoomName = async (
-  roomName: string
-): Promise<GetRecordingsResponseSchema | undefined> => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    console.error("Error: Cal video provider is not installed.");
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-  return videoAdapter?.getRecordings?.(roomName);
-};
+export const submitBatchProcessorTranscriptionJob = async (_recordingId: string): Promise<undefined> => undefined;
 
-const getDownloadLinkOfCalVideoByRecordingId = async (
-  recordingId: string
-): Promise<GetAccessLinkResponseSchema | undefined> => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    console.error("Error: Cal video provider is not installed.");
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-  return videoAdapter?.getRecordingDownloadLink?.(recordingId);
-};
+export const getTranscriptsAccessLinkFromRecordingId = async (_recordingId: string): Promise<undefined> => undefined;
 
-const getAllTranscriptsAccessLinkFromRoomName = async (roomName: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    console.error("Error: Cal video provider is not installed.");
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-  return videoAdapter?.getAllTranscriptsAccessLinkFromRoomName?.(roomName);
-};
+export const checkIfRoomNameMatchesInRecording = async (
+  _roomName: string,
+  _recordingId: string
+): Promise<undefined> => undefined;
 
-const getAllTranscriptsAccessLinkFromMeetingId = async (meetingId: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    console.error("Error: Cal video provider is not installed.");
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-  return videoAdapter?.getAllTranscriptsAccessLinkFromMeetingId?.(meetingId);
-};
-
-const submitBatchProcessorTranscriptionJob = async (recordingId: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    console.error("Error: Cal video provider is not installed.");
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-
-  return videoAdapter?.submitBatchProcessorJob?.({
-    preset: "transcript",
-    inParams: {
-      sourceType: "recordingId",
-      recordingId: recordingId,
-    },
-    outParams: {
-      s3Config: {
-        s3KeyTemplate: "transcript",
-      },
-    },
-  });
-};
-
-const getTranscriptsAccessLinkFromRecordingId = async (recordingId: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    console.error("Error: Cal video provider is not installed.");
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-
-  return videoAdapter?.getTranscriptsAccessLinkFromRecordingId?.(recordingId);
-};
-
-const checkIfRoomNameMatchesInRecording = async (roomName: string, recordingId: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch {
-    console.error("Error: Cal video provider is not installed.");
-    return;
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-
-  return videoAdapter?.checkIfRoomNameMatchesInRecording?.(roomName, recordingId);
-};
-
-const getCalVideoMeetingSessionsByRoomName = async (roomName: string) => {
-  let dailyAppKeys: Awaited<ReturnType<typeof getDailyAppKeys>>;
-  try {
-    dailyAppKeys = await getDailyAppKeys();
-  } catch (e) {
-    console.error("Error: Cal video provider is not installed.");
-    return { data: [] };
-  }
-  const [videoAdapter] = await getVideoAdapters([
-    {
-      id: 0,
-      appId: CAL_VIDEO,
-      type: CAL_VIDEO_TYPE,
-      userId: null,
-      user: { email: "" },
-      teamId: null,
-      key: dailyAppKeys,
-      encryptedKey: null,
-      invalid: false,
-      delegationCredentialId: null,
-    },
-  ]);
-
-  return videoAdapter?.getMeetingInformation?.(roomName) ?? { data: [] };
-};
-
-export {
-  getBusyVideoTimes,
-  createMeeting,
-  updateMeeting,
-  deleteMeeting,
-  getRecordingsOfCalVideoByRoomName,
-  getDownloadLinkOfCalVideoByRecordingId,
-  getAllTranscriptsAccessLinkFromRoomName,
-  getAllTranscriptsAccessLinkFromMeetingId,
-  submitBatchProcessorTranscriptionJob,
-  getTranscriptsAccessLinkFromRecordingId,
-  checkIfRoomNameMatchesInRecording,
-  getCalVideoMeetingSessionsByRoomName,
-};
+export const getCalVideoMeetingSessionsByRoomName = async (
+  _roomName: string
+): Promise<{ data: never[] }> => ({ data: [] });

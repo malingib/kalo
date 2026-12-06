@@ -16,7 +16,7 @@ export const getAnalyticsService = async ({
 
   const analyticsName = analyticsType.split("_")[0];
 
-  const analyticsAppImportFn = AnalyticsServiceMap[analyticsName as keyof typeof AnalyticsServiceMap];
+  const analyticsAppImportFn = (AnalyticsServiceMap as unknown as Record<string, Promise<{ default?: unknown }>>)[analyticsName];
 
   if (!analyticsAppImportFn) {
     log.warn(`analytics app not implemented`);
@@ -32,5 +32,5 @@ export const getAnalyticsService = async ({
     return null;
   }
 
-  return createAnalyticsService(credential);
+  return (createAnalyticsService as (credential: CredentialPayload) => AnalyticsService)(credential);
 };

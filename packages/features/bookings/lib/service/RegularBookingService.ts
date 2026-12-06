@@ -1,7 +1,6 @@
 import process from "node:process";
 import processExternalId from "@kalo/app-store/_utils/calendars/processExternalId";
 import { getPaymentAppData } from "@kalo/app-store/_utils/payments/getPaymentAppData";
-import { metadata as GoogleMeetMetadata } from "@kalo/app-store/googlevideo/_metadata";
 import {
   getLocationValueForDB,
   MeetLocationType,
@@ -1245,13 +1244,12 @@ async function handler(
       const mainHostCalendar = eventType.destinationCalendar || organizerUser.destinationCalendar;
 
       if (locationBodyString === MeetLocationType && mainHostCalendar?.integration !== "google_calendar") {
-        locationBodyString = "integrations:daily";
         organizerOrFirstDynamicGroupMemberDefaultLocationUrl = undefined;
       } else if (isManagedEventType || isTeamEventType) {
         organizerOrFirstDynamicGroupMemberDefaultLocationUrl = defaultApp?.appLink;
       }
     } else {
-      locationBodyString = "integrations:daily";
+      locationBodyString = "";
     }
   }
 
@@ -2004,10 +2002,10 @@ async function handler(
     } else {
       if (results.length) {
         // Handle Google Meet results
-        // We use the original booking location since the evt location changes to daily
+        // Keep the original Google Meet location while reading the calendar result
         if (bookingLocation === MeetLocationType) {
           const googleMeetResult = {
-            appName: GoogleMeetMetadata.name,
+            appName: "Google Meet",
             type: "conferencing",
             uid: results[0].uid,
             originalEvent: results[0].originalEvent,
@@ -2131,10 +2129,10 @@ async function handler(
 
       if (results.length) {
         // Handle Google Meet results
-        // We use the original booking location since the evt location changes to daily
+        // Keep the original Google Meet location while reading the calendar result
         if (bookingLocation === MeetLocationType) {
           const googleMeetResult = {
-            appName: GoogleMeetMetadata.name,
+            appName: "Google Meet",
             type: "conferencing",
             uid: results[0].uid,
             originalEvent: results[0].originalEvent,

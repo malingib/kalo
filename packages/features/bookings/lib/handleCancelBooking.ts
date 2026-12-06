@@ -1,5 +1,3 @@
-import { DailyLocationType } from "@kalo/app-store/constants";
-import { FAKE_DAILY_CREDENTIAL } from "@kalo/app-store/dailyvideo/lib/VideoApiAdapter";
 import { eventTypeMetaDataSchemaWithTypedApps } from "@kalo/app-store/zod-utils";
 import dayjs from "@kalo/dayjs";
 import { sendCancelledEmailsAndSMS } from "@kalo/emails/email-manager";
@@ -429,14 +427,6 @@ async function handler(input: CancelBookingInput, dependencies?: Dependencies) {
   }
 
   await invalidateSlotsCache(bookingToDelete.eventTypeId);
-
-  /** TODO: Remove this without breaking functionality */
-  if (bookingToDelete.location === DailyLocationType) {
-    bookingToDelete.user.credentials.push({
-      ...FAKE_DAILY_CREDENTIAL,
-      teamId: null,
-    });
-  }
 
   const isBookingInRecurringSeries = !!(
     bookingToDelete.eventType?.recurringEvent &&

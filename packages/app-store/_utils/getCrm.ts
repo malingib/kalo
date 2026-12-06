@@ -10,7 +10,7 @@ export const getCrm = async (credential: CredentialPayload, appOptions?: Record<
 
   const crmName = crmType.split("_")[0];
 
-  const crmServiceImportFn = await CrmServiceMap[crmName as keyof typeof CrmServiceMap];
+  const crmServiceImportFn = await (CrmServiceMap as unknown as Record<string, Promise<{ default?: unknown }>>)[crmName];
 
   if (!crmServiceImportFn) {
     log.warn(`crm of type ${crmType} is not implemented`);
@@ -26,7 +26,7 @@ export const getCrm = async (credential: CredentialPayload, appOptions?: Record<
 
   // CRM services now export factory functions instead of classes
   // to prevent SDK types from leaking into the type system
-  return createCrmService(credential, appOptions);
+  return (createCrmService as (credential: CredentialPayload, appOptions?: Record<string, unknown>) => unknown)(credential, appOptions);
 };
 
 export default getCrm;

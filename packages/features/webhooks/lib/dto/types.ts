@@ -1,4 +1,3 @@
-import type { TGetTranscriptAccessLink } from "@kalo/app-store/dailyvideo/zod";
 import type { TimeUnit, WebhookTriggerEvents } from "@kalo/prisma/enums";
 import type { CalendarEvent, ConferenceData, Person } from "@kalo/types/Calendar";
 import type { WebhookVersion } from "../interface/IWebhookRepository";
