@@ -161,4 +161,29 @@ describe("MobiWave WA inbound webhook", () => {
       })
     );
   });
+  it("replays the persisted reply after a send failure without advancing the booking state twice", async () => {
+    mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
+    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+      status: "FAILED",
+      replyText: "Your booking is confirmed",
+    });
+    const res = createRes();
+
+    await handler(signedRequest(), res);
+
+    expect(res._status).toBe(200);
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(fetch).toHaveBeenCalledWith(
+      expect.any(String),
+      expect.objectContaining({
+        body: JSON.stringify({
+          to: "+254712345678",
+          type: "text",
+          text: { body: "Your booking is confirmed" },
+        }),
+        headers: expect.objectContaining({ "Idempotency-Key": "kalo-wa-delivery-12345678" }),
+      })
+    );
+  });
+
 });
