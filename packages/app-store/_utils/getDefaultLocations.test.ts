@@ -1,10 +1,8 @@
 import prismaMock from "@kalo/testing/lib/__mocks__/prisma";
-
-import { getGoogleMeetCredential, TestData } from "@kalo/testing/lib/bookingScenario/bookingScenario";
-
+import { getGoogleCalendarCredential, TestData } from "@kalo/testing/lib/bookingScenario/bookingScenario";
 import { describe, expect, it } from "vitest";
 
-import { DailyLocationType, MeetLocationType } from "../locations";
+import { MeetLocationType } from "../locations";
 import { getDefaultLocations } from "./getDefaultLocations";
 
 type User = {
@@ -17,59 +15,58 @@ type User = {
       appLink: string;
     };
   };
-  credentials?: [
-    {
-      key: {
-        expiry_date?: number;
-        token_type?: string;
-        access_token?: string;
-        refresh_token?: string;
-        scope: string;
-      };
-    }
-  ];
+  credentials?: Array<{
+    appId: string;
+    type: string;
+    key: Record<string, unknown>;
+  }>;
 };
-describe("getDefaultLocation ", async () => {
-  it("should return location based on user default conferencing app", async () => {
+
+describe("getDefaultLocations", () => {
+  it("returns the Google Meet location when Google Calendar is connected", async () => {
     const user: User = {
       id: 101,
       email: "test@example.com",
       metadata: {
         defaultConferencingApp: {
           appSlug: "google-meet",
-          appLink: "https://example.com",
+          appLink: "https://example.com/meeting",
         },
       },
-      credentials: [getGoogleMeetCredential()],
+      credentials: [getGoogleCalendarCredential()],
     };
     await mockUser(user);
-    await addAppsToDb([TestData.apps["google-meet"]]);
-    const res = await getDefaultLocations(user);
-    expect(res[0]).toEqual({
-      link: "https://example.com",
-      type: MeetLocationType,
-    });
+    await addAppsToDb([TestData.apps["google-calendar"]]);
+
+    const result = await getDefaultLocations(user);
+    expect(result).toEqual([{ link: "https://example.com/meeting", type: MeetLocationType }]);
   });
-  it("should return calvideo when default conferencing app is not set", async () => {
+
+  it("does not invent a video provider when no default conferencing app is configured", async () => {
     const user: User = {
       id: 101,
       email: "test@example.com",
       metadata: {},
     };
     await mockUser(user);
-    await addAppsToDb([TestData.apps["daily-video"]]);
-    await prismaMock.app.create({
-      data: {
-        ...TestData.apps["daily-video"],
-        enabled: true,
+
+    expect(await getDefaultLocations(user)).toEqual([]);
+  });
+
+  it("ignores legacy Daily defaults", async () => {
+    const user: User = {
+      id: 101,
+      email: "test@example.com",
+      metadata: {
+        defaultConferencingApp: {
+          appSlug: "daily-video",
+          appLink: "https://example.com/legacy-room",
+        },
       },
-    });
-    const res = await getDefaultLocations(user);
-    expect(res[0]).toEqual(
-      expect.objectContaining({
-        type: DailyLocationType,
-      })
-    );
+    };
+    await mockUser(user);
+
+    expect(await getDefaultLocations(user)).toEqual([]);
   });
 });
 
@@ -85,14 +82,11 @@ async function mockUser(user: User) {
       },
     };
   }
-  return await prismaMock.user.create({
-    data: userToCreate,
-  });
+  return await prismaMock.user.create({ data: userToCreate });
 }
+
 async function addAppsToDb(apps: any[]) {
   await prismaMock.app.createMany({
-    data: apps.map((app) => {
-      return { ...app, enabled: true };
-    }),
+    data: apps.map((app) => ({ ...app, enabled: true })),
   });
 }
