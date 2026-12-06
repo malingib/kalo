@@ -49,7 +49,7 @@ jobs:
         shell: bash
         run: ruby -e 'require "yaml"; YAML.load_file(".github/workflows/i18n.yml"); puts "i18n workflow YAML parsed successfully"'
 
-      - name: Validate web manifest and logo endpoint contract
+      - name: Validate web manifest and logo references
         shell: bash
         run: |
           set -euo pipefail
@@ -70,14 +70,23 @@ jobs:
 
           for icon in icons:
               src = icon.get("src", "")
-              match = re.fullmatch(r"/api/logo\?type=([a-z0-9-]+)", src)
-              assert match, f"Unexpected manifest icon source: {src}"
-              logo_type = match.group(1)
-              assert f'"{logo_type}"' in route, f"Manifest logo type is not handled by route: {logo_type}"
+              assert src.startswith("/") and not src.startswith("//"), f"Icon source must be a same-origin path: {src}"
               assert icon.get("sizes"), f"Manifest icon is missing sizes: {src}"
-              assert icon.get("type") == "image/png", f"Expected PNG response for manifest icon: {src}"
+              media_type = icon.get("type", "")
+              if src.startswith("/api/logo?"):
+                  match = re.fullmatch(r"/api/logo\?type=([a-z0-9-]+)", src)
+                  assert match, f"Unexpected logo API source: {src}"
+                  assert f'"{match.group(1)}"' in route, f"Manifest logo type is not handled by route: {match.group(1)}"
+                  assert media_type == "image/png", f"Logo API icons must declare PNG: {src}"
+              else:
+                  asset_path = Path("apps/web/public") / src.lstrip("/")
+                  assert asset_path.is_file(), f"Manifest icon asset does not exist: {asset_path}"
+                  suffix = asset_path.suffix.lower()
+                  expected_type = {".svg": "image/svg+xml", ".png": "image/png", ".ico": "image/x-icon"}.get(suffix)
+                  assert expected_type, f"Unsupported manifest icon format: {asset_path}"
+                  assert media_type == expected_type, f"Expected {expected_type} for {src}, got {media_type}"
 
-          print(f"Validated {len(icons)} Kalo manifest icon route(s)")
+          print(f"Validated {len(icons)} Kalo manifest icon reference(s)")
           PY
 
       - name: Verify README logo reference
