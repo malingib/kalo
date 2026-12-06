@@ -30,24 +30,21 @@ export const viewport = {
   userScalable: false,
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#08A99D" },
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
     { media: "(prefers-color-scheme: dark)", color: "#0B2345" },
   ],
 };
 
 export const metadata = {
   icons: {
-    icon: [
-      { url: "/kalo-mark.svg", type: "image/svg+xml", sizes: "any" },
-      { url: "/favicon.ico", type: "image/x-icon" },
-    ],
-    shortcut: "/favicon.ico",
+    icon: [{ url: "/kalo-mark.svg", type: "image/svg+xml", sizes: "any" }],
+    shortcut: "/kalo-mark.svg",
     apple: "/kalo-mark.svg",
   },
   manifest: "/site.webmanifest",
-  themeColor: "#08A99D",
+  themeColor: "#0B2345",
   applicationName: "Kalo",
-  other: { "application-TileColor": "#08A99D" },
+  other: { "application-TileColor": "#0B2345" },
   twitter: { site: "@kalo", creator: "@kalo", card: "summary_large_image" },
   robots: { index: true, follow: true },
 };
