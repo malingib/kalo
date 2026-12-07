@@ -522,6 +522,7 @@ model User {
   mpesaShortcodeType String               @default("PAYBILL")
   mpesaPasskey       String?
   whatsAppSessions   WhatsAppSession[]
+  whatsAppIntegrations WhatsAppIntegration[]
   whatsAppLogs       WhatsAppMessageLog[]
   mpesaSubscriptions MPesaSubscription[]
   vendorProfile      VendorProfile?
@@ -2922,7 +2923,7 @@ model WhatsAppSession {
   id          String   @id @default(uuid())
   userId      Int
   user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  phone       String   @unique
+  phone       String
   sessionData Json
   status      String   @default("DISCONNECTED")
   createdAt   DateTime @default(now())
