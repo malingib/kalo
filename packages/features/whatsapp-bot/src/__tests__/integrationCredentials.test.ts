@@ -49,5 +49,6 @@ describe("MobiWave integration credential encryption", () => {
     vi.stubEnv("KALO_INTEGRATION_ENCRYPTION_KEY", KEY);
     expect(() => encryptIntegrationSecret("")).toThrow(/cannot be empty/);
     expect(() => decryptIntegrationSecret("kalo:enc:v1:broken")).toThrow(/Invalid integration secret envelope/);
+    expect(() => decryptIntegrationSecret("plaintext-secret")).toThrow(/Unsupported integration secret format/);
   });
 });
