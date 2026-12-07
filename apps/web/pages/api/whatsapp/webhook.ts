@@ -4,6 +4,7 @@ import prisma from "@kalo/prisma";
 import { whatsAppWebhookService } from "@kalo/features/whatsapp-bot/src/webhookService";
 import type { NextApiRequest, NextApiResponse } from "next";
 import getRawBody from "raw-body";
+import { decryptIntegrationSecret } from "@kalo/features/whatsapp-bot/src/integrationCredentials";
 
 export const config = { api: { bodyParser: false } };
 
@@ -36,10 +37,8 @@ function verifyMobiWaveSignature(rawBody: Buffer, signature: string, secret: str
   return actual.length === expected.length && crypto.timingSafeEqual(actual, expected);
 }
 
-function sendText(to: string, body: string, deliveryId: string): Promise<void> {
-  const apiKey = process.env.MOBIWAVE_WA_API_KEY;
+function sendText(to: string, body: string, deliveryId: string, apiKey: string): Promise<void> {
   const endpoint = process.env.MOBIWAVE_WA_MESSAGES_URL || "https://wap.mobiwave.co.ke/api/v1/messages";
-  if (!apiKey) throw new Error("MobiWave WA API key is not configured");
 
   return fetch(endpoint, {
     method: "POST",
@@ -65,8 +64,42 @@ function isUniqueConflict(error: unknown): boolean {
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
   if (req.method !== "POST") return res.status(405).json({ message: "Method Not Allowed" });
 
-  const secret = process.env.MOBIWAVE_WA_WEBHOOK_SECRET;
-  if (!secret) return res.status(503).json({ message: "MobiWave WA webhook verification is not configured" });
+  const token = typeof req.query.token === "string" ? req.query.token : "";
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(token)) {
+    return res.status(404).json({ message: "Webhook endpoint not found" });
+  }
+
+  const webhookTokenHash = crypto.createHash("sha256").update(token).digest("hex");
+  let integration: {
+    id: string;
+    userId: number;
+    apiKeyEncrypted: string;
+    webhookSecretEncrypted: string;
+    status: string;
+  } | null;
+  try {
+    integration = await prisma.whatsAppIntegration.findUnique({
+      where: { webhookTokenHash },
+      select: { id: true, userId: true, apiKeyEncrypted: true, webhookSecretEncrypted: true, status: true },
+    });
+  } catch (error) {
+    console.error("Could not resolve MobiWave WA integration.", error);
+    return res.status(503).json({ message: "Webhook integration could not be verified" });
+  }
+  if (!integration || integration.status !== "ACTIVE") {
+    return res.status(404).json({ message: "Webhook endpoint not found" });
+  }
+
+  let secret: string;
+  let apiKey: string;
+  try {
+    secret = decryptIntegrationSecret(integration.webhookSecretEncrypted);
+    apiKey = decryptIntegrationSecret(integration.apiKeyEncrypted);
+    if (!secret || !apiKey) throw new Error("Integration credentials are empty");
+  } catch (error) {
+    console.error("MobiWave WA integration credentials could not be decrypted.", error);
+    return res.status(503).json({ message: "Webhook integration credentials are unavailable" });
+  }
 
   let rawBody: Buffer;
   try {
@@ -116,7 +149,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   let replyText: string | null = null;
   try {
     await prisma.whatsAppWebhookEvent.create({
-      data: { deliveryId, eventType: "message.inbound", status: "PROCESSING" },
+      data: { integrationId: integration.id, deliveryId, eventType: "message.inbound", status: "PROCESSING" },
     });
     claimed = true;
   } catch (error) {
@@ -125,7 +158,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(503).json({ message: "Webhook event could not be recorded" });
     }
 
-    const existing = await prisma.whatsAppWebhookEvent.findUnique({ where: { deliveryId } });
+    const existing = await prisma.whatsAppWebhookEvent.findUnique({
+      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
+    });
     if (!existing) return res.status(503).json({ message: "Webhook event state could not be verified" });
     if (existing.status === "COMPLETED") return res.status(200).json({ status: "duplicate" });
 
@@ -147,7 +182,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       if (existing.status !== "RECONCILIATION_REQUIRED") {
         await prisma.whatsAppWebhookEvent.updateMany({
-          where: { deliveryId, status: existing.status },
+          where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId }, status: existing.status },
           data: {
             status: "RECONCILIATION_REQUIRED",
             lastError: "Processing ended before a reply was persisted; automatic replay is disabled to prevent duplicate booking or payment side effects.",
@@ -158,7 +193,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const retryClaim = await prisma.whatsAppWebhookEvent.updateMany({
-      where: { deliveryId, status: existing.status },
+      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId }, status: existing.status },
       data: { status: "REPLY_READY", lastError: null },
     });
     if (retryClaim.count !== 1) return res.status(202).json({ status: "processing" });
@@ -171,19 +206,19 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   try {
     let result: Awaited<ReturnType<typeof whatsAppWebhookService.handleMessage>> | null = null;
     if (!replyText) {
-      result = await whatsAppWebhookService.handleMessage({ from, body });
+      result = await whatsAppWebhookService.handleMessage({ from, body, vendorUserId: integration.userId });
       replyText = result.replyText;
       // Persist the exact reply before sending. A retry after a provider timeout
       // must resend this same payload, not run the booking state machine twice.
       await prisma.whatsAppWebhookEvent.update({
-        where: { deliveryId },
+        where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
         data: { status: "REPLY_READY", replyText, lastError: null },
       });
     }
 
-    await sendText(from, replyText, deliveryId);
+    await sendText(from, replyText, deliveryId, apiKey);
     await prisma.whatsAppWebhookEvent.update({
-      where: { deliveryId },
+      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
       data: { status: "COMPLETED", replyText: null, lastError: null, processedAt: new Date() },
     });
     return res.status(200).json({
@@ -193,7 +228,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown webhook processing error";
     await prisma.whatsAppWebhookEvent.update({
-      where: { deliveryId },
+      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
       data: { status: "FAILED", lastError: message.slice(0, 500) },
     }).catch((persistError) => {
       console.error("Could not persist failed MobiWave WA webhook state.", persistError);
