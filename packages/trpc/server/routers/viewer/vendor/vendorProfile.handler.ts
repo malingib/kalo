@@ -199,3 +199,26 @@ export const updateMpesaCredentialsHandler = async ({ ctx, input }: UpdateMpesaC
   await prisma.user.update({ where: { id: ctx.user.id }, data });
   return { saved: true, hasShortcode: true, hasPasskey: true };
 };
+
+
+/** Platform admin only — suspend or reactivate a vendor without deleting its data. */
+export const updateVendorStatusHandler = async ({ ctx, input }: {
+  ctx: TRPCAuthedContext;
+  input: import("./vendorProfile.schema").TUpdateVendorStatusSchema;
+}) => {
+  if (ctx.user.role !== "ADMIN") {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Only platform admins can change vendor status" });
+  }
+
+  const profile = await prisma.vendorProfile.findUnique({
+    where: { userId: input.vendorUserId },
+    select: { userId: true },
+  });
+  if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Vendor profile not found" });
+
+  return prisma.vendorProfile.update({
+    where: { userId: input.vendorUserId },
+    data: { isActive: input.isActive },
+    select: { userId: true, businessName: true, isApproved: true, isActive: true },
+  });
+};
