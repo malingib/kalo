@@ -18,6 +18,7 @@ import { eventTypeLocations } from "@kalo/prisma/zod-utils";
 import { TRPCError } from "@trpc/server";
 import type { GetServerSidePropsContext, NextApiResponse } from "next";
 import type { TrpcSessionUser } from "../../../../types";
+import { getVendorPlan } from "@kalo/features/vendor/planEntitlements";
 import { setDestinationCalendarHandler } from "../../../viewer/calendars/setDestinationCalendar.handler";
 import {
   ensureEmailOrPhoneNumberIsPresent,
@@ -98,6 +99,7 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
   const eventType = await ctx.prisma.eventType.findUniqueOrThrow({
     where: { id },
     select: {
+      userId: true,
       title: true,
       locations: true,
       description: true,
@@ -178,6 +180,29 @@ export const updateHandler = async ({ ctx, input }: UpdateOptions) => {
 
   if (input.teamId && eventType.team?.id && input.teamId !== eventType.team.id) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+
+  if (eventType.userId === ctx.user.id && !eventType.team?.id) {
+    const vendorProfile = await ctx.prisma.vendorProfile.findUnique({
+      where: { userId: ctx.user.id },
+      select: { isApproved: true, isActive: true, planSlug: true },
+    });
+    if (vendorProfile && (!vendorProfile.isApproved || !vendorProfile.isActive)) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Vendor account is not active. Service changes are disabled." });
+    }
+    if (vendorProfile && !getVendorPlan(vendorProfile.planSlug).whatsappAutomation) {
+      const enablesAutomation =
+        (input.metadata?.apps && typeof input.metadata.apps === "object" &&
+          Object.values(input.metadata.apps as Record<string, unknown>).some((app) =>
+            Boolean(app && typeof app === "object" && "enabled" in app && (app as { enabled?: unknown }).enabled)
+          ));
+      if (enablesAutomation) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "WhatsApp automation is available on Professional and Business plans.",
+        });
+      }
+    }
   }
 
   const finalSeatsPerTimeSlot =
