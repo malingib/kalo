@@ -42,9 +42,9 @@ function createRes() {
 
 const DELIVERY_ID = "delivery-12345678";
 const EVENT = {
-  event_id: "event-12345678",
-  event_type: "message.inbound",
-  occurred_at: "2026-12-06T10:00:00.000Z",
+  id: DELIVERY_ID,
+  type: "message.inbound",
+  created_at: "2026-12-06T10:00:00.000Z",
   data: {
     message_id: "wamid.12345678",
     conversation_id: "conversation-12345678",
@@ -110,6 +110,15 @@ describe("MobiWave WA inbound webhook", () => {
         data: expect.objectContaining({ status: "COMPLETED" }),
       })
     );
+  });
+
+  it("rejects a delivery whose body ID does not match the signed delivery header", async () => {
+    const res = createRes();
+    await handler(signedRequest({ ...EVENT, id: "different-delivery-id" }), res);
+
+    expect(res._status).toBe(400);
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(mockPrisma.whatsAppWebhookEvent.create).not.toHaveBeenCalled();
   });
 
   it("acknowledges unsupported non-text messages without retrying them", async () => {
