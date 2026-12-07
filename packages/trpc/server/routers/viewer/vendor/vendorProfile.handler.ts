@@ -232,7 +232,7 @@ export const updateVendorStatusHandler = async ({ ctx, input }: {
 
   return prisma.vendorProfile.update({
     where: { userId: input.vendorUserId },
-    data: { isActive: input.isActive },
+    data: { isActive: input.isActive, suspensionReason: input.isActive ? null : "ADMIN" },
     select: { userId: true, businessName: true, isApproved: true, isActive: true },
   });
 };
