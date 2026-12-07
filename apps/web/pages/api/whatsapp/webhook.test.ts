@@ -23,6 +23,7 @@ vi.mock("@kalo/features/whatsapp-bot/src/webhookService", () => ({
 }));
 
 import type { NextApiRequest, NextApiResponse } from "next";
+import { encryptIntegrationSecret } from "@kalo/features/whatsapp-bot/src/integrationCredentials";
 import handler from "./webhook";
 
 const WEBHOOK_TOKEN = "token_for_vendor_12345678901234567890";
@@ -71,12 +72,13 @@ describe("MobiWave WA inbound webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
+    vi.stubEnv("KALO_INTEGRATION_ENCRYPTION_KEY", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=");
     mockPrisma.vendorProfile.findUnique.mockResolvedValue({ isApproved: true, isActive: true, whatsappEnabled: true, planSlug: "professional" });
     mockPrisma.whatsAppIntegration.findUnique.mockResolvedValue({
       id: "integration-1",
       userId: 42,
-      apiKeyEncrypted: "mw_live_test_key",
-      webhookSecretEncrypted: "webhook-secret",
+      apiKeyEncrypted: encryptIntegrationSecret("mw_live_test_key"),
+      webhookSecretEncrypted: encryptIntegrationSecret("webhook-secret"),
       status: "ACTIVE",
     });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 202 }));
