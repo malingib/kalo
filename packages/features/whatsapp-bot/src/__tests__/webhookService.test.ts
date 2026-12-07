@@ -522,17 +522,16 @@ describe("WhatsAppWebhookService", () => {
     expect(updateData.paymentVerified).toBe(false);
   });
 
-  it("throws when no default vendor is configured and no session exists", async () => {
-    vi.stubEnv("WHATSAPP_DEFAULT_VENDOR_USER_ID", "");
+  it("requires an authenticated vendor id instead of a global default", async () => {
     const service = new WhatsAppWebhookService({
       prismaClient: mockPrisma,
       sessionRepository,
       initiateStkPush: mockInitiateStkPush,
     });
 
-    await expect(service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 })).rejects.toThrow(
-      /WHATSAPP_DEFAULT_VENDOR_USER_ID/
-    );
+    await expect(
+      service.handleMessage({ from: "254712345678", body: "Hi" } as never)
+    ).rejects.toThrow(/missing 'from' or message body/);
   });
 
   it("uses the session's own vendor when a conversation already exists", async () => {
