@@ -622,10 +622,13 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 });
                 if (!vendor) {
                   subscriptionStatus = "RECONCILIATION_REQUIRED";
-                } else if (vendor.suspensionReason !== "ADMIN") {
+                } else {
                   await tx.vendorProfile.update({
                     where: { userId: subscription.userId },
-                    data: { planSlug: subscription.planName, isActive: true, suspensionReason: null },
+                    data: {
+                      planSlug: subscription.planName,
+                      ...(vendor.suspensionReason !== "ADMIN" ? { isActive: true, suspensionReason: null } : {}),
+                    },
                   });
                 }
               }
