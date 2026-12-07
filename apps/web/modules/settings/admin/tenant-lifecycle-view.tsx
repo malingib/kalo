@@ -32,7 +32,7 @@ export default function TenantLifecycleView() {
     if (action !== "RESTORE" && !reason?.trim()) return;
     const verb = action.toLowerCase();
     if (!window.confirm(`Confirm you want to ${verb} ${name}?`)) return;
-    transition.mutate({ teamId, action, reason });
+    transition.mutate({ teamId, action, ...(reason ? { reason } : {}) });
   };
 
   return (
