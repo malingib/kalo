@@ -18,9 +18,9 @@ export function encryptIntegrationSecret(value: string): string {
   return PREFIX + [iv, cipher.getAuthTag(), ciphertext].map((part) => part.toString("base64")).join(":");
 }
 
-/** Plaintext values are accepted only to support explicitly managed legacy migration. */
+/** Reject plaintext or unknown formats; integration credentials must always be encrypted. */
 export function decryptIntegrationSecret(value: string): string {
-  if (!value.startsWith(PREFIX)) return value;
+  if (!value.startsWith(PREFIX)) throw new Error("Unsupported integration secret format");
   const [iv, tag, ciphertext] = value.slice(PREFIX.length).split(":");
   if (!iv || !tag || !ciphertext) throw new Error("Invalid integration secret envelope");
   const decipher = createDecipheriv("aes-256-gcm", key(), Buffer.from(iv, "base64"));
