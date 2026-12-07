@@ -20,7 +20,7 @@ ALTER TABLE "WhatsAppIntegration"
   FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- A customer may have separate conversations with different Kalo vendors.
-DROP INDEX IF EXISTS "WhatsAppSession_phone_key";
+ALTER TABLE "WhatsAppSession" DROP CONSTRAINT IF EXISTS "WhatsAppSession_phone_key";
 DROP INDEX IF EXISTS "WhatsAppSession_userId_idx";
 CREATE UNIQUE INDEX "WhatsAppSession_userId_phone_key" ON "WhatsAppSession"("userId", "phone");
 CREATE INDEX IF NOT EXISTS "WhatsAppSession_phone_idx" ON "WhatsAppSession"("phone");
