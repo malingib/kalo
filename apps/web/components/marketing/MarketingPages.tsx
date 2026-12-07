@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, CalendarDays, CheckCircle2, Clock3, CreditCard, Users, Workflow } from "lucide-react";
+import { ArrowRight, CalendarDays, Clock3, CreditCard, Users } from "lucide-react";
 import { MarketingLayout, MarketingBanner } from "./SiteShell";
 import { ContactForm } from "./ContactForm";
 
