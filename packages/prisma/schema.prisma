@@ -572,8 +572,22 @@ model Profile {
   @@index([organizationId])
 }
 
+enum TenantLifecycleStatus {
+  ACTIVE
+  SUSPENDED
+  ARCHIVED
+}
+
 model Team {
   id                     Int                     @id @default(autoincrement())
+  tenantLifecycleStatus TenantLifecycleStatus @default(ACTIVE)
+  tenantSuspendedAt     DateTime?
+  tenantSuspendedBy     Int?
+  tenantSuspensionReason String?
+  tenantArchivedAt     DateTime?
+  tenantArchivedBy     Int?
+  tenantRestoredAt     DateTime?
+  tenantRestoredBy     Int?
   /// @zod.string.min(1)
   name                   String
   // It is unique across teams and organizations. We don't have a strong reason for organization and team slug to be conflicting, could be fixed.
@@ -666,6 +680,21 @@ model Team {
 
   @@unique([slug, parentId])
   @@index([parentId])
+}
+
+model TenantLifecycleAudit {
+  id             String                @id @default(uuid())
+  teamId         Int
+  team           Team                  @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  fromStatus     TenantLifecycleStatus?
+  toStatus       TenantLifecycleStatus
+  action         String
+  reason         String?
+  actorUserId    Int
+  createdAt      DateTime              @default(now())
+
+  @@index([teamId, createdAt])
+  @@index([actorUserId, createdAt])
 }
 
 model CreditBalance {
