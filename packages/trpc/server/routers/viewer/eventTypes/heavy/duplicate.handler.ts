@@ -7,6 +7,7 @@ import { Prisma } from "@kalo/prisma/client";
 import { TRPCError } from "@trpc/server";
 
 import type { TrpcSessionUser } from "../../../../types";
+import { canCreateVendorService } from "@kalo/features/vendor/planEntitlements";
 import { setDestinationCalendarHandler } from "../../../viewer/calendars/setDestinationCalendar.handler";
 import type { TDuplicateInputSchema } from "./duplicate.schema";
 
@@ -83,6 +84,27 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
         });
         if (!isMember) {
           throw new TRPCError({ code: "FORBIDDEN" });
+        }
+      }
+    }
+
+    if (eventType.userId === ctx.user.id && !eventType.teamId) {
+      const vendorProfile = await prisma.vendorProfile.findUnique({
+        where: { userId: ctx.user.id },
+        select: { planSlug: true, isApproved: true, isActive: true },
+      });
+      if (vendorProfile) {
+        if (!vendorProfile.isApproved || !vendorProfile.isActive) {
+          throw new TRPCError({ code: "FORBIDDEN", message: "Vendor account is not active for service management." });
+        }
+        const serviceCount = await prisma.eventType.count({
+          where: { userId: ctx.user.id, parentId: null },
+        });
+        if (!canCreateVendorService(vendorProfile.planSlug, serviceCount)) {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Your current Kalo plan has reached its service limit. Upgrade your plan to duplicate another service.",
+          });
         }
       }
     }
