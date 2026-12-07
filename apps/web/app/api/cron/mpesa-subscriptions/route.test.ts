@@ -17,9 +17,11 @@ const { mockPrisma } = vi.hoisted(() => ({
 vi.mock("@kalo/prisma", () => ({ default: mockPrisma, prisma: mockPrisma }));
 vi.mock("@kalo/features/mpesa/subscriptionService", () => ({
   initiatePremiumSubscriptionRenewal: vi.fn(),
+  initiateVendorSubscriptionRenewal: vi.fn(),
   initiateWorkspaceSubscriptionRenewal: vi.fn(),
 }));
 
+import { initiateVendorSubscriptionRenewal } from "@kalo/features/mpesa/subscriptionService";
 import { GET } from "./route";
 
 describe("M-Pesa subscription reconciliation cron", () => {
@@ -63,10 +65,29 @@ describe("M-Pesa subscription reconciliation cron", () => {
     expect(mockPrisma.vendorProfile.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { userId: 77, isActive: true },
-        data: { isActive: false },
+        data: { isActive: false, suspensionReason: "BILLING" },
       })
     );
     await expect(res.json()).resolves.toMatchObject({ suspendedVendors: 1 });
+  });
+  it("sends a customer-authorized renewal prompt for due vendor subscriptions", async () => {
+    mockPrisma.mPesaSubscription.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "vendor-subscription", userId: 77, teamId: null, subscriptionType: "VENDOR" }])
+      .mockResolvedValueOnce([]);
+
+    const res = await GET(
+      new Request("https://kalo.local/api/cron/mpesa-subscriptions", {
+        headers: { authorization: "Bearer cron-secret" },
+      })
+    );
+
+    expect(res.status).toBe(200);
+    expect(initiateVendorSubscriptionRenewal).toHaveBeenCalledWith({
+      subscriptionId: "vendor-subscription",
+      userId: 77,
+    });
+    await expect(res.json()).resolves.toMatchObject({ promptSent: 1, failed: 0 });
   });
   it("moves stale callback processing into reconciliation and alerts the booking owner", async () => {
     mockPrisma.mPesaTransaction.findMany.mockResolvedValue([
