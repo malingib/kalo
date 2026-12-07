@@ -5,6 +5,7 @@ type Mock = ReturnType<typeof vi.fn>;
 const { mockPrisma } = vi.hoisted(() => ({
   mockPrisma: {
     mPesaSubscription: { findMany: vi.fn() },
+    vendorProfile: { updateMany: vi.fn() },
     mPesaTransaction: { findMany: vi.fn(), updateMany: vi.fn() },
     membership: { findMany: vi.fn() },
     booking: { findMany: vi.fn() },
@@ -27,6 +28,7 @@ describe("M-Pesa subscription reconciliation cron", () => {
     vi.unstubAllEnvs();
     vi.stubEnv("CRON_SECRET", "cron-secret");
     mockPrisma.mPesaSubscription.findMany.mockResolvedValue([]);
+    mockPrisma.vendorProfile.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.mPesaTransaction.findMany.mockResolvedValue([]);
     mockPrisma.mPesaTransaction.updateMany.mockResolvedValue({ count: 1 });
     mockPrisma.booking.findMany.mockResolvedValue([]);
@@ -45,6 +47,27 @@ describe("M-Pesa subscription reconciliation cron", () => {
     expect(mockPrisma.mPesaTransaction.findMany).not.toHaveBeenCalled();
   });
 
+  it("suspends vendor storefronts only after the seven-day grace period", async () => {
+    mockPrisma.mPesaSubscription.findMany
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([])
+      .mockResolvedValueOnce([{ id: "vendor-subscription", userId: 77 }]);
+
+    const res = await GET(
+      new Request("https://kalo.local/api/cron/mpesa-subscriptions", {
+        headers: { authorization: "Bearer cron-secret" },
+      })
+    );
+
+    expect(res.status).toBe(200);
+    expect(mockPrisma.vendorProfile.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { userId: 77, isActive: true },
+        data: { isActive: false },
+      })
+    );
+    await expect(res.json()).resolves.toMatchObject({ suspendedVendors: 1 });
+  });
   it("moves stale callback processing into reconciliation and alerts the booking owner", async () => {
     mockPrisma.mPesaTransaction.findMany.mockResolvedValue([
       {
