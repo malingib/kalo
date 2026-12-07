@@ -6,7 +6,7 @@ import { z } from "zod";
 
 const inputSchema = z.object({
   planSlug: z.enum(["starter", "basic", "professional", "business"]),
-  phoneNumber: z.string().trim().min(8).max(20),
+  phoneNumber: z.string().trim().min(8).max(20).optional().default(""),
 });
 
 export default async function handler(req: NextApiRequest, res: NextApiResponse) {
