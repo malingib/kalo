@@ -1,5 +1,6 @@
 import { getUserSession } from "@kalo/features/auth/lib/userFromSessionUtils";
 import logger from "@kalo/lib/logger";
+import prisma from "@kalo/prisma";
 import { setUser as SentrySetUser } from "@sentry/nextjs";
 import { TRPCError } from "@trpc/server";
 import { middleware } from "../trpc";
@@ -14,6 +15,30 @@ export const isAuthed = middleware(async ({ ctx, next }) => {
 
   if (!user || !session) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+
+  // Platform administrators must retain access to recover tenant accounts.
+  // Every other authenticated request is denied when its active organization
+  // is suspended or archived. This is server-side lifecycle enforcement.
+  if (user.role !== "ADMIN" && user.organizationId) {
+    const tenant = await prisma.team.findFirst({
+      where: { id: user.organizationId, isOrganization: true },
+      select: { tenantLifecycleStatus: true },
+    });
+
+    if (tenant?.tenantLifecycleStatus === "SUSPENDED") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "This organization is suspended. Contact platform support.",
+      });
+    }
+
+    if (tenant?.tenantLifecycleStatus === "ARCHIVED") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "This organization is archived and cannot access the platform.",
+      });
+    }
   }
 
   SentrySetUser({ id: user.id });
