@@ -24,7 +24,8 @@ export async function getDefaultLocations(user: User): Promise<EventTypeLocation
   // Google Meet is created by the Google Calendar integration, not a separate
   // video provider app. Keep existing user defaults working when Calendar is connected.
   if (defaultConferencingData.appSlug === "google-meet") {
-    const hasGoogleCalendar = credentials.some((credential) => credential.appId === "googlecalendar");
+    // Credential appId stores the app slug, not its directory name.
+    const hasGoogleCalendar = credentials.some((credential) => credential.appId === "google-calendar");
     return hasGoogleCalendar ? [{ type: MeetLocationType, link: defaultConferencingData.appLink }] : [];
   }
 
