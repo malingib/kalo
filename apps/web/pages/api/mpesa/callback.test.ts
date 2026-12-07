@@ -18,8 +18,10 @@ const { mockPrisma, mockHandlePaymentSuccess } = vi.hoisted(() => ({
     },
     mPesaSubscription: {
       findUnique: vi.fn(),
+      update: vi.fn(),
       updateMany: vi.fn(),
     },
+    vendorProfile: { findUnique: vi.fn(), update: vi.fn() },
     membership: {
       findMany: vi.fn(),
     },
@@ -195,6 +197,9 @@ describe("M-Pesa callback", () => {  it("rejects callbacks without a checkout re
     (mockPrisma.alert.create as Mock).mockResolvedValue({ id: "a-1" });
     (mockPrisma.alert.createMany as Mock).mockResolvedValue({ count: 1 });
     (mockPrisma.mPesaSubscription.findUnique as Mock).mockResolvedValue(null);
+    (mockPrisma.mPesaSubscription.update as Mock).mockResolvedValue({ id: "sub-1" });
+    (mockPrisma.vendorProfile.findUnique as Mock).mockResolvedValue({ suspensionReason: "BILLING" });
+    (mockPrisma.vendorProfile.update as Mock).mockResolvedValue({ userId: 42 });
     (mockPrisma.mPesaSubscription.updateMany as Mock).mockResolvedValue({ count: 1 });
     (mockPrisma.membership.findMany as Mock).mockResolvedValue([]);
     (mockPrisma.whatsAppMessageLog.create as Mock).mockResolvedValue({ id: "l-1" });
@@ -385,6 +390,64 @@ describe("M-Pesa callback", () => {  it("rejects callbacks without a checkout re
     );
   });
 
+  it("activates a vendor plan and lifts a billing suspension only after verified payment", async () => {
+    (mockPrisma.mPesaTransaction.findFirst as Mock).mockResolvedValue({
+      ...PENDING_TX, source: "subscription-payment", bookingUid: null, subscriptionId: "vendor-sub-1",
+    });
+    (mockPrisma.mPesaSubscription.findUnique as Mock).mockResolvedValue({
+      id: "vendor-sub-1", userId: 42, teamId: null, subscriptionType: "VENDOR",
+      planName: "professional", billingPeriod: "MONTHLY", currentPeriodEnd: null,
+    });
+    (mockPrisma.vendorProfile.findUnique as Mock).mockResolvedValue({ suspensionReason: "BILLING" });
+
+    const res = createRes();
+    await handler(createReq({ Body: { stkCallback: {
+      CheckoutRequestID: "ws_CO_123", ResultCode: 0, ResultDesc: "Success",
+      CallbackMetadata: { Item: [
+        { Name: "Amount", Value: 500 },
+        { Name: "MpesaReceiptNumber", Value: "RCD9876543" },
+        { Name: "PhoneNumber", Value: "254712345678" },
+      ] },
+    } } }), res);
+
+    expect(res._status).toBe(200);
+    expect(mockPrisma.vendorProfile.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { userId: 42 },
+      data: expect.objectContaining({ planSlug: "professional", isActive: true, suspensionReason: null }),
+    }));
+    expect(mockPrisma.mPesaSubscription.update).toHaveBeenCalledWith(expect.objectContaining({
+      where: { id: "vendor-sub-1" }, data: expect.objectContaining({ status: "ACTIVE" }),
+    }));
+  });
+
+  it("does not reactivate a manually suspended vendor after payment", async () => {
+    (mockPrisma.mPesaTransaction.findFirst as Mock).mockResolvedValue({
+      ...PENDING_TX, source: "subscription-payment", bookingUid: null, subscriptionId: "vendor-sub-2",
+    });
+    (mockPrisma.mPesaSubscription.findUnique as Mock).mockResolvedValue({
+      id: "vendor-sub-2", userId: 42, teamId: null, subscriptionType: "VENDOR",
+      planName: "business", billingPeriod: "MONTHLY", currentPeriodEnd: null,
+    });
+    (mockPrisma.vendorProfile.findUnique as Mock).mockResolvedValue({ suspensionReason: "ADMIN" });
+
+    const res = createRes();
+    await handler(createReq({ Body: { stkCallback: {
+      CheckoutRequestID: "ws_CO_123", ResultCode: 0, ResultDesc: "Success",
+      CallbackMetadata: { Item: [
+        { Name: "Amount", Value: 500 },
+        { Name: "MpesaReceiptNumber", Value: "RCD9876543" },
+        { Name: "PhoneNumber", Value: "254712345678" },
+      ] },
+    } } }), res);
+
+    expect(res._status).toBe(200);
+    expect(mockPrisma.vendorProfile.update).toHaveBeenCalledWith(expect.objectContaining({
+      data: { planSlug: "business" },
+    }));
+    expect(mockPrisma.vendorProfile.update).not.toHaveBeenCalledWith(expect.objectContaining({
+      data: expect.objectContaining({ isActive: true }),
+    }));
+  });
   it("moves a subscription to reconciliation when callback metadata does not match", async () => {
     (mockPrisma.mPesaTransaction.findFirst as Mock).mockResolvedValue({
       ...PENDING_TX,
