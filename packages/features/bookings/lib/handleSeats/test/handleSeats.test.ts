@@ -151,7 +151,7 @@ describe("handleSeats", () => {
               },
               references: [
                 {
-                  type: appStoreMetadata.dailyvideo.type,
+                  type: "dailyvideo",
                   uid: "MOCK_ID",
                   meetingId: "MOCK_ID",
                   meetingPassword: "MOCK_PASS",
@@ -296,7 +296,7 @@ describe("handleSeats", () => {
               },
               references: [
                 {
-                  type: appStoreMetadata.dailyvideo.type,
+                  type: "dailyvideo",
                   uid: "MOCK_ID",
                   meetingId: "MOCK_ID",
                   meetingPassword: "MOCK_PASS",
@@ -437,7 +437,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -564,7 +564,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -689,7 +689,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -799,7 +799,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -954,7 +954,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -1119,7 +1119,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -1155,7 +1155,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -1324,7 +1324,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -1359,7 +1359,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID_2",
                     meetingId: "MOCK_ID_2",
                     meetingPassword: "MOCK_PASS_2",
@@ -1492,7 +1492,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -1631,7 +1631,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -1791,7 +1791,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -1915,7 +1915,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2065,7 +2065,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2212,7 +2212,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2373,7 +2373,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2418,7 +2418,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2580,7 +2580,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2625,7 +2625,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2756,7 +2756,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
@@ -2898,7 +2898,7 @@ describe("handleSeats", () => {
                 },
                 references: [
                   {
-                    type: appStoreMetadata.dailyvideo.type,
+                    type: "dailyvideo",
                     uid: "MOCK_ID",
                     meetingId: "MOCK_ID",
                     meetingPassword: "MOCK_PASS",
