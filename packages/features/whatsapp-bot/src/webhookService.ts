@@ -400,7 +400,12 @@ export class WhatsAppWebhookService {
     // already failed (or belongs to an abandoned attempt) must not be attached
     // to a fresh booking, or its late callback could act on the wrong booking.
     await db.mPesaTransaction.updateMany({
-      where: { phoneNumber: context.customerPhone, bookingUid: null, status: "PENDING" },
+      where: {
+        phoneNumber: context.customerPhone,
+        vendorUserId: context.vendorUserId,
+        bookingUid: null,
+        status: "PENDING",
+      },
       data: { bookingUid: booking.uid },
     });
 
