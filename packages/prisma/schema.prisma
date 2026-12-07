@@ -3035,6 +3035,7 @@ model VendorProfile {
   planSlug   String  @default("starter") // matches PlatformSettings.subscriptionPlans
   isApproved Boolean @default(false)
   isActive   Boolean @default(true)
+  suspensionReason String? // ADMIN or BILLING; payment renewal must not override a manual suspension
 
   // Tenant M-Pesa Configuration (own payments)
   mpesaTillNumber  String?
