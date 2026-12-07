@@ -5,6 +5,7 @@ import { whatsAppWebhookService } from "@kalo/features/whatsapp-bot/src/webhookS
 import type { NextApiRequest, NextApiResponse } from "next";
 import getRawBody from "raw-body";
 import { decryptIntegrationSecret } from "@kalo/features/whatsapp-bot/src/integrationCredentials";
+import { getVendorPlan } from "@kalo/features/vendor/planEntitlements";
 
 export const config = { api: { bodyParser: false } };
 
@@ -88,6 +89,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
   if (!integration || integration.status !== "ACTIVE") {
     return res.status(404).json({ message: "Webhook endpoint not found" });
+  }
+
+  const vendorProfile = await prisma.vendorProfile.findUnique({
+    where: { userId: integration.userId },
+    select: { isApproved: true, isActive: true, whatsappEnabled: true, planSlug: true },
+  });
+  if (!vendorProfile || !vendorProfile.isApproved || !vendorProfile.isActive || !vendorProfile.whatsappEnabled || !getVendorPlan(vendorProfile.planSlug).whatsappAutomation) {
+    return res.status(200).json({ status: "automation_disabled" });
   }
 
   let secret: string;
