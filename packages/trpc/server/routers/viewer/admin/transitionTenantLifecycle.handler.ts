@@ -36,7 +36,7 @@ const transitionTenantLifecycleHandler = async ({ ctx, input }: Options) => {
       });
     }
 
-    await tx.$executeRaw`
+    await tx.$queryRaw`
       SELECT set_config('app.tenant_actor_user_id', ${String(actorUserId)}, TRUE),
              set_config('app.tenant_lifecycle_reason', ${input.reason ?? ""}, TRUE)
     `;
