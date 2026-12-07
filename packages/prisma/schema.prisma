@@ -3032,7 +3032,7 @@ model VendorProfile {
   timezone      String  @default("Africa/Nairobi")
 
   // Subscription Plan
-  planSlug   String  @default("basic") // matches PlatformSettings.subscriptionPlans
+  planSlug   String  @default("starter") // matches PlatformSettings.subscriptionPlans
   isApproved Boolean @default(false)
   isActive   Boolean @default(true)
 
