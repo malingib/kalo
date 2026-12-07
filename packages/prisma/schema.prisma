@@ -523,6 +523,7 @@ model User {
   mpesaPasskey       String?
   whatsAppSessions   WhatsAppSession[]
   whatsAppIntegrations WhatsAppIntegration[]
+  whatsappMpesaTransactions MPesaTransaction[] @relation("whatsapp_mpesa_vendor")
   whatsAppLogs       WhatsAppMessageLog[]
   mpesaSubscriptions MPesaSubscription[]
   vendorProfile      VendorProfile?
@@ -2871,6 +2872,8 @@ model MPesaTransaction {
   subscription       MPesaSubscription? @relation(fields: [subscriptionId], references: [id], onDelete: SetNull)
   bookingUid         String?
   booking            Booking?           @relation(fields: [bookingUid], references: [uid], onDelete: Cascade)
+  vendorUserId       Int?
+  vendorUser         User?              @relation("whatsapp_mpesa_vendor", fields: [vendorUserId], references: [id], onDelete: SetNull)
   phoneNumber        String
   amount             Float
   mpesaReceiptNumber String?            @unique
@@ -2883,6 +2886,7 @@ model MPesaTransaction {
   updatedAt          DateTime           @default(now()) @updatedAt
 
   @@index([bookingUid])
+  @@index([vendorUserId])
   @@index([phoneNumber])
   @@index([checkoutRequestId])
 }
