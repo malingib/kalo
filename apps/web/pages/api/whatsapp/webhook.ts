@@ -8,9 +8,9 @@ import getRawBody from "raw-body";
 export const config = { api: { bodyParser: false } };
 
 type MobiWaveInboundEvent = {
-  event_id?: unknown;
-  event_type?: unknown;
-  occurred_at?: unknown;
+  id?: unknown;
+  type?: unknown;
+  created_at?: unknown;
   data?: {
     message_id?: unknown;
     conversation_id?: unknown;
@@ -90,13 +90,18 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     return res.status(400).json({ message: "Invalid JSON body" });
   }
 
-  if (event.event_type !== "message.inbound") {
+  if (event.type !== "message.inbound") {
     return res.status(200).json({ status: "ignored" });
   }
 
   const deliveryHeader = req.headers["x-mobiwave-delivery"];
   const deliveryId = typeof deliveryHeader === "string" ? deliveryHeader : "";
-  if (!deliveryId || deliveryId.length > 128) {
+  if (
+    !deliveryId ||
+    deliveryId.length > 128 ||
+    typeof event.id !== "string" ||
+    event.id !== deliveryId
+  ) {
     return res.status(400).json({ message: "A matching MobiWave delivery ID is required" });
   }
 
