@@ -280,19 +280,15 @@ export const getMpesaCredentialsStatusHandler = async ({ ctx }: Ctx) => {
   };
 };
 
-/** Store tenant Daraja receiver details; the passkey is encrypted and write-only. */
+/** Store tenant Daraja receiver details; secrets are encrypted and never returned. */
 export const updateMpesaCredentialsHandler = async ({ ctx, input }: UpdateMpesaCredentialsOpts) => {
   const teamId = await getActiveTenantTeamId(ctx);
   const profile = teamId
     ? await prisma.vendorProfile.findUnique({ where: { teamId }, select: { id: true, mpesaPasskey: true, mpesaTillNumber: true } })
     : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: { id: true, mpesaPasskey: true, mpesaTillNumber: true } });
   if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Vendor profile not found" });
-  if (!input.passkey && !profile.mpesaPasskey) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Enter your Daraja passkey to complete M-Pesa setup" });
-  }
-  if (input.shortcodeType === "BUY_GOODS" && !input.tillNumber && !profile.mpesaTillNumber) {
-    throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the Buy Goods Till number used as the STK receiver" });
-  }
+  if (!input.passkey && !profile.mpesaPasskey) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter your Daraja passkey to complete M-Pesa setup" });
+  if (input.shortcodeType === "BUY_GOODS" && !input.tillNumber && !profile.mpesaTillNumber) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the Buy Goods Till number used as the STK receiver" });
   await prisma.vendorProfile.update({
     where: { id: profile.id },
     data: {
