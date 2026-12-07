@@ -615,6 +615,16 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 }
               }
 
+              if (subscription.subscriptionType === "VENDOR" && subscription.userId) {
+                const vendorUpdate = await tx.vendorProfile.updateMany({
+                  where: { userId: subscription.userId },
+                  data: { planSlug: subscription.planName, isActive: true },
+                });
+                if (vendorUpdate.count !== 1) {
+                  subscriptionStatus = "RECONCILIATION_REQUIRED";
+                }
+              }
+
               await tx.mPesaSubscription.update({
                 where: { id: subscription.id },
                 data: {
