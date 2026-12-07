@@ -161,8 +161,8 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       return res.status(503).json({ message: "Webhook event could not be recorded" });
     }
 
-    const existing = await prisma.whatsAppWebhookEvent.findUnique({
-      where: { id: webhookEventId! },
+    const existing = await prisma.whatsAppWebhookEvent.findFirst({
+      where: { integrationId: integration.id, deliveryId },
     });
     if (!existing) return res.status(503).json({ message: "Webhook event state could not be verified" });
     if (existing.status === "COMPLETED") return res.status(200).json({ status: "duplicate" });
