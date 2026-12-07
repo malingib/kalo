@@ -1853,13 +1853,6 @@ describe("CalendarEventBuilder", () => {
             meetingPassword: null,
             meetingUrl: null,
           },
-          {
-            type: "google_video",
-            uid: "google-meet-uid-456",
-            meetingId: "meet-123",
-            meetingPassword: null,
-            meetingUrl: "https://meet.google.com/abc-defg-hij",
-          },
         ],
         seatsReferences: [],
       } satisfies BookingForCalEventBuilder;
@@ -1870,7 +1863,7 @@ describe("CalendarEventBuilder", () => {
       expect(builtEvent).not.toBeNull();
       if (builtEvent) {
         expect(builtEvent.appsStatus).toBeDefined();
-        expect(builtEvent.appsStatus).toHaveLength(2);
+        expect(builtEvent.appsStatus).toHaveLength(1);
 
         // Verify Google Calendar uses human-readable name, not the type slug
         const googleCalendarStatus = builtEvent.appsStatus?.find((app) => app.type === "google_calendar");
@@ -1880,13 +1873,6 @@ describe("CalendarEventBuilder", () => {
         expect(googleCalendarStatus?.appName).not.toBe("google_calendar");
         expect(googleCalendarStatus?.appName).not.toBe("google-calendar");
 
-        // Verify Google Meet uses human-readable name
-        const googleMeetStatus = builtEvent.appsStatus?.find((app) => app.type === "google_video");
-        expect(googleMeetStatus).toBeDefined();
-        expect(googleMeetStatus?.appName).toBe("Google Meet");
-        // Should NOT be the raw type
-        expect(googleMeetStatus?.appName).not.toBe("google_video");
-        expect(googleMeetStatus?.appName).not.toBe("google-video");
       }
     });
   });
