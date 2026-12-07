@@ -144,66 +144,8 @@ function createMockPaymentService(_credentials?: unknown) {
   };
 }
 
-vi.mock("@kalo/app-store/stripepayment/index", () => ({
+vi.mock("@kalo/app-store/mpesa/lib/PaymentService", () => ({
   BuildPaymentService: createMockPaymentService,
-}));
-
-vi.mock("@kalo/app-store/paypal/index", () => ({
-  BuildPaymentService: createMockPaymentService,
-}));
-
-vi.mock("@kalo/app-store/alby/index", () => ({
-  BuildPaymentService: createMockPaymentService,
-}));
-
-vi.mock("@kalo/app-store/hitpay/index", () => ({
-  BuildPaymentService: createMockPaymentService,
-}));
-
-vi.mock("@kalo/app-store/btcpayserver/index", () => ({
-  BuildPaymentService: createMockPaymentService,
-}));
-
-vi.mock("@kalo/app-store/mock-payment-app/index", () => ({
-  BuildPaymentService: createMockPaymentService,
-}));
-
-vi.mock("@kalo/app-store/payment.services.generated", () => ({
-  PaymentServiceMap: {
-    stripepayment: Promise.resolve({ BuildPaymentService: createMockPaymentService }),
-    paypal: Promise.resolve({ BuildPaymentService: createMockPaymentService }),
-    alby: Promise.resolve({ BuildPaymentService: createMockPaymentService }),
-    hitpay: Promise.resolve({ BuildPaymentService: createMockPaymentService }),
-    btcpayserver: Promise.resolve({ BuildPaymentService: createMockPaymentService }),
-    "mock-payment-app": Promise.resolve({ BuildPaymentService: createMockPaymentService }),
-  },
-}));
-
-class MockCrmService {
-  async createEvent() {
-    return [];
-  }
-  async updateEvent() {
-    return [];
-  }
-  async deleteEvent() {}
-  async getContacts() {
-    return [];
-  }
-  async createContacts() {
-    return [];
-  }
-}
-
-vi.mock("@kalo/app-store/crm.apps.generated", () => ({
-  CrmServiceMap: {
-    closecom: Promise.resolve({ default: MockCrmService }),
-    hubspot: Promise.resolve({ default: MockCrmService }),
-    "pipedrive-crm": Promise.resolve({ default: MockCrmService }),
-    salesforce: Promise.resolve({ default: MockCrmService }),
-    "zoho-bigin": Promise.resolve({ default: MockCrmService }),
-    zohocrm: Promise.resolve({ default: MockCrmService }),
-  },
 }));
 
 if (!process.env.INTEGRATION_TESTS) {
