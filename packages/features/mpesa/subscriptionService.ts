@@ -225,9 +225,6 @@ export async function startVendorSubscription(input: {
   const planSlug = getVendorPlanSlug(input.planSlug);
   if (!planSlug) throw new Error("The selected vendor plan is not available");
   const plan = getVendorPlan(planSlug);
-  const phoneNumber = normalizeKenyanPhone(input.phoneNumber);
-  if (!phoneNumber) throw new Error("A valid Kenyan mobile number is required");
-
   const vendor = await prisma.vendorProfile.findUnique({
     where: { userId: input.userId },
     select: { userId: true },
@@ -241,6 +238,9 @@ export async function startVendorSubscription(input: {
     });
     return { status: "ACTIVE" as const, planSlug, amountKes: 0 };
   }
+
+  const phoneNumber = normalizeKenyanPhone(input.phoneNumber);
+  if (!phoneNumber) throw new Error("A valid Kenyan mobile number is required");
 
   const { subscription, transaction } = await prisma.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kalo:mpesa:vendor-subscription'), ${input.userId})`;
