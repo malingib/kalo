@@ -88,11 +88,14 @@ Kalo integrates with the existing MobiWave WA Developer API as a server-side pro
 - A recipient must exist in the connected MobiWave WA workspace. Templates, OTP and outbound media require recorded `opted_in` consent.
 - A free-form text reply to a customer-initiated inbound conversation may be sent within the 24-hour service window when consent is `unknown`; this is not marketing consent. Contacts marked `opted_out` are always blocked.
 - Kalo must capture and retain explicit WhatsApp marketing/notification consent separately from the customer's phone number and booking acceptance. Never infer opt-in from providing a phone number or clicking a click-to-chat link.
-- Configure the MobiWave WA customer webhook to `POST /api/whatsapp/webhook`; set `MOBIWAVE_WA_WEBHOOK_SECRET` to the same signing secret in Kalo. Verify `X-MobiWave-Signature` over the raw body and match `X-MobiWave-Delivery` to the signed event ID.
+- Each business connects its own MobiWave WA workspace through the authenticated `POST /api/whatsapp/integration` endpoint, supplying its API key and webhook signing secret. Kalo encrypts both with `KALO_INTEGRATION_ENCRYPTION_KEY`; the opaque per-business webhook token is stored only as a SHA-256 hash.
+- Configure the MobiWave WA customer webhook with the one-time path returned by the integration endpoint: `POST /api/whatsapp/webhook/{token}`. The token selects the vendor integration; verify `X-MobiWave-Signature` against that integration's secret over the raw body and match `X-MobiWave-Delivery` to the signed event ID.
+- Reconnecting rotates the webhook token. Disconnecting marks the integration inactive; do not log or expose API keys, signing secrets or webhook tokens.
 - Persist inbound delivery IDs before processing. Duplicate completed deliveries are acknowledged without re-running the booking state machine. Failed deliveries may be retried with the same outbound `Idempotency-Key`.
-- Configure `MOBIWAVE_WA_API_KEY` as a server-only key with `messages:send` scope. The default send URL is `https://wap.mobiwave.co.ke/api/v1/messages`; `MOBIWAVE_WA_MESSAGES_URL` is an optional server-side override.
+- Outbound messages use the API key belonging to the resolved vendor integration, with the minimum `messages:send` scope. The default send URL is `https://wap.mobiwave.co.ke/api/v1/messages`; `MOBIWAVE_WA_MESSAGES_URL` is an optional server-side override.
+- Set `KALO_INTEGRATION_ENCRYPTION_KEY` to a base64-encoded 32-byte key generated with `openssl rand -base64 32`. Back it up securely; losing it makes stored integration credentials undecryptable. Rotate it only with a planned decrypt-and-reencrypt migration.
 - A 202 accepted response means Meta accepted the submission, not that the message was delivered. Reflect delivery states only when callback evidence exists.
-- Store the API key using Kalo's established server-side encrypted credential mechanism after confirming its exact lifecycle. Do not add plaintext API-key columns or client-side storage.
+- Integration sessions and inbound event idempotency are scoped by vendor. The same customer phone number can have separate conversations with separate businesses. M-Pesa STK transactions retain their vendor owner so callbacks cannot update another business's session or link a payment to another vendor's booking.
 - Provider failures must be recorded as communication failures and must not undo a booking or payment.
 
 ## WhatsApp Coexistence feasibility gate
