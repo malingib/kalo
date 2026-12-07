@@ -8,6 +8,7 @@ import type { eventTypeLocations } from "@kalo/prisma/zod-utils";
 import { TRPCError } from "@trpc/server";
 import type { z } from "zod";
 import type { TrpcSessionUser } from "../../../../types";
+import { canCreateVendorService } from "@kalo/features/vendor/planEntitlements";
 import type { TCreateInputSchema } from "./create.schema";
 
 class PermissionCheckService {
@@ -54,6 +55,28 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
   } = input;
 
   const userId = ctx.user.id;
+  const vendorProfile = !teamId
+    ? await ctx.prisma.vendorProfile.findUnique({
+        where: { userId },
+        select: { planSlug: true, isApproved: true, isActive: true },
+      })
+    : null;
+
+  if (vendorProfile) {
+    if (!vendorProfile.isApproved || !vendorProfile.isActive) {
+      throw new TRPCError({ code: "FORBIDDEN", message: "Vendor account is not active for service management." });
+    }
+    const serviceCount = await ctx.prisma.eventType.count({
+      where: { userId, parentId: null },
+    });
+    if (!canCreateVendorService(vendorProfile.planSlug, serviceCount)) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Your current Kalo plan has reached its published service limit. Upgrade your plan to add another service.",
+      });
+    }
+  }
+
   const isManagedEventType = schedulingType === SchedulingType.MANAGED;
   const isOrgAdmin = !!ctx.user?.organization?.isOrgAdmin;
 
