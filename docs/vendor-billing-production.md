@@ -15,10 +15,10 @@ The billing grace period is seven days after the paid-through date. M-Pesa renew
 
 ## Vercel
 
-The application is configured with an hourly Vercel Cron Job:
+The application is configured with a daily Vercel Cron Job (the connected Vercel project is on Hobby, which permits daily cron jobs only):
 
 - `GET /api/cron/mpesa-subscriptions`
-- Schedule: `0 * * * *`
+- Schedule: `0 2 * * *` (02:00 UTC / 05:00 East Africa Time)
 - Authentication: Vercel supplies `Authorization: Bearer $CRON_SECRET`
 
 The production Vercel project already has `CRON_SECRET`. `KALO_INTEGRATION_ENCRYPTION_KEY` has also been provisioned as a production-only encrypted environment variable. Keep it stable: rotating it requires re-encrypting all stored MobiWave WA integration credentials.
