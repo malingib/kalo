@@ -73,3 +73,10 @@ export const ZUpdateMpesaCredentialsSchema = z.object({
 });
 
 export type TUpdateMpesaCredentialsSchema = z.infer<typeof ZUpdateMpesaCredentialsSchema>;
+
+export const ZUpdateVendorStatusSchema = z.object({
+  vendorUserId: z.number().int().positive(),
+  isActive: z.boolean(),
+});
+
+export type TUpdateVendorStatusSchema = z.infer<typeof ZUpdateVendorStatusSchema>;
