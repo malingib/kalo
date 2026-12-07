@@ -11,8 +11,13 @@ type Action = "SUSPEND" | "RESTORE" | "ARCHIVE";
 export default function TenantLifecycleView() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"ALL" | LifecycleStatus>("ALL");
+  const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const utils = trpc.useUtils();
   const tenants = trpc.viewer.admin.listTenantLifecycle.useQuery({ search, status });
+  const lifecycleAudit = trpc.viewer.admin.getTenantLifecycleAudit.useQuery(
+    { teamId: selectedTeamId ?? 0, limit: 50 },
+    { enabled: selectedTeamId !== null }
+  );
   const transition = trpc.viewer.admin.transitionTenantLifecycle.useMutation({
     onSuccess: async (result) => {
       showToast(`${result.status === "ACTIVE" ? "Organisation restored" : result.status === "SUSPENDED" ? "Organisation suspended" : "Organisation archived"}`, "success");
@@ -93,6 +98,9 @@ export default function TenantLifecycleView() {
                     {tenant.tenantLifecycleStatus !== "ARCHIVED" ? (
                       <button className="text-red-600 underline" disabled={transition.isPending} onClick={() => act(tenant.id, "ARCHIVE", tenant.name)}>Archive</button>
                     ) : null}
+                    <button className="underline" onClick={() => setSelectedTeamId(selectedTeamId === tenant.id ? null : tenant.id)}>
+                      {selectedTeamId === tenant.id ? "Hide history" : "History"}
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -103,6 +111,23 @@ export default function TenantLifecycleView() {
           </tbody>
         </table>
       </div>
+      {selectedTeamId !== null ? (
+        <section className="border-subtle space-y-3 rounded-md border p-4" aria-label="Tenant lifecycle audit history">
+          <h2 className="font-semibold">Lifecycle audit history</h2>
+          {lifecycleAudit.isLoading ? <p className="text-subtle">Loading audit history…</p> : null}
+          {lifecycleAudit.error ? <p role="alert" className="text-red-600">{lifecycleAudit.error.message}</p> : null}
+          {!lifecycleAudit.isLoading && lifecycleAudit.data?.length === 0 ? <p className="text-subtle text-sm">No lifecycle transitions recorded.</p> : null}
+          <ol className="divide-subtle divide-y">
+            {(lifecycleAudit.data ?? []).map((event) => (
+              <li key={event.id} className="py-3 text-sm">
+                <div className="font-medium">{event.fromStatus ?? "Created"} → {event.toStatus} · {event.action}</div>
+                <div className="text-subtle">{new Date(event.createdAt).toLocaleString()} · Actor #{event.actorUserId}</div>
+                {event.reason ? <p className="mt-1">{event.reason}</p> : null}
+              </li>
+            ))}
+          </ol>
+        </section>
+      ) : null}
       <p className="text-subtle text-xs">Actions require confirmation and a reason for suspension or archival. Every status transition is recorded in the database audit log.</p>
     </div>
   );
