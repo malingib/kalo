@@ -488,10 +488,15 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         // session write back, and a committed tx guarantees the session write
         // happened (Daraja's retry won't skip it after seeing status SUCCESS).
         if (isWhatsAppPayment && success && isNewOutcome) {
-          if (customerPhone) {
+          // Only mutate the session belonging to the vendor recorded when this
+          // WhatsApp STK transaction was created. Legacy rows without an owner
+          // are deliberately left for reconciliation rather than phone-matched
+          // across tenants.
+          if (customerPhone && existingTx.vendorUserId) {
             const txSessionRepository = new WhatsAppSessionRepository({ prismaClient: tx });
             for (const candidate of sessionPhoneCandidates(customerPhone)) {
               const updated = await txSessionRepository.markPaymentVerified(
+                existingTx.vendorUserId,
                 candidate,
                 mpesaReceiptNumber || undefined
               );
@@ -552,10 +557,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         // meaning a rebooked conversation's fresh session is never clobbered by a
         // stale failure callback. Runs even without a linked booking (the STK
         // resilience fallback records transactions without one).
-        if (isWhatsAppPayment && !success && existingTx.status === "PENDING" && customerPhone) {
+        if (isWhatsAppPayment && !success && existingTx.status === "PENDING" && customerPhone && existingTx.vendorUserId) {
           const txSessionRepository = new WhatsAppSessionRepository({ prismaClient: tx });
           for (const candidate of sessionPhoneCandidates(customerPhone)) {
-            const updated = await txSessionRepository.markPaymentFailed(candidate);
+            const updated = await txSessionRepository.markPaymentFailed(existingTx.vendorUserId, candidate);
             if (updated) break;
           }
         }
