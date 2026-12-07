@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import prisma from "@kalo/prisma";
 import { Prisma } from "@kalo/prisma/client";
 import { encryptMpesaSecret } from "@kalo/features/mpesa";
+import { getVendorPlan } from "@kalo/features/vendor/planEntitlements";
 
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 import type { TApproveVendorSchema, TUpsertVendorProfileSchema } from "./vendorProfile.schema";
@@ -54,6 +55,19 @@ export const getVendorProfileHandler = async ({ ctx }: Ctx) => {
 };
 
 export const upsertVendorProfileHandler = async ({ ctx, input }: UpsertOpts) => {
+  if (input.whatsappEnabled === true) {
+    const current = await prisma.vendorProfile.findUnique({
+      where: { userId: ctx.user.id },
+      select: { planSlug: true },
+    });
+    if (!getVendorPlan(current?.planSlug ?? "starter").whatsappAutomation) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "WhatsApp automation is available on Professional and Business plans.",
+      });
+    }
+  }
+
   const data = {
     ...(input.businessName !== undefined && { businessName: input.businessName }),
     ...(input.businessSlug !== undefined && { businessSlug: input.businessSlug }),
