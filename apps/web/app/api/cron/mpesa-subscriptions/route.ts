@@ -206,7 +206,7 @@ export async function GET(request: Request) {
     if (!subscription.userId) continue;
     const update = await prisma.vendorProfile.updateMany({
       where: { userId: subscription.userId, isActive: true },
-      data: { isActive: false },
+      data: { isActive: false, suspensionReason: "BILLING" },
     });
     if (update.count > 0) suspendedVendors += 1;
   }
