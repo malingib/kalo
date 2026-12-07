@@ -18,6 +18,8 @@ export interface WhatsAppWebhookMessage {
   from: string;
   /** Message body text. */
   body: string;
+  /** Vendor resolved from the authenticated MobiWave webhook integration. */
+  vendorUserId: number;
 }
 
 export interface WhatsAppWebhookResult {
@@ -79,15 +81,15 @@ export class WhatsAppWebhookService {
     this.initiateStkPush = deps.initiateStkPush ?? DarajaClient.initiateStkPush;
   }
 
-  async handleMessage({ from, body }: WhatsAppWebhookMessage): Promise<WhatsAppWebhookResult> {
-    if (!from || !body) {
+  async handleMessage({ from, body, vendorUserId }: WhatsAppWebhookMessage): Promise<WhatsAppWebhookResult> {
+    if (!from || !body || !Number.isInteger(vendorUserId) || vendorUserId <= 0) {
       throw new Error("WhatsApp webhook payload missing 'from' or message body");
     }
 
     const phone = normalizeKenyanPhone(from) ?? from;
 
-    const existingSession = await this.sessionRepository.getSession(phone);
-    const vendor = await this.loadVendor(existingSession?.vendorUserId);
+    const existingSession = await this.sessionRepository.getSession(vendorUserId, phone);
+    const vendor = await this.loadVendor(vendorUserId);
 
     const context: UserSessionContext =
       existingSession ??
@@ -276,7 +278,7 @@ export class WhatsAppWebhookService {
     // the reset must win so an old payment can't confirm a new booking.
     let sessionToPersist: UserSessionContext = { ...nextContext };
     if (sessionToPersist.paymentVerified !== false) {
-      const freshSession = await this.sessionRepository.getSession(phone);
+      const freshSession = await this.sessionRepository.getSession(vendor.id, phone);
       if (freshSession?.paymentVerified) {
         sessionToPersist = {
           ...sessionToPersist,
@@ -432,13 +434,8 @@ export class WhatsAppWebhookService {
     return booking;
   }
 
-  /**
-   * Resolves the vendor serving this customer. Uses the session's own
-   * vendorUserId when the conversation already exists; for a brand-new
-   * conversation, falls back to WHATSAPP_DEFAULT_VENDOR_USER_ID.
-   */
-  private async loadVendor(vendorUserIdFromSession?: number) {
-    const vendorUserId = vendorUserIdFromSession ?? this.defaultVendorUserId();
+  /** Resolves only the vendor bound to the authenticated webhook integration. */
+  private async loadVendor(vendorUserId: number) {
 
     const vendor = await this.db.user.findUnique({
       where: { id: vendorUserId },
@@ -459,13 +456,6 @@ export class WhatsAppWebhookService {
     return vendor;
   }
 
-  private defaultVendorUserId(): number {
-    const fromEnv = Number(process.env.WHATSAPP_DEFAULT_VENDOR_USER_ID);
-    if (Number.isInteger(fromEnv) && fromEnv > 0) {
-      return fromEnv;
-    }
-    throw new Error("No default vendor configured: set WHATSAPP_DEFAULT_VENDOR_USER_ID in the environment");
-  }
 }
 
 export const whatsAppWebhookService = new WhatsAppWebhookService();
