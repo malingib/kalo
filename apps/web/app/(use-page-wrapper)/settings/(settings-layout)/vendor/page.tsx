@@ -53,7 +53,12 @@ export default function VendorProfileSettingsPage() {
   const [hours, setHours]                 = useState<Day[]>(DAYS);
 
   const [saved, setSaved]                 = useState(false);
-  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "whatsapp" | "hours">("storefront");
+  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "whatsapp" | "hours" | "plan">("storefront");
+  const [planSlug, setPlanSlug] = useState<"starter" | "basic" | "professional" | "business">("starter");
+  const [subscriptionPhone, setSubscriptionPhone] = useState("");
+  const [subscriptionBusy, setSubscriptionBusy] = useState(false);
+  const [subscriptionMessage, setSubscriptionMessage] = useState("");
+  const [subscriptionError, setSubscriptionError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -79,6 +84,7 @@ export default function VendorProfileSettingsPage() {
     setAccountName(profile.mpesaAccountName ?? "");
     setPayoutPhone(profile.mpesaPayoutPhone ?? "");
     setWaEnabled(profile.whatsappEnabled);
+    setPlanSlug((["starter", "basic", "professional", "business"].includes(profile.planSlug) ? profile.planSlug : "starter") as "starter" | "basic" | "professional" | "business");
     setGreeting(profile.whatsappGreeting ?? "");
     setOfflineMsg(profile.whatsappOfflineMessage ?? "");
     setAutoConfirm(profile.whatsappAutoConfirm);
@@ -131,6 +137,27 @@ export default function VendorProfileSettingsPage() {
     }
   };
 
+  const handlePlanChange = async () => {
+    setSubscriptionBusy(true);
+    setSubscriptionError("");
+    setSubscriptionMessage("");
+    try {
+      const response = await fetch("/api/mpesa/vendor-subscription", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ planSlug, phoneNumber: subscriptionPhone }),
+      });
+      const result = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(result.message || "Could not start vendor subscription.");
+      setSubscriptionMessage(result.message || "Subscription request accepted.");
+      await profileQuery.refetch();
+    } catch (error) {
+      setSubscriptionError(error instanceof Error ? error.message : "Could not start vendor subscription.");
+    } finally {
+      setSubscriptionBusy(false);
+    }
+  };
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
     saveProfile.mutate({
@@ -155,7 +182,8 @@ export default function VendorProfileSettingsPage() {
     { key: "storefront", label: "🏪 Storefront"  },
     { key: "mpesa",      label: "💚 M-Pesa"      },
     { key: "whatsapp",   label: "📱 WhatsApp"    },
-    { key: "hours",      label: "🕐 Store Hours" },
+    { key: "hours",      label: "Store Hours" },
+    { key: "plan",       label: "Subscription" },
   ] as const;
 
   return (
@@ -430,7 +458,45 @@ export default function VendorProfileSettingsPage() {
           </div>
         )}
 
-        {/* ── STORE HOURS TAB ────────────────────────────── */}
+        {/* SUBSCRIPTION TAB */}
+        {activeTab === "plan" && (
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Vendor subscription</h2>
+              <p className="mt-1 text-sm text-gray-500">Choose a plan. Paid plans are billed monthly through a customer-authorized M-Pesa STK prompt.</p>
+              <p className="mt-2 text-sm text-gray-700 dark:text-gray-300">Current plan: <strong>{profileQuery.data?.planSlug ?? "starter"}</strong></p>
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {([
+                { slug: "starter", name: "Starter", price: "Free", services: "3 services" },
+                { slug: "basic", name: "Basic", price: "KES 1,000 / month", services: "10 services + inventory" },
+                { slug: "professional", name: "Professional", price: "KES 2,500 / month", services: "30 services + WhatsApp automation" },
+                { slug: "business", name: "Business", price: "KES 5,000 / month", services: "Unlimited services + WhatsApp automation" },
+              ] as const).map((plan) => (
+                <button key={plan.slug} type="button" onClick={() => setPlanSlug(plan.slug)}
+                  className={planSlug === plan.slug ? "rounded-lg border border-black dark:border-white p-4 text-left" : "rounded-lg border border-gray-200 dark:border-gray-700 p-4 text-left"}>
+                  <span className="block font-semibold text-gray-900 dark:text-white">{plan.name}</span>
+                  <span className="mt-1 block text-sm text-gray-700 dark:text-gray-300">{plan.price}</span>
+                  <span className="mt-1 block text-xs text-gray-500">{plan.services}</span>
+                </button>
+              ))}
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">M-Pesa phone number for subscription</label>
+              <input value={subscriptionPhone} onChange={(e) => setSubscriptionPhone(e.target.value)} placeholder="07XXXXXXXX" className="mt-1 w-full max-w-sm rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            </div>
+            {subscriptionError && <p role="alert" className="text-sm text-red-600">{subscriptionError}</p>}
+            {subscriptionMessage && <p role="status" className="text-sm text-green-700">{subscriptionMessage}</p>}
+            <div className="flex flex-wrap items-center gap-3">
+              <button type="button" disabled={subscriptionBusy || !subscriptionPhone.trim()} onClick={handlePlanChange} className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-black">
+                {subscriptionBusy ? "Processing…" : planSlug === "starter" ? "Activate Starter" : "Continue to M-Pesa"}
+              </button>
+              <span className="text-xs text-gray-500">No charge is made until you approve the STK prompt. Renewal prompts require your PIN.</span>
+            </div>
+          </div>
+        )}
+
+        {/* STORE HOURS TAB */}
         {activeTab === "hours" && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-4">
             <h2 className="text-lg font-semibold text-gray-900 dark:text-white">🕐 Operating Hours (EAT)</h2>
