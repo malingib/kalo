@@ -16,6 +16,7 @@ type UpdateMpesaCredentialsOpts = { ctx: TRPCAuthedContext; input: import("./ven
 const VENDOR_PROFILE_SELECT = {
   id: true,
   userId: true,
+  teamId: true,
   businessName: true,
   businessSlug: true,
   businessBio: true,
@@ -45,21 +46,53 @@ const VENDOR_PROFILE_SELECT = {
   updatedAt: true,
 } as const;
 
-export const getVendorProfileHandler = async ({ ctx }: Ctx) => {
-  const profile = await prisma.vendorProfile.findUnique({
-    where: { userId: ctx.user.id },
-    select: VENDOR_PROFILE_SELECT,
+/**
+ * Resolve the organisation currently selected on the authenticated user.
+ * A team profile is visible only to an accepted member of an active organisation.
+ * Users without an active organisation retain the legacy personal profile path.
+ */
+const getActiveTenantTeamId = async (ctx: TRPCAuthedContext) => {
+  const organizationId = ctx.user.organizationId;
+  if (!organizationId) return null;
+
+  const membership = await prisma.membership.findFirst({
+    where: {
+      userId: ctx.user.id,
+      teamId: organizationId,
+      accepted: true,
+      team: {
+        isOrganization: true,
+        tenantLifecycleStatus: "ACTIVE",
+      },
+    },
+    select: { teamId: true },
   });
+
+  return membership?.teamId ?? null;
+};
+
+export const getVendorProfileHandler = async ({ ctx }: Ctx) => {
+  const teamId = await getActiveTenantTeamId(ctx);
+  const profile = teamId
+    ? await prisma.vendorProfile.findUnique({
+        where: { teamId },
+        select: VENDOR_PROFILE_SELECT,
+      })
+    : await prisma.vendorProfile.findUnique({
+        where: { userId: ctx.user.id },
+        select: VENDOR_PROFILE_SELECT,
+      });
 
   return profile ?? null;
 };
 
 export const upsertVendorProfileHandler = async ({ ctx, input }: UpsertOpts) => {
+  const teamId = await getActiveTenantTeamId(ctx);
+
   if (input.whatsappEnabled === true) {
-    const current = await prisma.vendorProfile.findUnique({
-      where: { userId: ctx.user.id },
-      select: { planSlug: true },
-    });
+    const current = teamId
+      ? await prisma.vendorProfile.findUnique({ where: { teamId }, select: { planSlug: true } })
+      : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: { planSlug: true } });
     if (!getVendorPlan(current?.planSlug ?? "starter").whatsappAutomation) {
       throw new TRPCError({
         code: "FORBIDDEN",
@@ -96,16 +129,47 @@ export const upsertVendorProfileHandler = async ({ ctx, input }: UpsertOpts) => 
   };
 
   return prisma.$transaction(async (tx) => {
-    const profile = await tx.vendorProfile.upsert({
-      where: { userId: ctx.user.id },
-      create: { userId: ctx.user.id, ...data },
-      update: data,
-      select: VENDOR_PROFILE_SELECT,
-    });
+    // Prefer the organisation-owned record. If this is the first organisation
+    // save, promote the user's existing legacy profile instead of duplicating it.
+    const existing = teamId
+      ? await tx.vendorProfile.findUnique({ where: { teamId } })
+      : await tx.vendorProfile.findUnique({ where: { userId: ctx.user.id } });
 
-    // Keep the legacy User-level M-Pesa fields used by the WhatsApp bot and
-    // STK routing in sync with the vendor's settlement settings.
-    if (input.mpesaTillNumber !== undefined || input.mpesaPaybill !== undefined) {
+    let profile;
+    if (existing) {
+      profile = await tx.vendorProfile.update({
+        where: { id: existing.id },
+        data: { ...data, ...(teamId && !existing.teamId ? { teamId } : {}) },
+        select: VENDOR_PROFILE_SELECT,
+      });
+    } else {
+      const legacyProfile = teamId
+        ? await tx.vendorProfile.findUnique({ where: { userId: ctx.user.id } })
+        : null;
+
+      if (legacyProfile?.teamId && legacyProfile.teamId !== teamId) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "This user profile is already associated with another organisation.",
+        });
+      }
+
+      profile = legacyProfile
+        ? await tx.vendorProfile.update({
+            where: { id: legacyProfile.id },
+            data: { ...data, teamId },
+            select: VENDOR_PROFILE_SELECT,
+          })
+        : await tx.vendorProfile.create({
+            data: { userId: ctx.user.id, ...(teamId ? { teamId } : {}), ...data },
+            select: VENDOR_PROFILE_SELECT,
+          });
+    }
+
+    // Legacy user-level M-Pesa routing remains in place only for personal
+    // profiles. Organisation payment routing is migrated separately so one
+    // member's user credentials are never overwritten with shared tenant data.
+    if (!teamId && (input.mpesaTillNumber !== undefined || input.mpesaPaybill !== undefined)) {
       await tx.user.update({
         where: { id: ctx.user.id },
         data: {
