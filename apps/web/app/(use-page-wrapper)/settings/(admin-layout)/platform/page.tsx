@@ -19,6 +19,10 @@ const DEFAULT_PLANS: SubscriptionPlan[] = [
 export default function PlatformSettingsPage() {
   const utils = trpc.useUtils();
   const settingsQuery = trpc.viewer.admin.getPlatformSettings.useQuery({});
+  const vendorsQuery = trpc.viewer.vendor.listVendors.useQuery();
+  const updateVendorStatus = trpc.viewer.vendor.updateVendorStatus.useMutation({
+    onSuccess: async () => { await vendorsQuery.refetch(); },
+  });
   const saveSettings = trpc.viewer.admin.updatePlatformSettings.useMutation({
     onSuccess: async () => {
       await utils.viewer.admin.getPlatformSettings.invalidate();
@@ -64,6 +68,49 @@ export default function PlatformSettingsPage() {
       {settingsQuery.isError && <p role="alert" className="text-sm text-red-600">Could not load platform settings.</p>}
       {saveSettings.isSuccess && <p role="status" className="rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">Platform settings saved.</p>}
       {saveSettings.isError && <p role="alert" className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{saveSettings.error.message}</p>}
+
+      <section className="rounded-xl border border-gray-200 bg-white p-6 shadow dark:border-gray-700 dark:bg-gray-800 space-y-4">
+        <div>
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Vendor access management</h2>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Review vendor approval and suspend or reactivate access without deleting business data.</p>
+        </div>
+        {vendorsQuery.isLoading && <p className="text-sm text-gray-500">Loading vendors…</p>}
+        {vendorsQuery.isError && <p role="alert" className="text-sm text-red-600">Could not load vendor accounts.</p>}
+        {updateVendorStatus.isError && <p role="alert" className="text-sm text-red-600">{updateVendorStatus.error.message}</p>}
+        {vendorsQuery.data?.length === 0 && <p className="text-sm text-gray-500">No vendor accounts yet.</p>}
+        {vendorsQuery.data && vendorsQuery.data.length > 0 && (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead><tr className="border-b border-gray-200 text-xs text-gray-500 dark:border-gray-700">
+                <th className="py-2 pr-3">Business / Account</th><th className="py-2 pr-3">Plan</th><th className="py-2 pr-3">Approval</th><th className="py-2 pr-3">Access</th><th className="py-2">Action</th>
+              </tr></thead>
+              <tbody>
+                {vendorsQuery.data.map((vendor) => (
+                  <tr key={vendor.userId} className="border-b border-gray-100 dark:border-gray-700">
+                    <td className="py-3 pr-3">
+                      <p className="font-medium text-gray-900 dark:text-white">{vendor.businessName || vendor.user.name || "Unnamed business"}</p>
+                      <p className="text-xs text-gray-500">{vendor.user.email}</p>
+                    </td>
+                    <td className="py-3 pr-3 capitalize">{vendor.planSlug}</td>
+                    <td className="py-3 pr-3">{vendor.isApproved ? "Approved" : "Pending"}</td>
+                    <td className="py-3 pr-3">{vendor.isActive ? "Active" : "Suspended"}</td>
+                    <td className="py-3">
+                      <button
+                        type="button"
+                        disabled={updateVendorStatus.isPending}
+                        onClick={() => updateVendorStatus.mutate({ vendorUserId: vendor.userId, isActive: !vendor.isActive })}
+                        className={`rounded-md border px-3 py-1.5 text-xs font-medium disabled:opacity-50 ${vendor.isActive ? "border-red-300 text-red-700 hover:bg-red-50" : "border-green-300 text-green-700 hover:bg-green-50"}`}
+                      >
+                        {updateVendorStatus.isPending ? "Saving…" : vendor.isActive ? "Suspend" : "Reactivate"}
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
 
       <form onSubmit={handleSave} className="space-y-8">
         {/* ── Monetisation ───────────────────────────────── */}
