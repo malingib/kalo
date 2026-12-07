@@ -62,6 +62,7 @@ const PENDING_TX = {
   checkoutRequestId: "ws_CO_123",
   merchantRequestId: "m-1",
   source: "whatsapp-bot",
+  vendorUserId: 42,
   status: "PENDING",
 };
 
