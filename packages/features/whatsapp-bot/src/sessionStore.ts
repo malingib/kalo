@@ -21,9 +21,9 @@ export class WhatsAppSessionRepository {
     this.db = deps.prismaClient;
   }
 
-  async getSession(phone: string): Promise<UserSessionContext | null> {
+  async getSession(vendorUserId: number, phone: string): Promise<UserSessionContext | null> {
     const session = await this.db.whatsAppSession.findUnique({
-      where: { phone },
+      where: { userId_phone: { userId: vendorUserId, phone } },
       select: whatsAppSessionSelect,
     });
     return session ? (session.sessionData as unknown as UserSessionContext) : null;
@@ -32,7 +32,7 @@ export class WhatsAppSessionRepository {
   async saveSession(phone: string, context: UserSessionContext): Promise<void> {
     const sessionData = context as unknown as Prisma.InputJsonValue;
     await this.db.whatsAppSession.upsert({
-      where: { phone },
+      where: { userId_phone: { userId: context.vendorUserId, phone } },
       create: {
         userId: context.vendorUserId,
         phone,
@@ -58,8 +58,8 @@ export class WhatsAppSessionRepository {
    *
    * Returns the updated context, or null when no session exists for the phone.
    */
-  async markPaymentVerified(phone: string, mpesaReceiptCode?: string): Promise<UserSessionContext | null> {
-    const session = await this.getSession(phone);
+  async markPaymentVerified(vendorUserId: number, phone: string, mpesaReceiptCode?: string): Promise<UserSessionContext | null> {
+    const session = await this.getSession(vendorUserId, phone);
     if (!session) return null;
     const updated: UserSessionContext = {
       ...session,
@@ -82,8 +82,8 @@ export class WhatsAppSessionRepository {
    *
    * Returns the updated context, or null when no session exists for the phone.
    */
-  async markPaymentFailed(phone: string): Promise<UserSessionContext | null> {
-    const session = await this.getSession(phone);
+  async markPaymentFailed(vendorUserId: number, phone: string): Promise<UserSessionContext | null> {
+    const session = await this.getSession(vendorUserId, phone);
     if (!session) return null;
     const updated: UserSessionContext = {
       ...session,
