@@ -38,6 +38,12 @@ export default function VendorProfileSettingsPage() {
 
   // ── WhatsApp ─────────────────────────────────────────────
   const [waEnabled, setWaEnabled]         = useState(false);
+  const [waApiKey, setWaApiKey] = useState("");
+  const [waWebhookSecret, setWaWebhookSecret] = useState("");
+  const [waConnection, setWaConnection] = useState<"loading" | "connected" | "disconnected">("loading");
+  const [waWebhookPath, setWaWebhookPath] = useState("");
+  const [waIntegrationError, setWaIntegrationError] = useState("");
+  const [waIntegrationBusy, setWaIntegrationBusy] = useState(false);
   const [greeting, setGreeting]           = useState("Sasa! Welcome to [Your Business Name]!\n\nHow can we help you today?");
   const [offlineMsg, setOfflineMsg]       = useState("Sorry, we are currently offline. We'll be back soon!");
   const [autoConfirm, setAutoConfirm]     = useState(false);
@@ -48,6 +54,18 @@ export default function VendorProfileSettingsPage() {
 
   const [saved, setSaved]                 = useState(false);
   const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "whatsapp" | "hours">("storefront");
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/whatsapp/integration", { credentials: "same-origin" })
+      .then(async (response) => {
+        if (!response.ok) throw new Error("Could not load MobiWave WA connection status.");
+        return response.json() as Promise<{ connected: boolean }>;
+      })
+      .then((data) => { if (!cancelled) setWaConnection(data.connected ? "connected" : "disconnected"); })
+      .catch(() => { if (!cancelled) { setWaConnection("disconnected"); setWaIntegrationError("Connection status could not be loaded."); } });
+    return () => { cancelled = true; };
+  }, []);
 
   useEffect(() => {
     const profile = profileQuery.data;
@@ -72,6 +90,46 @@ export default function VendorProfileSettingsPage() {
       }));
     }
   }, [profileQuery.data]);
+
+  const connectMobiWave = async () => {
+    setWaIntegrationBusy(true);
+    setWaIntegrationError("");
+    setWaWebhookPath("");
+    try {
+      const response = await fetch("/api/whatsapp/integration", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ apiKey: waApiKey, webhookSecret: waWebhookSecret }),
+      });
+      const result = await response.json() as { message?: string; connected?: boolean; webhookPath?: string };
+      if (!response.ok) throw new Error(result.message || "Could not connect MobiWave WA.");
+      setWaConnection("connected");
+      setWaWebhookPath(result.webhookPath || "");
+      setWaApiKey("");
+      setWaWebhookSecret("");
+    } catch (error) {
+      setWaIntegrationError(error instanceof Error ? error.message : "Could not connect MobiWave WA.");
+    } finally {
+      setWaIntegrationBusy(false);
+    }
+  };
+
+  const disconnectMobiWave = async () => {
+    setWaIntegrationBusy(true);
+    setWaIntegrationError("");
+    try {
+      const response = await fetch("/api/whatsapp/integration", { method: "DELETE", credentials: "same-origin" });
+      const result = await response.json() as { message?: string };
+      if (!response.ok) throw new Error(result.message || "Could not disconnect MobiWave WA.");
+      setWaConnection("disconnected");
+      setWaWebhookPath("");
+    } catch (error) {
+      setWaIntegrationError(error instanceof Error ? error.message : "Could not disconnect MobiWave WA.");
+    } finally {
+      setWaIntegrationBusy(false);
+    }
+  };
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault();
@@ -258,22 +316,40 @@ export default function VendorProfileSettingsPage() {
               </label>
             </div>
 
-            {/* QR Pairing */}
-            <div className="p-4 rounded-lg bg-gray-50 dark:bg-gray-700 border border-gray-200 dark:border-gray-600 flex items-center justify-between">
-              <div>
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800">
-                  Disconnected
+            {/* MobiWave WA API connection — official platform API, no QR pairing */}
+            <section className="rounded-lg border border-gray-200 dark:border-gray-600 p-4 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-sm font-semibold text-gray-900 dark:text-white">MobiWave WA API connection</h3>
+                  <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">Connect your vendor account using your MobiWave WA API credentials. No QR pairing or unofficial WhatsApp session is used.</p>
+                </div>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${waConnection === "connected" ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-700"}`}>
+                  {waConnection === "loading" ? "Checking…" : waConnection === "connected" ? "Connected" : "Not connected"}
                 </span>
-                <p className="text-sm font-semibold text-gray-900 dark:text-white mt-1">No WhatsApp device paired yet</p>
-                <p className="text-xs text-gray-500">Scan with your business WhatsApp to begin automation.</p>
               </div>
-              <button
-                type="button"
-                className="px-4 py-2 bg-green-600 text-white font-medium rounded-lg text-sm hover:bg-green-700 transition"
-              >
-                Scan QR to Pair
-              </button>
-            </div>
+              {waIntegrationError && <p role="alert" className="text-sm text-red-600">{waIntegrationError}</p>}
+              {waWebhookPath && <div className="rounded-md border border-green-200 bg-green-50 p-3 space-y-2">
+                <p className="text-sm font-medium text-green-900">Connection created. Copy this webhook path now; it is only shown once.</p>
+                <code className="block break-all text-xs text-green-950">{waWebhookPath}</code>
+                <button type="button" onClick={() => navigator.clipboard.writeText(new URL(waWebhookPath, window.location.origin).toString())} className="rounded-md border border-green-300 px-3 py-1.5 text-xs font-medium text-green-900">Copy full webhook URL</button>
+                <p className="text-xs text-green-800">Paste the full URL into your MobiWave WA webhook configuration and subscribe to inbound message events.</p>
+              </div>}
+              {waConnection !== "connected" && <div className="grid grid-cols-1 gap-3">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">MobiWave WA API key</label>
+                  <input type="password" autoComplete="off" value={waApiKey} onChange={(e) => setWaApiKey(e.target.value)} placeholder="Paste your vendor API key" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Webhook signing secret</label>
+                  <input type="password" autoComplete="off" value={waWebhookSecret} onChange={(e) => setWaWebhookSecret(e.target.value)} placeholder="Paste the signing secret configured in MobiWave WA" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+                </div>
+                <div><button type="button" disabled={waIntegrationBusy || waApiKey.length < 16 || waWebhookSecret.length < 16} onClick={connectMobiWave} className="rounded-lg bg-gray-900 px-4 py-2 text-sm font-medium text-white hover:bg-gray-700 disabled:cursor-not-allowed disabled:opacity-50">{waIntegrationBusy ? "Connecting…" : "Connect MobiWave WA"}</button></div>
+              </div>}
+              {waConnection === "connected" && <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-xs text-gray-500 dark:text-gray-400">Credentials are encrypted at rest and are never returned to this page.</p>
+                <button type="button" disabled={waIntegrationBusy} onClick={disconnectMobiWave} className="rounded-lg border border-red-300 px-3 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">{waIntegrationBusy ? "Please wait…" : "Disconnect and revoke webhook"}</button>
+              </div>}
+            </section>
 
             {/* Greeting */}
             <div>
