@@ -311,6 +311,9 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
         if (!linkedBooking) {
           throw new Error("M-Pesa booking payment has no linked booking");
         }
+        if (!linkedBooking.userId) {
+          throw new Error("M-Pesa booking payment has no valid vendor owner; manual reconciliation is required");
+        }
         // Never resurrect a cancelled, rejected, or already-confirmed booking
         // from a late callback. The funds are real, but the booking/payment
         // relationship needs an operator to reconcile it safely.
@@ -409,7 +412,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               data: {
                 receiptNumber,
                 bookingUid: updatedBooking.uid,
-                vendorUserId: updatedBooking.userId ?? 1,
+                vendorUserId: updatedBooking.userId,
                 customerPhone,
                 customerName: updatedBooking.attendees?.[0]?.name || "Customer",
                 lineItemsJson: [
@@ -428,6 +431,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 sentViaWhatsapp: isWhatsAppPayment,
               },
             });
+
+            // A receipt must belong to the actual booking owner. Never fall
+            // back to a hard-coded user ID when legacy booking data has no owner.
+            if (!updatedBooking.userId) {
+              throw new Error("M-Pesa booking has no vendor owner; receipt creation requires manual reconciliation");
+            }
 
             // 3. Create PAYMENT_RECEIVED alert for vendor
             if (updatedBooking.userId) {
