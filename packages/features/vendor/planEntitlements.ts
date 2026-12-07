@@ -15,9 +15,10 @@ export function getVendorPlan(planSlug: string) {
 
 export function getVendorPlanSlug(planName: string): VendorPlanSlug | null {
   const normalized = planName.trim().toLowerCase();
-  return Object.entries(VENDOR_PLANS).find(([slug, plan]) =>
+  const match = Object.entries(VENDOR_PLANS).find(([slug, plan]) =>
     slug === normalized || plan.name.toLowerCase() === normalized
-  )?.[0] as VendorPlanSlug | undefined ?? null;
+  );
+  return match ? (match[0] as VendorPlanSlug) : null;
 }
 
 export function getVendorGraceDeadline(periodEnd: Date) {
