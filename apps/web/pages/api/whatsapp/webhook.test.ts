@@ -177,6 +177,9 @@ describe("MobiWave WA inbound webhook", () => {
 
     expect(res._status).toBe(200);
     expect(res._body).toEqual({ status: "duplicate" });
+    expect(mockPrisma.whatsAppWebhookEvent.findFirst).toHaveBeenCalledWith({
+      where: { integrationId: "integration-1", deliveryId: DELIVERY_ID },
+    });
     expect(mockHandleMessage).not.toHaveBeenCalled();
     expect(fetch).not.toHaveBeenCalled();
   });
