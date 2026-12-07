@@ -1,1 +1,3 @@
-export { config, default } from "../webhook";
+export { default } from "../webhook";
+
+export const config = { api: { bodyParser: false } };
