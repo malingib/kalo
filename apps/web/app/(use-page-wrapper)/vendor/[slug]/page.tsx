@@ -40,8 +40,13 @@ export default async function VendorPublicStorefrontPage({ params }: PageProps) 
 
   const businessName = vendor.businessName || vendor.user.name || "Business";
   const currency = /^[A-Z]{3}$/.test(vendor.currency) ? vendor.currency : "KES";
-  const formatPrice = (amount: number) =>
-    new Intl.NumberFormat("en-KE", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+  const formatPrice = (amount: number) => {
+    try {
+      return new Intl.NumberFormat("en-KE", { style: "currency", currency, maximumFractionDigits: 0 }).format(amount);
+    } catch {
+      return `KES ${amount.toLocaleString("en-KE")}`;
+    }
+  };
 
   return (
     <main className="min-h-screen bg-default text-emphasis">
