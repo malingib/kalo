@@ -226,7 +226,7 @@ describe("WhatsAppWebhookService", () => {
     expect(mockPrisma.mPesaTransaction.updateMany).toHaveBeenCalledWith({
       // Only still-pending transactions are linked, so a stale failed
       // transaction can't be attached to a fresh booking.
-      where: { phoneNumber: "254712345678", bookingUid: null, status: "PENDING" },
+      where: { phoneNumber: "254712345678", vendorUserId: 42, bookingUid: null, status: "PENDING" },
       data: { bookingUid: "booking-1" },
     });
     // The booking uid is persisted so the flow never creates it twice.
@@ -349,6 +349,7 @@ describe("WhatsAppWebhookService", () => {
         checkoutRequestId: "ws_CO_123",
         merchantRequestId: "m-1",
         source: "whatsapp-bot",
+        vendorUserId: 42,
         status: "PENDING",
       },
     });
