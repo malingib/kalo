@@ -21,7 +21,8 @@ export default async function VendorPublicStorefrontPage({ params }: PageProps) 
     },
   });
 
-  if (!vendor?.user.username) notFound();
+  const username = vendor?.user.username;
+  if (!vendor || !username) notFound();
 
   const services = await prisma.eventType.findMany({
     where: { userId: vendor.userId, hidden: false, parentId: null },
@@ -97,7 +98,7 @@ export default async function VendorPublicStorefrontPage({ params }: PageProps) 
                   <div className="flex shrink-0 flex-col items-start gap-2 sm:items-end">
                     <p className="font-semibold">{service.price > 0 ? formatPrice(service.price) : "Price on request"}</p>
                     <Link
-                      href={`/${encodeURIComponent(vendor.user.username)}/${encodeURIComponent(service.slug)}`}
+                      href={`/${encodeURIComponent(username)}/${encodeURIComponent(service.slug)}`}
                       className="inline-flex items-center justify-center rounded-md bg-inverted px-4 py-2 text-sm font-medium text-inverted hover:opacity-80"
                     >
                       View availability
