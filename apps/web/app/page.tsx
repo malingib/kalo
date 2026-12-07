@@ -15,7 +15,9 @@ export const metadata = {
     description:
       "Online booking, service schedules, team availability and appointment management in one workspace.",
     type: "website",
+    images: [{ url: "https://mobiwave.co.ke/martex-hero-nobg.webp", alt: "Kalo booking and scheduling platform" }],
   },
+  robots: { index: true, follow: true },
 };
 
 function Brand() {
