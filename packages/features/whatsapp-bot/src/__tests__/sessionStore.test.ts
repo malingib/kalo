@@ -38,6 +38,17 @@ describe("WhatsAppSessionRepository", () => {
     });
   });
 
+  it("keeps the same customer phone isolated between vendors", async () => {
+    (mockPrisma.whatsAppSession.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
+
+    await repository.getSession(7, "254712345678");
+
+    expect(mockPrisma.whatsAppSession.findUnique).toHaveBeenCalledWith({
+      where: { userId_phone: { userId: 7, phone: "254712345678" } },
+      select: { sessionData: true },
+    });
+  });
+
   it("loads the session context from sessionData", async () => {
     (mockPrisma.whatsAppSession.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue({
       sessionData: session,
