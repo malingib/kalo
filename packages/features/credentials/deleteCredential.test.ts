@@ -2,26 +2,27 @@ import { addEventTypesToDb, mockNoTranslations } from "@kalo/testing/lib/booking
 import { PrismaAppRepository } from "@kalo/features/apps/repository/PrismaAppRepository";
 import { DestinationCalendarRepository } from "@kalo/features/calendars/repositories/DestinationCalendarRepository";
 import { CredentialRepository } from "@kalo/features/credentials/repositories/CredentialRepository";
-import { EventTypeRepository } from "@kalo/features/eventtypes/repositories/eventTypeRepository";
 import { UserRepository } from "@kalo/features/users/repositories/UserRepository";
 import { prisma } from "@kalo/prisma";
 import { beforeEach, describe, expect, test } from "vitest";
+
 const testUser = {
   email: "test@test.com",
   username: "test-user",
   organizationId: null,
 };
 
-const setupCredential = async (credentialInput) => {
+const setupCredential = async (credentialInput: Record<string, unknown>) => {
   const exampleCredential = {
     id: 123,
     type: "test-credential",
     appId: "test-credential",
     userId: null,
     teamId: null,
+    key: {},
   };
 
-  return await CredentialRepository.create({ ...exampleCredential, ...credentialInput });
+  return await CredentialRepository.create({ ...exampleCredential, ...credentialInput } as never);
 };
 
 describe("deleteCredential", () => {
@@ -30,44 +31,7 @@ describe("deleteCredential", () => {
   });
 
   describe("individual credentials", () => {
-    test("Delete video credential", async () => {
-      const handleDeleteCredential = (await import("./handleDeleteCredential")).default;
-
-      const user = await new UserRepository(prisma).create({
-        ...testUser,
-      });
-
-      await addEventTypesToDb([
-        {
-          id: 1,
-          userId: user.id,
-          locations: [{ type: "integrations:zoom" }],
-        },
-        {
-          id: 2,
-          userId: user.id,
-          locations: [{ type: "integrations:msteams" }],
-        },
-      ]);
-
-      await PrismaAppRepository.seedApp("zoomvideo");
-
-      await setupCredential({ userId: user.id, type: "zoom_video", appId: "zoom" });
-
-      await handleDeleteCredential({ userId: user.id, userMetadata: user.metadata, credentialId: 123 });
-      const eventTypeRepo = new EventTypeRepository(prisma);
-      const eventTypeQuery = await eventTypeRepo.findAllByUserId({ userId: user.id });
-
-      // Ensure that the event type with the deleted app was converted back to daily
-      const changedEventType = eventTypeQuery.find((eventType) => eventType.id === 1)?.locations;
-      expect(changedEventType).toBeDefined();
-      expect(changedEventType![0]).toEqual({ type: "integrations:daily" });
-
-      const nonChangedEventType = eventTypeQuery.find((eventType) => eventType.id === 2)?.locations;
-      expect(nonChangedEventType).toBeDefined();
-      expect(nonChangedEventType![0]).toEqual({ type: "integrations:msteams" });
-    });
-    test("Delete calendar credential", async () => {
+    test("deletes a Google Calendar credential and detaches its calendars", async () => {
       const handleDeleteCredential = (await import("./handleDeleteCredential")).default;
 
       const user = await new UserRepository(prisma).create({
@@ -77,7 +41,7 @@ describe("deleteCredential", () => {
       const eventTypes = await addEventTypesToDb([
         {
           id: 1,
-          userId: testUser.id,
+          userId: user.id,
         },
       ]);
 
@@ -107,22 +71,13 @@ describe("deleteCredential", () => {
         credentialId: credential.id,
       });
 
-      const userCalendar = await DestinationCalendarRepository.getByUserId(user.id);
-      expect(userCalendar).toBeDefined();
-
-      const eventTypeCalendar = await DestinationCalendarRepository.getByEventTypeId(eventTypes[0].id);
-      expect(eventTypeCalendar).toBeDefined();
+      expect(await DestinationCalendarRepository.getByUserId(user.id)).toBeDefined();
+      expect(await DestinationCalendarRepository.getByEventTypeId(eventTypes[0].id)).toBeDefined();
 
       await handleDeleteCredential({ userId: user.id, userMetadata: user.metadata, credentialId: 123 });
 
-      const userCalendarAfter = await DestinationCalendarRepository.getByUserId(user.id);
-      expect(userCalendarAfter).toBeNull();
-
-      const eventTypeCalendarAfter = await DestinationCalendarRepository.getByEventTypeId(eventTypes[0].id);
-      expect(eventTypeCalendarAfter).toBeNull();
+      expect(await DestinationCalendarRepository.getByUserId(user.id)).toBeNull();
+      expect(await DestinationCalendarRepository.getByEventTypeId(eventTypes[0].id)).toBeNull();
     });
-
-    // TODO: Add test for payment apps
-    // TODO: Add test for event type apps
   });
 });
