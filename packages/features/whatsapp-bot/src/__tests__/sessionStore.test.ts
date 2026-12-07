@@ -29,11 +29,11 @@ describe("WhatsAppSessionRepository", () => {
   it("returns null when no session exists for the phone", async () => {
     (mockPrisma.whatsAppSession.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
 
-    const result = await repository.getSession("254712345678");
+    const result = await repository.getSession(42, "254712345678");
 
     expect(result).toBeNull();
     expect(mockPrisma.whatsAppSession.findUnique).toHaveBeenCalledWith({
-      where: { phone: "254712345678" },
+      where: { userId_phone: { userId: 42, phone: "254712345678" } },
       select: { sessionData: true },
     });
   });
@@ -43,7 +43,7 @@ describe("WhatsAppSessionRepository", () => {
       sessionData: session,
     });
 
-    const result = await repository.getSession("254712345678");
+    const result = await repository.getSession(42, "254712345678");
 
     expect(result).toEqual(session);
   });
@@ -54,7 +54,7 @@ describe("WhatsAppSessionRepository", () => {
     await repository.saveSession("254712345678", session);
 
     expect(mockPrisma.whatsAppSession.upsert).toHaveBeenCalledWith({
-      where: { phone: "254712345678" },
+      where: { userId_phone: { userId: 42, phone: "254712345678" } },
       create: {
         userId: 42,
         phone: "254712345678",
@@ -75,7 +75,7 @@ describe("WhatsAppSessionRepository", () => {
     });
     (mockPrisma.whatsAppSession.upsert as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "sess-1" });
 
-    const result = await repository.markPaymentVerified("254712345678", "RCD1234567");
+    const result = await repository.markPaymentVerified(42, "254712345678", "RCD1234567");
 
     expect(result).toMatchObject({
       ...session,
@@ -101,7 +101,7 @@ describe("WhatsAppSessionRepository", () => {
     });
     (mockPrisma.whatsAppSession.upsert as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "sess-1" });
 
-    const result = await repository.markPaymentVerified("254712345678");
+    const result = await repository.markPaymentVerified(42, "254712345678");
 
     expect(result?.paymentVerified).toBe(true);
     expect(result?.paymentFailed).toBe(false);
@@ -113,7 +113,7 @@ describe("WhatsAppSessionRepository", () => {
     });
     (mockPrisma.whatsAppSession.upsert as ReturnType<typeof vi.fn>).mockResolvedValue({ id: "sess-1" });
 
-    const result = await repository.markPaymentFailed("254712345678");
+    const result = await repository.markPaymentFailed(42, "254712345678");
 
     expect(result).toMatchObject({
       ...session,
@@ -135,7 +135,7 @@ describe("WhatsAppSessionRepository", () => {
   it("markPaymentFailed returns null when no session exists", async () => {
     (mockPrisma.whatsAppSession.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
 
-    const result = await repository.markPaymentFailed("254712345678");
+    const result = await repository.markPaymentFailed(42, "254712345678");
 
     expect(result).toBeNull();
     expect(mockPrisma.whatsAppSession.upsert).not.toHaveBeenCalled();
@@ -144,7 +144,7 @@ describe("WhatsAppSessionRepository", () => {
   it("markPaymentVerified returns null when no session exists", async () => {
     (mockPrisma.whatsAppSession.findUnique as ReturnType<typeof vi.fn>).mockResolvedValue(null);
 
-    const result = await repository.markPaymentVerified("254712345678", "RCD1234567");
+    const result = await repository.markPaymentVerified(42, "254712345678", "RCD1234567");
 
     expect(result).toBeNull();
     expect(mockPrisma.whatsAppSession.upsert).not.toHaveBeenCalled();
