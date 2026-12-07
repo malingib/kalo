@@ -17,7 +17,7 @@ CREATE INDEX "WhatsAppIntegration_status_idx" ON "WhatsAppIntegration"("status")
 
 ALTER TABLE "WhatsAppIntegration"
   ADD CONSTRAINT "WhatsAppIntegration_userId_fkey"
-  FOREIGN KEY ("userId") REFERENCES "User"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+  FOREIGN KEY ("userId") REFERENCES "users"("id") ON DELETE CASCADE ON UPDATE CASCADE;
 
 -- A customer may have separate conversations with different Kalo vendors.
 DROP INDEX IF EXISTS "WhatsAppSession_phone_key";
