@@ -1,5 +1,6 @@
 import {
   initiatePremiumSubscriptionRenewal,
+  initiateVendorSubscriptionRenewal,
   initiateWorkspaceSubscriptionRenewal,
 } from "@kalo/features/mpesa/subscriptionService";
 import prisma from "@kalo/prisma";
@@ -165,7 +166,7 @@ export async function GET(request: Request) {
 
   const due = await prisma.mPesaSubscription.findMany({
     where: {
-      subscriptionType: { in: ["PREMIUM_USERNAME", "TEAM", "ORGANIZATION"] },
+      subscriptionType: { in: ["PREMIUM_USERNAME", "TEAM", "ORGANIZATION", "VENDOR"] },
       status: "ACTIVE",
       nextBillingAt: { lte: new Date() },
     },
@@ -179,16 +180,13 @@ export async function GET(request: Request) {
       try {
         if (subscription.subscriptionType === "PREMIUM_USERNAME") {
           if (!subscription.userId) return { id: subscription.id, status: "SKIPPED" };
-          await initiatePremiumSubscriptionRenewal({
-            subscriptionId: subscription.id,
-            userId: subscription.userId,
-          });
+          await initiatePremiumSubscriptionRenewal({ subscriptionId: subscription.id, userId: subscription.userId });
+        } else if (subscription.subscriptionType === "VENDOR") {
+          if (!subscription.userId) return { id: subscription.id, status: "SKIPPED" };
+          await initiateVendorSubscriptionRenewal({ subscriptionId: subscription.id, userId: subscription.userId });
         } else {
           if (!subscription.teamId) return { id: subscription.id, status: "SKIPPED" };
-          await initiateWorkspaceSubscriptionRenewal({
-            subscriptionId: subscription.id,
-            teamId: subscription.teamId,
-          });
+          await initiateWorkspaceSubscriptionRenewal({ subscriptionId: subscription.id, teamId: subscription.teamId });
         }
         return { id: subscription.id, status: "PROMPT_SENT" };
       } catch {
@@ -197,7 +195,24 @@ export async function GET(request: Request) {
     })
   );
 
+  // Vendor subscriptions receive seven days after the paid period to renew.
+  const graceDeadline = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const expiredVendorSubscriptions = await prisma.mPesaSubscription.findMany({
+    where: { subscriptionType: "VENDOR", status: "PAST_DUE", currentPeriodEnd: { lte: graceDeadline }, userId: { not: null } },
+    select: { id: true, userId: true }, take: 100, orderBy: { currentPeriodEnd: "asc" },
+  });
+  let suspendedVendors = 0;
+  for (const subscription of expiredVendorSubscriptions) {
+    if (!subscription.userId) continue;
+    const update = await prisma.vendorProfile.updateMany({
+      where: { userId: subscription.userId, isActive: true },
+      data: { isActive: false },
+    });
+    if (update.count > 0) suspendedVendors += 1;
+  }
+
   return NextResponse.json({
+    suspendedVendors,
     processed: results.length,
     promptSent: results.filter((item) => item.status === "PROMPT_SENT").length,
     failed: results.filter((item) => item.status === "FAILED").length,
