@@ -616,12 +616,17 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
               }
 
               if (subscription.subscriptionType === "VENDOR" && subscription.userId) {
-                const vendorUpdate = await tx.vendorProfile.updateMany({
+                const vendor = await tx.vendorProfile.findUnique({
                   where: { userId: subscription.userId },
-                  data: { planSlug: subscription.planName, isActive: true },
+                  select: { suspensionReason: true },
                 });
-                if (vendorUpdate.count !== 1) {
+                if (!vendor) {
                   subscriptionStatus = "RECONCILIATION_REQUIRED";
+                } else if (vendor.suspensionReason !== "ADMIN") {
+                  await tx.vendorProfile.update({
+                    where: { userId: subscription.userId },
+                    data: { planSlug: subscription.planName, isActive: true, suspensionReason: null },
+                  });
                 }
               }
 
