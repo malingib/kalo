@@ -13,6 +13,7 @@ import { toggleFeatureFlag } from "./toggleFeatureFlag.procedure";
 import { ZAdminUnassignFeatureFromTeamSchema } from "./unassignFeatureFromTeam.schema";
 import { watchlistRouter } from "./watchlist/_router";
 import { ZGetPlatformSettingsSchema, ZUpdatePlatformSettingsSchema } from "./platformSettings.schema";
+import { ZGetTenantLifecycleAuditSchema, ZTransitionTenantLifecycleSchema } from "./tenantLifecycle.schema";
 
 const NAMESPACE = "admin";
 
@@ -76,5 +77,13 @@ export const adminRouter = router({
   updatePlatformSettings: authedAdminProcedure.input(ZUpdatePlatformSettingsSchema).mutation(async (opts) => {
     const { updatePlatformSettingsHandler } = await import("./platformSettings.handler");
     return updatePlatformSettingsHandler(opts);
+  }),
+  transitionTenantLifecycle: authedAdminProcedure.input(ZTransitionTenantLifecycleSchema).mutation(async (opts) => {
+    const { default: handler } = await import("./transitionTenantLifecycle.handler");
+    return handler(opts);
+  }),
+  getTenantLifecycleAudit: authedAdminProcedure.input(ZGetTenantLifecycleAuditSchema).query(async (opts) => {
+    const { default: handler } = await import("./getTenantLifecycleAudit.handler");
+    return handler(opts);
   }),
 });
