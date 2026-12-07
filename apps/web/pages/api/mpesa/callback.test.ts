@@ -200,6 +200,47 @@ describe("M-Pesa callback", () => {  it("rejects callbacks without a checkout re
     (mockPrisma.whatsAppSession.findUnique as Mock).mockResolvedValue(null);
   });
 
+  it("does not assign a receipt to a fallback user when the booking has no owner", async () => {
+    (mockPrisma.booking.update as Mock).mockResolvedValue({
+      uid: "booking-1",
+      title: "Executive Haircut",
+      userId: null,
+      status: BookingStatus.PENDING,
+      attendees: [{ name: "Brian Otieno" }],
+      user: null,
+    });
+    const res = createRes();
+
+    await handler(
+      createReq({
+        Body: {
+          stkCallback: {
+            CheckoutRequestID: "ws_CO_123",
+            ResultCode: 0,
+            ResultDesc: "Success",
+            CallbackMetadata: {
+              Item: [
+                { Name: "Amount", Value: 500 },
+                { Name: "MpesaReceiptNumber", Value: "RCD9876543" },
+                { Name: "PhoneNumber", Value: "254712345678" },
+              ],
+            },
+          },
+        },
+      }),
+      res
+    );
+
+    expect(res._status).toBe(200);
+    expect(mockPrisma.receipt.create).not.toHaveBeenCalled();
+    expect(mockPrisma.mPesaTransaction.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "tx-1" },
+        data: expect.objectContaining({ status: "RECONCILIATION_REQUIRED" }),
+      })
+    );
+  });
+
   it("marks the linked KALO payment successful only after a verified Daraja callback", async () => {
     (mockPrisma.mPesaTransaction.findFirst as Mock).mockResolvedValue({
       ...PENDING_TX,
