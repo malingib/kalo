@@ -232,6 +232,7 @@ describe("M-Pesa callback", () => {  it("rejects callbacks without a checkout re
     );
 
     expect(res._status).toBe(200);
+    expect(mockPrisma.receipt.count).not.toHaveBeenCalled();
     expect(mockPrisma.receipt.create).not.toHaveBeenCalled();
     expect(mockPrisma.mPesaTransaction.update).toHaveBeenCalledWith(
       expect.objectContaining({
