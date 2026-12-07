@@ -1,4 +1,5 @@
 import prisma from "@kalo/prisma";
+import { encryptMpesaSecret } from "@kalo/features/mpesa";
 
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 import type { TUpdatePlatformSettingsSchema } from "./platformSettings.schema";
@@ -17,11 +18,20 @@ export const getPlatformSettingsHandler = async ({ ctx: _ctx }: GetOptions) => {
       centralWhatsappPhone: true,
       centralWhatsappEnabled: true,
       requireVendorApproval: true,
+      platformMpesaShortcode: true,
+      platformMpesaShortcodeType: true,
+      platformMpesaPasskey: true,
+      platformSmtpHost: true,
+      platformSmtpPort: true,
+      platformSmtpUsername: true,
+      platformSmtpFromEmail: true,
+      platformSmtpFromName: true,
+      platformSmtpSecure: true,
       updatedAt: true,
     },
   });
 
-  if (existing) return existing;
+  if (existing) return { ...existing, hasPlatformMpesaPasskey: Boolean(existing.platformMpesaPasskey), platformMpesaPasskey: undefined, hasPlatformSmtpPassword: false };
 
   // Seed defaults on first access
   return prisma.platformSettings.create({
@@ -34,6 +44,15 @@ export const getPlatformSettingsHandler = async ({ ctx: _ctx }: GetOptions) => {
       centralWhatsappPhone: true,
       centralWhatsappEnabled: true,
       requireVendorApproval: true,
+      platformMpesaShortcode: true,
+      platformMpesaShortcodeType: true,
+      platformMpesaPasskey: true,
+      platformSmtpHost: true,
+      platformSmtpPort: true,
+      platformSmtpUsername: true,
+      platformSmtpFromEmail: true,
+      platformSmtpFromName: true,
+      platformSmtpSecure: true,
       updatedAt: true,
     },
   });
@@ -49,10 +68,22 @@ export const updatePlatformSettingsHandler = async ({ ctx: _ctx, input }: Update
     ...(input.centralWhatsappPhone !== undefined && { centralWhatsappPhone: input.centralWhatsappPhone }),
     ...(input.centralWhatsappEnabled !== undefined && { centralWhatsappEnabled: input.centralWhatsappEnabled }),
     ...(input.requireVendorApproval !== undefined && { requireVendorApproval: input.requireVendorApproval }),
+    ...(input.platformMpesaShortcode !== undefined && { platformMpesaShortcode: input.platformMpesaShortcode }),
+    ...(input.platformMpesaShortcodeType !== undefined && { platformMpesaShortcodeType: input.platformMpesaShortcodeType }),
+    ...(input.platformMpesaPasskey !== undefined && { platformMpesaPasskey: encryptMpesaSecret(input.platformMpesaPasskey) }),
+    ...(input.platformSmtpHost !== undefined && { platformSmtpHost: input.platformSmtpHost }),
+    ...(input.platformSmtpPort !== undefined && { platformSmtpPort: input.platformSmtpPort }),
+    ...(input.platformSmtpUsername !== undefined && { platformSmtpUsername: input.platformSmtpUsername }),
+    ...(input.platformSmtpPassword !== undefined && { platformSmtpPassword: encryptMpesaSecret(input.platformSmtpPassword) }),
+    ...(input.platformSmtpFromEmail !== undefined && { platformSmtpFromEmail: input.platformSmtpFromEmail }),
+    ...(input.platformSmtpFromName !== undefined && { platformSmtpFromName: input.platformSmtpFromName }),
+    ...(input.platformSmtpSecure !== undefined && { platformSmtpSecure: input.platformSmtpSecure }),
   };
 
   if (existing) {
-    return prisma.platformSettings.update({ where: { id: existing.id }, data });
+    const updated = await prisma.platformSettings.update({ where: { id: existing.id }, data });
+    return { ...updated, hasPlatformMpesaPasskey: Boolean(updated.platformMpesaPasskey), platformMpesaPasskey: undefined, hasPlatformSmtpPassword: Boolean(updated.platformSmtpPassword), platformSmtpPassword: undefined };
   }
-  return prisma.platformSettings.create({ data });
+  const created = await prisma.platformSettings.create({ data });
+  return { ...created, hasPlatformMpesaPasskey: Boolean(created.platformMpesaPasskey), platformMpesaPasskey: undefined, hasPlatformSmtpPassword: Boolean(created.platformSmtpPassword), platformSmtpPassword: undefined };
 };
