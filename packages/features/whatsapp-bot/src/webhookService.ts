@@ -427,7 +427,6 @@ export class WhatsAppWebhookService {
           metadata: {
             bookingUid: booking.uid,
             source: "whatsapp-bot",
-                vendorUserId: context.vendorUserId,
             payment: paid ? "DEPOSIT_PAID" : "UNPAID",
           },
         },
