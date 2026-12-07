@@ -15,9 +15,10 @@ const tasks: Record<TaskTypes, () => Promise<TaskHandler>> = {
   sendSms: () => Promise.resolve(() => Promise.reject(new Error("Not implemented"))),
   translateEventTypeData: () =>
     import("./translateEventTypeData").then((module) => module.translateEventTypeData),
-  createCRMEvent: () => import("./crm/createCRMEvent").then((module) => module.createCRMEvent),
-  sendAnalyticsEvent: () =>
-    import("./analytics/sendAnalyticsEvent").then((module) => module.sendAnalyticsEvent),
+  // Legacy queued CRM tasks are intentionally consumed without dispatching to retired CRM providers.
+  createCRMEvent: () => Promise.resolve(async () => undefined),
+  // Analytics provider integrations have been retired; keep the task key for queued-job compatibility.
+  sendAnalyticsEvent: () => Promise.resolve(async () => undefined),
   sendAwaitingPaymentEmail: () =>
     import("./sendAwaitingPaymentEmail").then((module) => module.sendAwaitingPaymentEmail),
   bookingAudit: () => import("./bookingAudit").then((module) => module.bookingAudit),
