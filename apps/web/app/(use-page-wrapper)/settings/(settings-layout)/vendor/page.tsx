@@ -488,7 +488,7 @@ export default function VendorProfileSettingsPage() {
             {subscriptionError && <p role="alert" className="text-sm text-red-600">{subscriptionError}</p>}
             {subscriptionMessage && <p role="status" className="text-sm text-green-700">{subscriptionMessage}</p>}
             <div className="flex flex-wrap items-center gap-3">
-              <button type="button" disabled={subscriptionBusy || !subscriptionPhone.trim()} onClick={handlePlanChange} className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-black">
+              <button type="button" disabled={subscriptionBusy || (planSlug !== "starter" && !subscriptionPhone.trim())} onClick={handlePlanChange} className="rounded-lg bg-black px-4 py-2 text-sm font-semibold text-white disabled:opacity-50 dark:bg-white dark:text-black">
                 {subscriptionBusy ? "Processing…" : planSlug === "starter" ? "Activate Starter" : "Continue to M-Pesa"}
               </button>
               <span className="text-xs text-gray-500">No charge is made until you approve the STK prompt. Renewal prompts require your PIN.</span>
