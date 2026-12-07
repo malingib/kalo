@@ -32,6 +32,7 @@ Required production M-Pesa variables (server-only):
 - `DARAJA_CALLBACK_URL` (must resolve to `/api/mpesa/callback`)
 - `DARAJA_CALLBACK_SECRET`
 - `DARAJA_ENVIRONMENT=production`
+- `MPESA_CREDENTIALS_ENCRYPTION_KEY` (32-byte key for stored vendor shortcode/passkey credentials)
 
 Do not add placeholder values. The production Vercel environment currently lacks the Daraja variables above, so vendor paid-plan checkout and verified M-Pesa callbacks will remain unavailable until the merchant's live Daraja credentials and callback URL are configured.
 
