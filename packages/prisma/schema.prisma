@@ -671,6 +671,7 @@ model Team {
   teamBilling               TeamBilling?               @relation("TeamBilling")
   organizationBilling       OrganizationBilling?       @relation("OrganizationBilling")
   mpesaSubscriptions        MPesaSubscription[]
+  vendorProfile             VendorProfile?
   integrationAttributeSyncs IntegrationAttributeSync[]
 
   autoOptInFeatures Boolean @default(false)
@@ -3048,6 +3049,10 @@ model VendorProfile {
   id     String @id @default(uuid())
   userId Int    @unique
   user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Canonical business tenant. Nullable during the backward-compatible ownership migration.
+  teamId Int?  @unique
+  team   Team? @relation(fields: [teamId], references: [id], onDelete: SetNull)
 
   // Storefront Identity
   businessName  String?
