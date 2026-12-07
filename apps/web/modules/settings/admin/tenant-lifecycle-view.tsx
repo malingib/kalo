@@ -13,10 +13,6 @@ export default function TenantLifecycleView() {
   const [status, setStatus] = useState<"ALL" | LifecycleStatus>("ALL");
   const utils = trpc.useUtils();
   const tenants = trpc.viewer.admin.listTenantLifecycle.useQuery({ search, status });
-  const audit = trpc.viewer.admin.getTenantLifecycleAudit.useQuery(
-    { teamId: 0, limit: 20 },
-    { enabled: false }
-  );
   const transition = trpc.viewer.admin.transitionTenantLifecycle.useMutation({
     onSuccess: async (result) => {
       showToast(`${result.status === "ACTIVE" ? "Organisation restored" : result.status === "SUSPENDED" ? "Organisation suspended" : "Organisation archived"}`, "success");
