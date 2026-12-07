@@ -6,6 +6,7 @@ const { mockGetRawBody, mockHandleMessage, mockPrisma } = vi.hoisted(() => ({
   mockHandleMessage: vi.fn(),
   mockPrisma: {
     whatsAppIntegration: { findUnique: vi.fn() },
+    vendorProfile: { findUnique: vi.fn() },
     whatsAppWebhookEvent: {
       create: vi.fn(),
       findFirst: vi.fn(),
@@ -70,6 +71,7 @@ describe("MobiWave WA inbound webhook", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.unstubAllEnvs();
+    mockPrisma.vendorProfile.findUnique.mockResolvedValue({ isApproved: true, isActive: true, whatsappEnabled: true, planSlug: "professional" });
     mockPrisma.whatsAppIntegration.findUnique.mockResolvedValue({
       id: "integration-1",
       userId: 42,
@@ -121,6 +123,17 @@ describe("MobiWave WA inbound webhook", () => {
     );
   });
 
+  it("does not run the bot for a disabled or non-entitled vendor", async () => {
+    mockPrisma.vendorProfile.findUnique.mockResolvedValue({ isApproved: true, isActive: true, whatsappEnabled: true, planSlug: "basic" });
+    const res = createRes();
+
+    await handler(signedRequest(), res);
+
+    expect(res._status).toBe(200);
+    expect(res._body).toEqual({ status: "automation_disabled" });
+    expect(mockHandleMessage).not.toHaveBeenCalled();
+    expect(mockPrisma.whatsAppWebhookEvent.create).not.toHaveBeenCalled();
+  });
   it("rejects a delivery whose body ID does not match the signed delivery header", async () => {
     const res = createRes();
     await handler(signedRequest({ ...EVENT, id: "different-delivery-id" }), res);
