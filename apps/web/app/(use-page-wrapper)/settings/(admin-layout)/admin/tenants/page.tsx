@@ -1,6 +1,6 @@
 import SettingsHeader from "@kalo/features/settings/appDir/SettingsHeader";
 import { _generateMetadata } from "app/_utils";
-import TenantLifecycleView from "~/modules/settings/admin/tenant-lifecycle-view";
+import TenantLifecycleView from "@kalo/web/modules/settings/admin/tenant-lifecycle-view";
 
 export const generateMetadata = async () =>
   await _generateMetadata(
