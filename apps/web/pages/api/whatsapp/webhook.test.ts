@@ -8,7 +8,7 @@ const { mockGetRawBody, mockHandleMessage, mockPrisma } = vi.hoisted(() => ({
     whatsAppIntegration: { findUnique: vi.fn() },
     whatsAppWebhookEvent: {
       create: vi.fn(),
-      findUnique: vi.fn(),
+      findFirst: vi.fn(),
       updateMany: vi.fn(),
       update: vi.fn(),
     },
@@ -78,7 +78,7 @@ describe("MobiWave WA inbound webhook", () => {
       status: "ACTIVE",
     });
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue({ ok: true, status: 202 }));
-    mockPrisma.whatsAppWebhookEvent.create.mockResolvedValue({ deliveryId: DELIVERY_ID });
+    mockPrisma.whatsAppWebhookEvent.create.mockResolvedValue({ id: "event-1", deliveryId: DELIVERY_ID });
     mockPrisma.whatsAppWebhookEvent.update.mockResolvedValue({ deliveryId: DELIVERY_ID });
     mockPrisma.whatsAppWebhookEvent.updateMany.mockResolvedValue({ count: 1 });
     mockHandleMessage.mockResolvedValue({
@@ -115,7 +115,7 @@ describe("MobiWave WA inbound webhook", () => {
     );
     expect(mockPrisma.whatsAppWebhookEvent.update).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { integrationId_deliveryId: { integrationId: "integration-1", deliveryId: DELIVERY_ID } },
+        where: { id: "event-1" },
         data: expect.objectContaining({ status: "COMPLETED" }),
       })
     );
@@ -170,7 +170,7 @@ describe("MobiWave WA inbound webhook", () => {
 
   it("acknowledges a completed delivery without processing it twice", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
-    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({ status: "COMPLETED" });
+    mockPrisma.whatsAppWebhookEvent.findFirst.mockResolvedValue({ id: "event-1", status: "COMPLETED" });
     const res = createRes();
 
     await handler(signedRequest(), res);
@@ -183,7 +183,8 @@ describe("MobiWave WA inbound webhook", () => {
 
   it("does not replay a failed inbound event when no reply was persisted", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
-    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+    mockPrisma.whatsAppWebhookEvent.findFirst.mockResolvedValue({
+      id: "event-1",
       status: "FAILED",
       replyText: null,
     });
@@ -195,7 +196,7 @@ describe("MobiWave WA inbound webhook", () => {
     expect(res._body).toEqual({ status: "reconciliation_required" });
     expect(mockPrisma.whatsAppWebhookEvent.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { integrationId_deliveryId: { integrationId: "integration-1", deliveryId: DELIVERY_ID }, status: "FAILED" },
+        where: { id: "event-1", integrationId: "integration-1", status: "FAILED" },
         data: expect.objectContaining({ status: "RECONCILIATION_REQUIRED" }),
       })
     );
@@ -204,7 +205,8 @@ describe("MobiWave WA inbound webhook", () => {
   });
   it("asks MobiWave to retry while another request still owns the event", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
-    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+    mockPrisma.whatsAppWebhookEvent.findFirst.mockResolvedValue({
+      id: "event-1",
       status: "PROCESSING",
       replyText: null,
       updatedAt: new Date(),
@@ -224,7 +226,8 @@ describe("MobiWave WA inbound webhook", () => {
 
   it("does not reclaim a stale processing event without a persisted reply", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
-    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+    mockPrisma.whatsAppWebhookEvent.findFirst.mockResolvedValue({
+      id: "event-1",
       status: "PROCESSING",
       replyText: null,
       updatedAt: new Date(Date.now() - 3 * 60 * 1000),
@@ -239,7 +242,7 @@ describe("MobiWave WA inbound webhook", () => {
     expect(fetch).not.toHaveBeenCalled();
     expect(mockPrisma.whatsAppWebhookEvent.updateMany).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { integrationId_deliveryId: { integrationId: "integration-1", deliveryId: DELIVERY_ID }, status: "PROCESSING" },
+        where: { id: "event-1", integrationId: "integration-1", status: "PROCESSING" },
         data: expect.objectContaining({ status: "RECONCILIATION_REQUIRED" }),
       })
     );
@@ -247,7 +250,8 @@ describe("MobiWave WA inbound webhook", () => {
 
   it("replays the persisted reply after a send failure without advancing the booking state twice", async () => {
     mockPrisma.whatsAppWebhookEvent.create.mockRejectedValue({ code: "P2002" });
-    mockPrisma.whatsAppWebhookEvent.findUnique.mockResolvedValue({
+    mockPrisma.whatsAppWebhookEvent.findFirst.mockResolvedValue({
+      id: "event-1",
       status: "FAILED",
       replyText: "Your booking is confirmed",
     });
