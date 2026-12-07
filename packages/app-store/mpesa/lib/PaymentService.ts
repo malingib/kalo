@@ -53,19 +53,16 @@ export class PaymentService implements IAbstractPaymentService {
         uid: true,
         title: true,
         userId: true,
-        user: {
-          select: {
-            mpesaShortcode: true,
-            mpesaShortcodeType: true,
-            mpesaTillNumber: true,
-            mpesaPasskey: true,
-          },
-        },
+        eventType: { select: { teamId: true } },
       },
     });
     if (!booking) throw new Error("Booking not found");
+    if (!booking.userId) throw new Error("The booking host is unavailable");
 
-    const isBuyGoods = booking.user?.mpesaShortcodeType === "BUY_GOODS";
+    const vendorProfile = booking.eventType?.teamId
+      ? await prisma.vendorProfile.findUnique({ where: { teamId: booking.eventType.teamId } })
+      : await prisma.vendorProfile.findUnique({ where: { userId: booking.userId } });
+    const isBuyGoods = vendorProfile?.mpesaShortcodeType === "BUY_GOODS";
     const attempt = await prisma.$transaction(async (tx) => {
       // Serialize STK creation attempts for a booking. The lock and lookup
       // must share a transaction with the insert to prevent duplicate prompts.
@@ -86,17 +83,17 @@ export class PaymentService implements IAbstractPaymentService {
         }
       }
 
-      if (!booking.userId || !booking.user?.mpesaShortcode || !booking.user.mpesaPasskey) {
+      if (!vendorProfile?.mpesaShortcode || !vendorProfile.mpesaPasskey) {
         throw new Error("The booking host has not configured M-Pesa STK credentials");
       }
-      if (isBuyGoods && !booking.user.mpesaTillNumber) {
+      if (isBuyGoods && !vendorProfile.mpesaTillNumber) {
         throw new Error("The booking host must configure a Buy Goods Till number for STK Push");
       }
 
-      const storedPasskey = decryptMpesaSecret(booking.user.mpesaPasskey);
+      const storedPasskey = decryptMpesaSecret(vendorProfile.mpesaPasskey);
       if (!storedPasskey.encrypted) {
-        await tx.user.update({
-          where: { id: booking.userId },
+        await tx.vendorProfile.update({
+          where: { id: vendorProfile.id },
           data: { mpesaPasskey: encryptMpesaSecret(storedPasskey.plaintext) },
         });
       }
@@ -138,8 +135,8 @@ export class PaymentService implements IAbstractPaymentService {
         payment: paymentRecord,
         transaction,
         passkey: storedPasskey.plaintext,
-        businessShortCode: booking.user.mpesaShortcode,
-        partyB: isBuyGoods ? booking.user.mpesaTillNumber ?? undefined : booking.user.mpesaShortcode,
+        businessShortCode: vendorProfile.mpesaShortcode,
+        partyB: isBuyGoods ? vendorProfile.mpesaTillNumber ?? undefined : vendorProfile.mpesaShortcode,
         amountKes,
       };
     });

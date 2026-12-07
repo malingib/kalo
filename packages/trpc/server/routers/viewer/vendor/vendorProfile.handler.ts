@@ -267,53 +267,43 @@ export const listVendorsHandler = async ({ ctx }: Ctx) => {
 
 /** Return configuration state only; never expose a stored shortcode secret or passkey. */
 export const getMpesaCredentialsStatusHandler = async ({ ctx }: Ctx) => {
-  const user = await prisma.user.findUnique({
-    where: { id: ctx.user.id },
-    select: {
-      mpesaShortcode: true,
-      mpesaShortcodeType: true,
-      mpesaTillNumber: true,
-      mpesaPasskey: true,
+  const teamId = await getActiveTenantTeamId(ctx);
+  const profile = teamId
+    ? await prisma.vendorProfile.findUnique({ where: { teamId }, select: { mpesaShortcode: true, mpesaShortcodeType: true, mpesaTillNumber: true, mpesaPasskey: true } })
+    : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: { mpesaShortcode: true, mpesaShortcodeType: true, mpesaTillNumber: true, mpesaPasskey: true } });
+  return {
+    shortcode: profile?.mpesaShortcode ?? "",
+    shortcodeType: profile?.mpesaShortcodeType === "BUY_GOODS" ? ("BUY_GOODS" as const) : ("PAYBILL" as const),
+    tillNumber: profile?.mpesaTillNumber ?? "",
+    hasShortcode: Boolean(profile?.mpesaShortcode),
+    hasPasskey: Boolean(profile?.mpesaPasskey),
+  };
+};
+
+/** Store tenant Daraja receiver details; the passkey is encrypted and write-only. */
+export const updateMpesaCredentialsHandler = async ({ ctx, input }: UpdateMpesaCredentialsOpts) => {
+  const teamId = await getActiveTenantTeamId(ctx);
+  const profile = teamId
+    ? await prisma.vendorProfile.findUnique({ where: { teamId }, select: { id: true, mpesaPasskey: true, mpesaTillNumber: true } })
+    : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: { id: true, mpesaPasskey: true, mpesaTillNumber: true } });
+  if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Vendor profile not found" });
+  if (!input.passkey && !profile.mpesaPasskey) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Enter your Daraja passkey to complete M-Pesa setup" });
+  }
+  if (input.shortcodeType === "BUY_GOODS" && !input.tillNumber && !profile.mpesaTillNumber) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the Buy Goods Till number used as the STK receiver" });
+  }
+  await prisma.vendorProfile.update({
+    where: { id: profile.id },
+    data: {
+      mpesaShortcode: input.shortcode,
+      mpesaShortcodeType: input.shortcodeType,
+      ...(input.tillNumber ? { mpesaTillNumber: input.tillNumber } : {}),
+      ...(input.passkey ? { mpesaPasskey: encryptMpesaSecret(input.passkey) } : {}),
     },
   });
-  return {
-    shortcode: user?.mpesaShortcode ?? "",
-    shortcodeType: user?.mpesaShortcodeType === "BUY_GOODS" ? ("BUY_GOODS" as const) : ("PAYBILL" as const),
-    tillNumber: user?.mpesaTillNumber ?? "",
-    hasShortcode: Boolean(user?.mpesaShortcode),
-    hasPasskey: Boolean(user?.mpesaPasskey),
-  };
-};
-
-/** Store a vendor's Daraja passkey encrypted at rest. */
-export const updateMpesaCredentialsHandler = async ({ ctx, input }: UpdateMpesaCredentialsOpts) => {
-  const current = await prisma.user.findUnique({
-    where: { id: ctx.user.id },
-    select: { mpesaPasskey: true, mpesaTillNumber: true },
-  });
-  if (!input.passkey && !current?.mpesaPasskey) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Enter your Daraja passkey to complete M-Pesa setup",
-    });
-  }
-  if (input.shortcodeType === "BUY_GOODS" && !input.tillNumber && !current?.mpesaTillNumber) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-      message: "Enter the Buy Goods Till number used as the STK receiver",
-    });
-  }
-
-  const data = {
-    mpesaShortcode: input.shortcode,
-    mpesaShortcodeType: input.shortcodeType,
-    ...(input.tillNumber ? { mpesaTillNumber: input.tillNumber } : {}),
-    ...(input.passkey ? { mpesaPasskey: encryptMpesaSecret(input.passkey) } : {}),
-  };
-  await prisma.user.update({ where: { id: ctx.user.id }, data });
   return { saved: true, hasShortcode: true, hasPasskey: true };
 };
-
 
 /** Platform admin only — suspend or reactivate a vendor without deleting its data. */
 export const updateVendorStatusHandler = async ({ ctx, input }: {
