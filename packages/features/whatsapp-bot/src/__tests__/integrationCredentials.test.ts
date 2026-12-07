@@ -32,7 +32,7 @@ describe("MobiWave integration credential encryption", () => {
     vi.stubEnv("KALO_INTEGRATION_ENCRYPTION_KEY", KEY);
     const encrypted = encryptIntegrationSecret("credential-value");
     const parts = encrypted.split(":");
-    parts[3] = Buffer.from("tampered-tag").toString("base64");
+    parts[4] = Buffer.from("tampered-tag").toString("base64");
 
     expect(() => decryptIntegrationSecret(parts.join(":"))).toThrow();
   });
