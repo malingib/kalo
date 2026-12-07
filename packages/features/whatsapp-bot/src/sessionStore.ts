@@ -11,8 +11,8 @@ const whatsAppSessionSelect = {
  * `WhatsAppSession` table (sessionData JSON column) so a vendor's conversation
  * survives server restarts and works across multiple WhatsApp webhooks.
  *
- * The table is keyed by phone (`phone` is `@unique`), so lookups and upserts go
- * through that column rather than the row id.
+ * Sessions are keyed by the composite vendor + customer phone, so the same
+ * customer can have independent conversations with different businesses.
  */
 export class WhatsAppSessionRepository {
   private db: PrismaClient | Prisma.TransactionClient;
