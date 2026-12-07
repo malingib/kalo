@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import tasks from "../index";
+import tasks from "../../index";
 
 describe("retired integration task compatibility", () => {
   it("consumes legacy CRM jobs without dispatching to external CRM providers", async () => {
