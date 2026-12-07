@@ -1,4 +1,5 @@
 name: Refresh Yarn lockfile after workspace changes
+# Triggered by edits to this workflow; commits only the generated lockfile.
 
 on:
   push:
