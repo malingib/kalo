@@ -147,9 +147,3 @@ function createMockPaymentService(_credentials?: unknown) {
 vi.mock("@kalo/app-store/mpesa/lib/PaymentService", () => ({
   BuildPaymentService: createMockPaymentService,
 }));
-
-if (!process.env.INTEGRATION_TESTS) {
-  vi.mock("@kalo/app-store/salesforce/lib/graphql/documents/queries", () => ({
-    GetAccountRecordsForRRSkip: {},
-  }));
-}
