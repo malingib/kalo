@@ -55,20 +55,38 @@ const getActiveTenantTeamId = async (ctx: TRPCAuthedContext) => {
   const organizationId = ctx.user.organizationId;
   if (!organizationId) return null;
 
+  const organization = await prisma.team.findUnique({
+    where: { id: organizationId },
+    select: { id: true, isOrganization: true, tenantLifecycleStatus: true },
+  });
+
+  // A non-organisation scope continues to use the original personal profile.
+  if (!organization?.isOrganization) return null;
+
+  if (organization.tenantLifecycleStatus !== "ACTIVE") {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "This organisation is suspended or archived. Contact the platform administrator.",
+    });
+  }
+
   const membership = await prisma.membership.findFirst({
     where: {
       userId: ctx.user.id,
       teamId: organizationId,
       accepted: true,
-      team: {
-        isOrganization: true,
-        tenantLifecycleStatus: "ACTIVE",
-      },
     },
     select: { teamId: true },
   });
 
-  return membership?.teamId ?? null;
+  if (!membership) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "You do not have an accepted membership in this organisation.",
+    });
+  }
+
+  return membership.teamId;
 };
 
 export const getVendorProfileHandler = async ({ ctx }: Ctx) => {
