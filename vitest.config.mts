@@ -124,12 +124,11 @@ export default defineConfig({
 setEnvVariablesThatAreUsedBeforeSetup();
 
 function setEnvVariablesThatAreUsedBeforeSetup() {
-  // We can't set it during tests because it is used as soon as _metadata.ts is imported which happens before tests start running
-  process.env.DAILY_API_KEY = "MOCK_DAILY_API_KEY";
-  // With same env variable, we can test both non org and org booking scenarios
+  // Values needed by modules that read environment variables at import time.
   process.env.NEXT_PUBLIC_WEBAPP_URL = "http://app.cal.local:3000";
-  process.env.KALO_SERVICE_ACCOUNT_ENCRYPTION_KEY =
-    "UNIT_TEST_ENCRYPTION_KEY";
-  process.env.STRIPE_PRIVATE_KEY =
-    process.env.STRIPE_PRIVATE_KEY || "sk_test_dummy_unit_test_key";
+  process.env.KALO_SERVICE_ACCOUNT_ENCRYPTION_KEY = "UNIT_TEST_ENCRYPTION_KEY";
+
+  // Isolated, deterministic test-only key material; never use this outside tests.
+  process.env.KALO_KEYRING_CREDENTIALS_CURRENT = "K1";
+  process.env.KALO_KEYRING_CREDENTIALS_K1 = Buffer.alloc(32, 7).toString("base64url");
 }
