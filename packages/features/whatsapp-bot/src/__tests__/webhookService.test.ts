@@ -88,9 +88,9 @@ describe("WhatsAppWebhookService", () => {
     const sessionsByPhone = new Map<string, UserSessionContext>();
     const mockSessionRepo = {
       whatsAppSession: {
-        findUnique: vi.fn(({ where }: { where: { phone: string } }) =>
+        findUnique: vi.fn(({ where }: { where: { userId_phone: { userId: number; phone: string } } }) =>
           Promise.resolve(
-            sessionsByPhone.has(where.phone) ? { sessionData: sessionsByPhone.get(where.phone) } : null
+            sessionsByPhone.has(where.userId_phone.phone) ? { sessionData: sessionsByPhone.get(where.userId_phone.phone) } : null
           )
         ),
         upsert: vi.fn(
@@ -99,11 +99,11 @@ describe("WhatsAppWebhookService", () => {
             create,
             update,
           }: {
-            where: { phone: string };
+            where: { userId_phone: { userId: number; phone: string } };
             create: { sessionData: UserSessionContext };
             update: { sessionData: UserSessionContext };
           }) => {
-            sessionsByPhone.set(where.phone, update.sessionData ?? create.sessionData);
+            sessionsByPhone.set(where.userId_phone.phone, update.sessionData ?? create.sessionData);
             return Promise.resolve({ id: "s1" });
           }
         ),
@@ -128,7 +128,7 @@ describe("WhatsAppWebhookService", () => {
       initiateStkPush: mockInitiateStkPush,
     });
 
-    const result = await service.handleMessage({ from: "254712345678", body: "Hi" });
+    const result = await service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 });
 
     expect(result.replyText).toContain("Welcome to BarberHub Nairobi");
     expect(result.state).toBe("MAIN_MENU");
@@ -166,11 +166,11 @@ describe("WhatsAppWebhookService", () => {
     });
 
     // Walk through the deposit flow: Hi -> services -> select 1 -> slot 2 -> name
-    await service.handleMessage({ from: "254712345678", body: "Hi" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "2" });
-    const result = await service.handleMessage({ from: "254712345678", body: "Brian Otieno" });
+    await service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "2", vendorUserId: 42 });
+    const result = await service.handleMessage({ from: "254712345678", body: "Brian Otieno", vendorUserId: 42 });
 
     expect(result.stkPushTriggered).toBe(true);
     expect(mockInitiateStkPush).toHaveBeenCalledWith(
@@ -189,6 +189,7 @@ describe("WhatsAppWebhookService", () => {
         checkoutRequestId: "ws_CO_123",
         merchantRequestId: "m-1",
         source: "whatsapp-bot",
+        vendorUserId: 42,
         status: "PENDING",
         // The transaction is recorded atomically with the booking, so the
         // Daraja callback always finds a linked bookingUid.
@@ -256,11 +257,11 @@ describe("WhatsAppWebhookService", () => {
     });
 
     // Walk to ENTERING_NAME with a deposit due, so the push fires.
-    await service.handleMessage({ from: "254712345678", body: "Hi" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "2" });
-    await service.handleMessage({ from: "254712345678", body: "Brian Otieno" });
+    await service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "2", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "Brian Otieno", vendorUserId: 42 });
 
     // The callback handler rejects pushes whose URL lacks the matching secret,
     // so the secret must travel with the registered callback URL.
@@ -300,7 +301,7 @@ describe("WhatsAppWebhookService", () => {
       sessionData: sessionWithDeposit,
     });
 
-    const result = await service.handleMessage({ from: "254712345678", body: "Brian Otieno" });
+    const result = await service.handleMessage({ from: "254712345678", body: "Brian Otieno", vendorUserId: 42 });
 
     expect(result.replyText).toContain("couldn't send the M-Pesa payment prompt");
     expect(result.stkPushTriggered).toBe(false);
@@ -331,12 +332,12 @@ describe("WhatsAppWebhookService", () => {
       initiateStkPush: mockInitiateStkPush,
     });
 
-    await service.handleMessage({ from: "254712345678", body: "Hi" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "2" });
+    await service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "2", vendorUserId: 42 });
     // Must not throw: the customer's prompt already went out.
-    const result = await service.handleMessage({ from: "254712345678", body: "Brian Otieno" });
+    const result = await service.handleMessage({ from: "254712345678", body: "Brian Otieno", vendorUserId: 42 });
 
     expect(result.stkPushTriggered).toBe(true);
     // The transaction is recorded best-effort WITHOUT a booking so the M-Pesa
@@ -383,7 +384,7 @@ describe("WhatsAppWebhookService", () => {
       initiateStkPush: mockInitiateStkPush,
     });
 
-    const result = await service.handleMessage({ from: "254712345678", body: "done" });
+    const result = await service.handleMessage({ from: "254712345678", body: "done", vendorUserId: 42 });
 
     expect(result.replyText).toContain("Payment Not Completed");
     expect(result.replyText).not.toContain("Payment Confirmed");
@@ -428,7 +429,7 @@ describe("WhatsAppWebhookService", () => {
     // unsent), but the persisted session must carry the failure and be pulled
     // back so the next message surfaces it instead of parking in a false
     // CONFIRMED state.
-    const result = await service.handleMessage({ from: "254712345678", body: "done" });
+    const result = await service.handleMessage({ from: "254712345678", body: "done", vendorUserId: 42 });
     expect(result.replyText).toContain("Payment Confirmed");
     expect(result.state).toBe("WAITING_MPESA_STK");
 
@@ -473,7 +474,7 @@ describe("WhatsAppWebhookService", () => {
       initiateStkPush: mockInitiateStkPush,
     });
 
-    const result = await service.handleMessage({ from: "254712345678", body: "hello?" });
+    const result = await service.handleMessage({ from: "254712345678", body: "hello?", vendorUserId: 42 });
 
     const upsert = mockSessionRepo.whatsAppSession.upsert as unknown as ReturnType<typeof vi.fn>;
     const updateData = upsert.mock.calls.at(-1)?.[0].update.sessionData as UserSessionContext;
@@ -513,7 +514,7 @@ describe("WhatsAppWebhookService", () => {
 
     // The state machine moves ENTERING_NAME -> WAITING_MPESA_STK and sets
     // paymentVerified: false for the fresh deposit; that reset must be kept.
-    await service.handleMessage({ from: "254712345678", body: "Jane Wanjiru" });
+    await service.handleMessage({ from: "254712345678", body: "Jane Wanjiru", vendorUserId: 42 });
 
     const upsert = mockSessionRepo.whatsAppSession.upsert as unknown as ReturnType<typeof vi.fn>;
     const updateData = upsert.mock.calls.at(-1)?.[0].update.sessionData as UserSessionContext;
@@ -528,7 +529,7 @@ describe("WhatsAppWebhookService", () => {
       initiateStkPush: mockInitiateStkPush,
     });
 
-    await expect(service.handleMessage({ from: "254712345678", body: "Hi" })).rejects.toThrow(
+    await expect(service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 })).rejects.toThrow(
       /WHATSAPP_DEFAULT_VENDOR_USER_ID/
     );
   });
@@ -557,7 +558,7 @@ describe("WhatsAppWebhookService", () => {
       initiateStkPush: mockInitiateStkPush,
     });
 
-    const result = await service.handleMessage({ from: "254799999999", body: "1" });
+    const result = await service.handleMessage({ from: "254799999999", body: "1", vendorUserId: 7 });
 
     expect(mockPrisma.user.findUnique).toHaveBeenCalledWith(expect.objectContaining({ where: { id: 7 } }));
     expect(result.state).toBe("SELECTING_SERVICE");
@@ -580,12 +581,12 @@ describe("WhatsAppWebhookService", () => {
     });
 
     // Hi -> services -> select 1 (deposit 500) -> slot -> name -> receipt code
-    await service.handleMessage({ from: "254712345678", body: "Hi" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "2" });
-    await service.handleMessage({ from: "254712345678", body: "Brian Otieno" });
-    const result = await service.handleMessage({ from: "254712345678", body: "RCD1234567" });
+    await service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "2", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "Brian Otieno", vendorUserId: 42 });
+    const result = await service.handleMessage({ from: "254712345678", body: "RCD1234567", vendorUserId: 42 });
 
     expect(result.state).toBe("CONFIRMED");
     expect(mockInitiateStkPush).not.toHaveBeenCalled();
@@ -633,11 +634,11 @@ describe("WhatsAppWebhookService", () => {
     });
 
     // Hi -> services -> select 2 (Beard Trim, no deposit) -> slot -> name
-    await service.handleMessage({ from: "254712345678", body: "Hi" });
-    await service.handleMessage({ from: "254712345678", body: "1" });
-    await service.handleMessage({ from: "254712345678", body: "2" });
-    await service.handleMessage({ from: "254712345678", body: "3" });
-    const result = await service.handleMessage({ from: "254712345678", body: "Jane Wanjiru" });
+    await service.handleMessage({ from: "254712345678", body: "Hi", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "1", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "2", vendorUserId: 42 });
+    await service.handleMessage({ from: "254712345678", body: "3", vendorUserId: 42 });
+    const result = await service.handleMessage({ from: "254712345678", body: "Jane Wanjiru", vendorUserId: 42 });
 
     expect(result.state).toBe("CONFIRMED");
     expect(mockInitiateStkPush).not.toHaveBeenCalled();
