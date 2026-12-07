@@ -72,7 +72,7 @@ export const createHandler = async ({ ctx, input }: CreateOptions) => {
     if (!canCreateVendorService(vendorProfile.planSlug, serviceCount)) {
       throw new TRPCError({
         code: "FORBIDDEN",
-        message: "Your current Kalo plan has reached its published service limit. Upgrade your plan to add another service.",
+        message: "Your current Kalo plan has reached its service limit. Upgrade your plan to add another service.",
       });
     }
   }

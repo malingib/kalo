@@ -88,7 +88,7 @@ export const duplicateHandler = async ({ ctx, input }: DuplicateOptions) => {
       }
     }
 
-    if (eventType.userId === ctx.user.id && !eventType.teamId) {
+    if (eventType.userId === ctx.user.id && !eventType.teamId && eventType.parentId === null) {
       const vendorProfile = await prisma.vendorProfile.findUnique({
         where: { userId: ctx.user.id },
         select: { planSlug: true, isApproved: true, isActive: true },

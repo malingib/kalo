@@ -3,6 +3,7 @@ import {
   initiateVendorSubscriptionRenewal,
   initiateWorkspaceSubscriptionRenewal,
 } from "@kalo/features/mpesa/subscriptionService";
+import { VENDOR_GRACE_PERIOD_DAYS } from "@kalo/features/vendor/planEntitlements";
 import prisma from "@kalo/prisma";
 import { NextResponse } from "next/server";
 
@@ -196,7 +197,7 @@ export async function GET(request: Request) {
   );
 
   // Vendor subscriptions receive seven days after the paid period to renew.
-  const graceDeadline = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const graceDeadline = new Date(Date.now() - VENDOR_GRACE_PERIOD_DAYS * 24 * 60 * 60 * 1000);
   const expiredVendorSubscriptions = await prisma.mPesaSubscription.findMany({
     where: { subscriptionType: "VENDOR", status: "PAST_DUE", currentPeriodEnd: { lte: graceDeadline }, userId: { not: null } },
     select: { id: true, userId: true }, take: 100, orderBy: { currentPeriodEnd: "asc" },

@@ -46,6 +46,7 @@ const assertInventoryEntitlement = async (userId: number) => {
 };
 
 export const listInventoryHandler = async ({ ctx }: Ctx) => {
+  await assertInventoryEntitlement(ctx.user.id);
   return prisma.inventoryItem.findMany({
     where: { vendorUserId: ctx.user.id },
     select: ITEM_SELECT,

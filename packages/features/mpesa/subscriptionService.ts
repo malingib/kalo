@@ -313,7 +313,7 @@ export async function startVendorSubscription(input: {
     amountKes: plan.amountKes,
     accountReference: `KALO-${input.userId}`,
     transactionDesc: `Kalo ${plan.name} subscription`,
-    failureStatus: "PAST_DUE",
+    failureStatus: subscription.currentPeriodEnd ? "PAST_DUE" : "PAYMENT_FAILED",
   });
   return { ...result, planSlug, amountKes: plan.amountKes };
 }

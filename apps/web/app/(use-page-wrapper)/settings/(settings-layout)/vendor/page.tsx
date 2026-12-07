@@ -179,9 +179,9 @@ export default function VendorProfileSettingsPage() {
   };
 
   const tabs = [
-    { key: "storefront", label: "🏪 Storefront"  },
-    { key: "mpesa",      label: "💚 M-Pesa"      },
-    { key: "whatsapp",   label: "📱 WhatsApp"    },
+    { key: "storefront", label: "Storefront"  },
+    { key: "mpesa",      label: "M-Pesa"      },
+    { key: "whatsapp",   label: "WhatsApp"    },
     { key: "hours",      label: "Store Hours" },
     { key: "plan",       label: "Subscription" },
   ] as const;
@@ -222,7 +222,7 @@ export default function VendorProfileSettingsPage() {
         {/* ── STOREFRONT TAB ─────────────────────────────── */}
         {activeTab === "storefront" && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">🏪 Storefront Profile</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Storefront Profile</h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Business Name</label>
@@ -279,7 +279,7 @@ export default function VendorProfileSettingsPage() {
         {/* ── M-PESA TAB ─────────────────────────────────── */}
         {activeTab === "mpesa" && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-6">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">💚 M-Pesa Payment Settings</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">M-Pesa Payment Settings</h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
@@ -332,7 +332,7 @@ export default function VendorProfileSettingsPage() {
         {activeTab === "whatsapp" && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-6">
             <div className="flex items-center justify-between">
-              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">📱 WhatsApp Automation</h2>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">WhatsApp Automation</h2>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
@@ -499,7 +499,7 @@ export default function VendorProfileSettingsPage() {
         {/* STORE HOURS TAB */}
         {activeTab === "hours" && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-4">
-            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">🕐 Operating Hours (EAT)</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Operating Hours (EAT)</h2>
             <p className="text-xs text-gray-500">All times are in East Africa Time (Africa/Nairobi, UTC+3).</p>
 
             <div className="space-y-3">

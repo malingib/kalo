@@ -4,7 +4,7 @@
 
 The initial Kalo vendor plans are configured in `packages/features/vendor/planEntitlements.ts`:
 
-| Plan | Monthly price | Published services | Inventory | WhatsApp automation |
+| Plan | Monthly price | Services | Inventory | WhatsApp automation |
 | --- | ---: | ---: | --- | --- |
 | Starter | Free | 3 | No | No |
 | Basic | KES 1,000 | 10 | Yes | No |
