@@ -233,6 +233,7 @@ export class WhatsAppWebhookService {
                 checkoutRequestId,
                 merchantRequestId,
                 source: "whatsapp-bot",
+                vendorUserId: context.vendorUserId,
                 status: "PENDING",
                 ...(booking ? { bookingUid: booking.uid } : {}),
               },
@@ -255,6 +256,7 @@ export class WhatsAppWebhookService {
                 checkoutRequestId,
                 merchantRequestId,
                 source: "whatsapp-bot",
+                vendorUserId: context.vendorUserId,
                 status: "PENDING",
               },
             });
@@ -425,6 +427,7 @@ export class WhatsAppWebhookService {
           metadata: {
             bookingUid: booking.uid,
             source: "whatsapp-bot",
+                vendorUserId: context.vendorUserId,
             payment: paid ? "DEPOSIT_PAID" : "UNPAID",
           },
         },
