@@ -2933,7 +2933,8 @@ model WhatsAppSession {
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
-  @@index([userId])
+  @@unique([userId, phone])
+  @@index([phone])
 }
 
 model WhatsAppMessageLog {
@@ -2949,18 +2950,39 @@ model WhatsAppMessageLog {
   @@index([userId, customerPhone])
 }
 
+// A vendor-owned MobiWave WA connection. Secrets are encrypted at rest and
+// webhookTokenHash is the SHA-256 hash of the opaque URL token.
+model WhatsAppIntegration {
+  id                     String   @id @default(uuid())
+  userId                 Int
+  user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  apiKeyEncrypted        String
+  webhookSecretEncrypted String
+  webhookTokenHash       String   @unique
+  status                 String   @default("ACTIVE")
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  events                 WhatsAppWebhookEvent[]
+
+  @@unique([userId])
+  @@index([status])
+}
+
 // Durable idempotency ledger for inbound MobiWave WA customer webhooks.
 model WhatsAppWebhookEvent {
-  id          String    @id @default(uuid())
-  deliveryId  String    @unique
-  eventType   String
-  status      String    @default("PROCESSING")
-  replyText   String?
-  lastError   String?
-  processedAt DateTime?
-  createdAt   DateTime  @default(now())
-  updatedAt   DateTime  @updatedAt
+  id            String   @id @default(uuid())
+  integrationId String?
+  integration   WhatsAppIntegration? @relation(fields: [integrationId], references: [id], onDelete: Cascade)
+  deliveryId    String
+  eventType     String
+  status        String   @default("PROCESSING")
+  replyText     String?
+  lastError     String?
+  processedAt   DateTime?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 
+  @@unique([integrationId, deliveryId])
   @@index([status, updatedAt])
 }
 
