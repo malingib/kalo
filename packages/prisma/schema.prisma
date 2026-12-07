@@ -672,6 +672,8 @@ model Team {
   organizationBilling       OrganizationBilling?       @relation("OrganizationBilling")
   mpesaSubscriptions        MPesaSubscription[]
   vendorProfile             VendorProfile?
+  inventoryItems           InventoryItem[]
+  receipts                  Receipt[]
   integrationAttributeSyncs IntegrationAttributeSync[]
 
   autoOptInFeatures Boolean @default(false)
@@ -3102,6 +3104,8 @@ model VendorProfile {
 // ─── INVENTORY ────────────────────────────────────────────────────────────────
 model InventoryItem {
   id            String         @id @default(uuid())
+  teamId        Int?
+  team          Team?          @relation(fields: [teamId], references: [id], onDelete: Cascade)
   vendorUserId  Int
   vendorProfile VendorProfile? @relation(fields: [vendorUserId], references: [userId], onDelete: Cascade)
 
@@ -3122,6 +3126,7 @@ model InventoryItem {
   updatedAt    DateTime               @updatedAt
 
   @@index([vendorUserId])
+  @@index([teamId])
   @@index([eventTypeId])
 }
 
@@ -3149,6 +3154,8 @@ model InventoryTransaction {
 // ─── RECEIPTS ─────────────────────────────────────────────────────────────────
 model Receipt {
   id                 String   @id @default(uuid())
+  teamId             Int?
+  team               Team?    @relation(fields: [teamId], references: [id], onDelete: Cascade)
   receiptNumber      String   @unique // e.g. RCP-20260805-0001
   bookingUid         String?
   vendorUserId       Int
@@ -3169,6 +3176,7 @@ model Receipt {
   pdfUrl             String?
 
   @@index([vendorUserId])
+  @@index([teamId])
   @@index([bookingUid])
   @@index([customerPhone])
 }

@@ -5,6 +5,7 @@ import type { Prisma } from "@kalo/prisma/client";
 
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 import type { TCreateReceiptSchema } from "./receipts.schema";
+import { getVendorTenantScope } from "./tenantScope";
 
 type Ctx = { ctx: TRPCAuthedContext };
 type CreateOpts = { ctx: TRPCAuthedContext; input: TCreateReceiptSchema };
@@ -58,8 +59,9 @@ export const listReceiptsHandler = async ({
   ctx: TRPCAuthedContext;
   input: { take: number; skip: number };
 }) => {
+  const scope = await getVendorTenantScope(ctx);
   return prisma.receipt.findMany({
-    where: { vendorUserId: ctx.user.id },
+    where: scope.teamId ? { teamId: scope.teamId } : { vendorUserId: scope.vendorUserId, teamId: null },
     select: RECEIPT_SELECT,
     orderBy: { issuedAt: "desc" },
     take: input.take,
@@ -74,8 +76,9 @@ export const getReceiptHandler = async ({
   ctx: TRPCAuthedContext;
   input: { id: string };
 }) => {
+  const scope = await getVendorTenantScope(ctx);
   const receipt = await prisma.receipt.findFirst({
-    where: { id: input.id, vendorUserId: ctx.user.id },
+    where: scope.teamId ? { id: input.id, teamId: scope.teamId } : { id: input.id, vendorUserId: scope.vendorUserId, teamId: null },
     select: RECEIPT_SELECT,
   });
   if (!receipt) throw new TRPCError({ code: "NOT_FOUND", message: "Receipt not found" });
@@ -83,10 +86,11 @@ export const getReceiptHandler = async ({
 };
 
 export const createReceiptHandler = async ({ ctx, input }: CreateOpts) => {
+  const scope = await getVendorTenantScope(ctx);
   const receipt = await prisma.$transaction(async (tx) => {
     if (input.bookingUid) {
       const booking = await tx.booking.findFirst({
-        where: { uid: input.bookingUid, userId: ctx.user.id },
+        where: { uid: input.bookingUid, ...(scope.teamId ? { eventType: { teamId: scope.teamId } } : { userId: scope.vendorUserId }) },
         select: { uid: true },
       });
       if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found" });
@@ -96,7 +100,8 @@ export const createReceiptHandler = async ({ ctx, input }: CreateOpts) => {
     return tx.receipt.create({
       data: {
         receiptNumber,
-        vendorUserId: ctx.user.id,
+        vendorUserId: scope.vendorUserId,
+        ...(scope.teamId ? { teamId: scope.teamId } : {}),
         bookingUid: input.bookingUid,
         customerPhone: input.customerPhone,
         customerName: input.customerName,
@@ -118,7 +123,7 @@ export const createReceiptHandler = async ({ ctx, input }: CreateOpts) => {
   // Create a PAYMENT_RECEIVED alert for the vendor after the receipt commits.
   await prisma.alert.create({
     data: {
-      userId: ctx.user.id,
+      userId: scope.vendorUserId,
       type: "PAYMENT_RECEIVED",
       channel: "IN_APP",
       title: `Payment Received — ${receipt.receiptNumber}`,

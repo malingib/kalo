@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 
 import prisma from "@kalo/prisma";
 import { getVendorPlan } from "@kalo/features/vendor/planEntitlements";
+import { getVendorTenantScope } from "./tenantScope";
 
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 import type {
@@ -32,23 +33,18 @@ const ITEM_SELECT = {
   updatedAt: true,
 } as const;
 
-const assertInventoryEntitlement = async (userId: number) => {
-  const profile = await prisma.vendorProfile.findUnique({
-    where: { userId },
-    select: { planSlug: true, isApproved: true, isActive: true },
-  });
-  if (!profile || !profile.isApproved || !profile.isActive) {
-    throw new TRPCError({ code: "FORBIDDEN", message: "An active, approved vendor account is required." });
-  }
-  if (!getVendorPlan(profile.planSlug).inventory) {
+const assertInventoryEntitlement = async (ctx: TRPCAuthedContext) => {
+  const scope = await getVendorTenantScope(ctx);
+  if (!getVendorPlan(scope.planSlug).inventory) {
     throw new TRPCError({ code: "FORBIDDEN", message: "Inventory management is available on Basic, Professional and Business plans." });
   }
+  return scope;
 };
 
 export const listInventoryHandler = async ({ ctx }: Ctx) => {
-  await assertInventoryEntitlement(ctx.user.id);
+  const scope = await assertInventoryEntitlement(ctx);
   return prisma.inventoryItem.findMany({
-    where: { vendorUserId: ctx.user.id },
+    where: scope.teamId ? { teamId: scope.teamId } : { vendorUserId: scope.vendorUserId, teamId: null },
     select: ITEM_SELECT,
     orderBy: { name: "asc" },
   });
@@ -57,7 +53,7 @@ export const listInventoryHandler = async ({ ctx }: Ctx) => {
 export const createInventoryItemHandler = async ({ ctx, input }: CreateOpts) => {
   await assertInventoryEntitlement(ctx.user.id);
   return prisma.inventoryItem.create({
-    data: { vendorUserId: ctx.user.id, ...input },
+    data: { vendorUserId: scope.vendorUserId, ...(scope.teamId ? { teamId: scope.teamId } : {}), ...input },
     select: ITEM_SELECT,
   });
 };
@@ -68,7 +64,7 @@ export const updateInventoryItemHandler = async ({ ctx, input }: UpdateOpts) => 
 
   // Ownership guard
   const existing = await prisma.inventoryItem.findFirst({
-    where: { id, vendorUserId: ctx.user.id },
+    where: scope.teamId ? { id, teamId: scope.teamId } : { id, vendorUserId: scope.vendorUserId, teamId: null },
     select: { id: true },
   });
   if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Inventory item not found" });
@@ -85,7 +81,7 @@ export const deleteInventoryItemHandler = async ({
 }) => {
   await assertInventoryEntitlement(ctx.user.id);
   const existing = await prisma.inventoryItem.findFirst({
-    where: { id: input.id, vendorUserId: ctx.user.id },
+    where: scope.teamId ? { id: input.id, teamId: scope.teamId } : { id: input.id, vendorUserId: scope.vendorUserId, teamId: null },
     select: { id: true },
   });
   if (!existing) throw new TRPCError({ code: "NOT_FOUND", message: "Inventory item not found" });
@@ -103,14 +99,14 @@ export const recordStockTransactionHandler = async ({ ctx, input }: TxOpts) => {
       Array<{ id: string; quantity: number; lowStockAlert: number; name: string }>
     >`SELECT "id", "quantity", "lowStockAlert", "name"
       FROM "InventoryItem"
-      WHERE "id" = ${input.itemId} AND "vendorUserId" = ${ctx.user.id}
+      WHERE "id" = ${input.itemId} AND ${scope.teamId ? prisma.$queryRaw`"teamId" = ${scope.teamId}` : prisma.$queryRaw`"vendorUserId" = ${scope.vendorUserId} AND "teamId" IS NULL`}
       FOR UPDATE`;
 
     if (!item) throw new TRPCError({ code: "NOT_FOUND", message: "Inventory item not found" });
 
     if (input.bookingUid) {
       const booking = await tx.booking.findFirst({
-        where: { uid: input.bookingUid, userId: ctx.user.id },
+        where: { uid: input.bookingUid, ...(scope.teamId ? { eventType: { teamId: scope.teamId } } : { userId: scope.vendorUserId }) },
         select: { uid: true },
       });
       if (!booking) throw new TRPCError({ code: "NOT_FOUND", message: "Booking not found" });
@@ -154,7 +150,7 @@ export const recordStockTransactionHandler = async ({ ctx, input }: TxOpts) => {
   if (result.newQuantity <= result.item.lowStockAlert) {
     await prisma.alert.create({
       data: {
-        userId: ctx.user.id,
+        userId: scope.vendorUserId,
         type: "LOW_STOCK",
         channel: "IN_APP",
         title: `Low Stock: ${result.item.name}`,
