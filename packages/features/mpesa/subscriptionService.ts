@@ -3,6 +3,7 @@ import { normalizeKenyanPhone } from "./normalizePhone";
 import { z } from "zod";
 import prisma from "@kalo/prisma";
 import type { AlertType } from "@kalo/prisma/client";
+import { getVendorPlan, getVendorPlanSlug, type VendorPlanSlug } from "@kalo/features/vendor/planEntitlements";
 
 const requiredEnv = (name: string): string => {
   const value = process.env[name];
@@ -215,6 +216,142 @@ export async function startPremiumUsernameSubscription(input: {
     failureStatus: "PAYMENT_FAILED",
   });
 }
+/** Start or upgrade a vendor subscription using the platform Daraja account. */
+export async function startVendorSubscription(input: {
+  userId: number;
+  planSlug: string;
+  phoneNumber: string;
+}) {
+  const planSlug = getVendorPlanSlug(input.planSlug);
+  if (!planSlug) throw new Error("The selected vendor plan is not available");
+  const plan = getVendorPlan(planSlug);
+  const phoneNumber = normalizeKenyanPhone(input.phoneNumber);
+  if (!phoneNumber) throw new Error("A valid Kenyan mobile number is required");
+
+  const vendor = await prisma.vendorProfile.findUnique({
+    where: { userId: input.userId },
+    select: { userId: true },
+  });
+  if (!vendor) throw new Error("Create your vendor profile before selecting a subscription");
+
+  if (plan.amountKes === 0) {
+    await prisma.vendorProfile.update({
+      where: { userId: input.userId },
+      data: { planSlug, isActive: true },
+    });
+    return { status: "ACTIVE" as const, planSlug, amountKes: 0 };
+  }
+
+  const { subscription, transaction } = await prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kalo:mpesa:vendor-subscription'), ${input.userId})`;
+    const existing = await tx.mPesaSubscription.findFirst({
+      where: {
+        userId: input.userId,
+        subscriptionType: "VENDOR",
+        status: { in: ["PENDING", "PAYMENT_PENDING", "RENEWAL_INITIATING", "RECONCILIATION_REQUIRED", "ACTIVE", "PAST_DUE"] },
+      },
+      select: { id: true, status: true },
+    });
+    if (existing && ["PENDING", "PAYMENT_PENDING", "RENEWAL_INITIATING", "RECONCILIATION_REQUIRED"].includes(existing.status)) {
+      throw new Error("A vendor subscription payment is already pending or requires reconciliation");
+    }
+
+    const subscription = existing
+      ? await tx.mPesaSubscription.update({
+          where: { id: existing.id },
+          data: {
+            planName: planSlug,
+            amountKes: plan.amountKes,
+            phoneNumber,
+            status: "PENDING",
+          },
+        })
+      : await tx.mPesaSubscription.create({
+          data: {
+            userId: input.userId,
+            subscriptionType: "VENDOR",
+            planName: planSlug,
+            amountKes: plan.amountKes,
+            phoneNumber,
+            status: "PENDING",
+          },
+        });
+    const transaction = await tx.mPesaTransaction.create({
+      data: {
+        subscriptionId: subscription.id,
+        phoneNumber,
+        amount: plan.amountKes,
+        source: "subscription-payment",
+        status: "INITIATING",
+      },
+    });
+    return { subscription, transaction };
+  });
+
+  const result = await initiateSubscriptionStkPush({
+    subscriptionId: subscription.id,
+    transactionId: transaction.id,
+    phoneNumber,
+    amountKes: plan.amountKes,
+    accountReference: `KALO-${input.userId}`,
+    transactionDesc: `Kalo ${plan.name} subscription`,
+    failureStatus: "PAST_DUE",
+  });
+  return { ...result, planSlug, amountKes: plan.amountKes };
+}
+
+/** Send a user-authorized renewal prompt for a due vendor subscription. */
+export async function initiateVendorSubscriptionRenewal(input: {
+  subscriptionId: string;
+  userId: number;
+}) {
+  const subscription = await prisma.mPesaSubscription.findFirst({
+    where: {
+      id: input.subscriptionId,
+      userId: input.userId,
+      subscriptionType: "VENDOR",
+      status: { in: ["ACTIVE", "PAST_DUE"] },
+    },
+  });
+  if (!subscription) throw new Error("No renewable vendor subscription was found");
+
+  const claimed = await prisma.mPesaSubscription.updateMany({
+    where: { id: subscription.id, userId: input.userId, status: { in: ["ACTIVE", "PAST_DUE"] } },
+    data: { status: "RENEWAL_INITIATING" },
+  });
+  if (claimed.count !== 1) throw new Error("Vendor subscription renewal is already being processed");
+
+  let transaction: { id: string };
+  try {
+    transaction = await prisma.mPesaTransaction.create({
+      data: {
+        subscriptionId: subscription.id,
+        phoneNumber: subscription.phoneNumber,
+        amount: subscription.amountKes,
+        source: "subscription-payment",
+        status: "INITIATING",
+      },
+    });
+  } catch (error) {
+    await prisma.mPesaSubscription.updateMany({
+      where: { id: subscription.id, status: "RENEWAL_INITIATING" },
+      data: { status: "PAST_DUE" },
+    });
+    throw error;
+  }
+
+  const result = await initiateSubscriptionStkPush({
+    subscriptionId: subscription.id,
+    transactionId: transaction.id,
+    phoneNumber: subscription.phoneNumber,
+    amountKes: subscription.amountKes,
+    accountReference: `KALO-${input.userId}`,
+    transactionDesc: "Kalo vendor subscription renewal",
+    failureStatus: "PAST_DUE",
+  });
+  return { ...result, planSlug: getVendorPlanSlug(subscription.planName) as VendorPlanSlug | null };
+}
+
 /** Initiate a user-authorized renewal for an existing subscription. */
 export async function initiatePremiumSubscriptionRenewal(input: {
   subscriptionId: string;
