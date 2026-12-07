@@ -146,11 +146,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   }
 
   let claimed = false;
+  let webhookEventId: string | null = null;
   let replyText: string | null = null;
   try {
-    await prisma.whatsAppWebhookEvent.create({
+    const createdEvent = await prisma.whatsAppWebhookEvent.create({
       data: { integrationId: integration.id, deliveryId, eventType: "message.inbound", status: "PROCESSING" },
+      select: { id: true },
     });
+    webhookEventId = createdEvent.id;
     claimed = true;
   } catch (error) {
     if (!isUniqueConflict(error)) {
@@ -159,7 +162,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const existing = await prisma.whatsAppWebhookEvent.findUnique({
-      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
+      where: { id: webhookEventId! },
     });
     if (!existing) return res.status(503).json({ message: "Webhook event state could not be verified" });
     if (existing.status === "COMPLETED") return res.status(200).json({ status: "duplicate" });
@@ -182,7 +185,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       if (existing.status !== "RECONCILIATION_REQUIRED") {
         await prisma.whatsAppWebhookEvent.updateMany({
-          where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId }, status: existing.status },
+          where: { id: existing.id, integrationId: integration.id, status: existing.status },
           data: {
             status: "RECONCILIATION_REQUIRED",
             lastError: "Processing ended before a reply was persisted; automatic replay is disabled to prevent duplicate booking or payment side effects.",
@@ -193,11 +196,12 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }
 
     const retryClaim = await prisma.whatsAppWebhookEvent.updateMany({
-      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId }, status: existing.status },
+      where: { id: existing.id, integrationId: integration.id, status: existing.status },
       data: { status: "REPLY_READY", lastError: null },
     });
     if (retryClaim.count !== 1) return res.status(202).json({ status: "processing" });
     replyText = savedReply;
+    webhookEventId = existing.id;
     claimed = true;
   }
 
@@ -211,14 +215,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       // Persist the exact reply before sending. A retry after a provider timeout
       // must resend this same payload, not run the booking state machine twice.
       await prisma.whatsAppWebhookEvent.update({
-        where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
+        where: { id: webhookEventId! },
         data: { status: "REPLY_READY", replyText, lastError: null },
       });
     }
 
     await sendText(from, replyText, deliveryId, apiKey);
     await prisma.whatsAppWebhookEvent.update({
-      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
+      where: { id: webhookEventId! },
       data: { status: "COMPLETED", replyText: null, lastError: null, processedAt: new Date() },
     });
     return res.status(200).json({
@@ -228,7 +232,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unknown webhook processing error";
     await prisma.whatsAppWebhookEvent.update({
-      where: { integrationId_deliveryId: { integrationId: integration.id, deliveryId } },
+      where: { id: webhookEventId! },
       data: { status: "FAILED", lastError: message.slice(0, 500) },
     }).catch((persistError) => {
       console.error("Could not persist failed MobiWave WA webhook state.", persistError);
