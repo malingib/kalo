@@ -232,9 +232,27 @@ export async function startVendorSubscription(input: {
   if (!vendor) throw new Error("Create your vendor profile before selecting a subscription");
 
   if (plan.amountKes === 0) {
-    await prisma.vendorProfile.update({
-      where: { userId: input.userId },
-      data: { planSlug, isActive: true },
+    await prisma.$transaction(async (tx) => {
+      const existing = await tx.mPesaSubscription.findFirst({
+        where: { userId: input.userId, subscriptionType: "VENDOR", status: { in: ["PENDING", "PAYMENT_PENDING", "RENEWAL_INITIATING", "RECONCILIATION_REQUIRED"] } },
+        select: { id: true },
+      });
+      if (existing) throw new Error("A vendor subscription payment is pending or requires reconciliation; resolve it before switching to Starter.");
+      await tx.mPesaSubscription.updateMany({
+        where: { userId: input.userId, subscriptionType: "VENDOR", status: { in: ["ACTIVE", "PAST_DUE"] } },
+        data: { status: "CANCELLED" },
+      });
+      const vendorProfile = await tx.vendorProfile.findUnique({
+        where: { userId: input.userId },
+        select: { suspensionReason: true },
+      });
+      await tx.vendorProfile.update({
+        where: { userId: input.userId },
+        data: {
+          planSlug,
+          ...(vendorProfile?.suspensionReason !== "ADMIN" ? { isActive: true, suspensionReason: null } : {}),
+        },
+      });
     });
     return { status: "ACTIVE" as const, planSlug, amountKes: 0 };
   }
