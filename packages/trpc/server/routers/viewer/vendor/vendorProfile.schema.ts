@@ -25,7 +25,16 @@ export const ZUpsertVendorProfileSchema = z.object({
   mpesaPaybill: z.string().max(10).optional().nullable(),
   mpesaAccountName: z.string().max(50).optional().nullable(),
   mpesaPayoutPhone: z.string().max(15).optional().nullable(),
-  // Daraja credentials are platform-managed until encrypted tenant credential storage is available.
+  mpesaShortcode: z.string().trim().regex(/^[0-9]{5,10}$/).optional(),
+  mpesaShortcodeType: z.enum(["PAYBILL", "BUY_GOODS"]).optional(),
+  mpesaPasskey: z.string().trim().min(1).max(256).optional(),
+  smtpHost: z.string().trim().min(1).max(255).optional().nullable(),
+  smtpPort: z.number().int().min(1).max(65535).optional().nullable(),
+  smtpUsername: z.string().max(255).optional().nullable(),
+  smtpPassword: z.string().min(1).max(512).optional(),
+  smtpFromEmail: z.string().email().optional().nullable(),
+  smtpFromName: z.string().max(120).optional().nullable(),
+  smtpSecure: z.boolean().optional(),
 
   // WhatsApp Automation
   whatsappEnabled: z.boolean().optional(),

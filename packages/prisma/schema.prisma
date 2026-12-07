@@ -3032,7 +3032,18 @@ model PlatformSettings {
   // e.g. [{ "slug": "basic", "maxServices": 3, "feePercent": 5 }, ...]
   subscriptionPlans Json?
 
-  // Daraja credentials and callback configuration are supplied as server-only environment variables.
+  platformMpesaShortcode String?
+  platformMpesaShortcodeType String @default("PAYBILL")
+  platformMpesaPasskey String?
+  platformSmtpHost String?
+  platformSmtpPort Int?
+  platformSmtpUsername String?
+  platformSmtpPassword String?
+  platformSmtpFromEmail String?
+  platformSmtpFromName String?
+  platformSmtpSecure Boolean @default(true)
+
+  // Daraja consumer credentials and callback configuration remain server-only environment variables.
 
   // Central WhatsApp Gateway (shared vendor discovery line)
   centralWhatsappPhone   String?
@@ -3079,6 +3090,16 @@ model VendorProfile {
   mpesaPaybill     String?
   mpesaAccountName String? // Name shown to customer when paying
   mpesaPayoutPhone String? // Vendor's M-Pesa number for receiving payouts
+  mpesaShortcode String?
+  mpesaShortcodeType String @default("PAYBILL")
+  mpesaPasskey String?
+  smtpHost String?
+  smtpPort Int?
+  smtpUsername String?
+  smtpPassword String?
+  smtpFromEmail String?
+  smtpFromName String?
+  smtpSecure Boolean @default(true)
   // Daraja credentials are managed centrally by the platform, never stored on vendor profiles.
 
   // WhatsApp Automation Config
