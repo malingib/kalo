@@ -212,6 +212,16 @@ export const getEventTypesFromDB = async (eventTypeId: number) => {
     throw new Error(ErrorCode.EventTypeNotFound);
   }
 
+  if (eventType.userId) {
+    const vendorProfile = await prisma.vendorProfile.findUnique({
+      where: { userId: eventType.userId },
+      select: { isApproved: true, isActive: true },
+    });
+    if (vendorProfile && (!vendorProfile.isApproved || !vendorProfile.isActive)) {
+      throw new Error(ErrorCode.EventTypeNotFound);
+    }
+  }
+
   const { profile, hosts, users, ...restEventType } = eventType;
 
   const isOrgTeamEvent = !!eventType?.team && !!profile?.organizationId;
