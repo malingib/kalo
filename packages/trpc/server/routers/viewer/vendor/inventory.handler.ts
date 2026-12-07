@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 
 import prisma from "@kalo/prisma";
+import { getVendorPlan } from "@kalo/features/vendor/planEntitlements";
 
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 import type {
@@ -31,6 +32,19 @@ const ITEM_SELECT = {
   updatedAt: true,
 } as const;
 
+const assertInventoryEntitlement = async (userId: number) => {
+  const profile = await prisma.vendorProfile.findUnique({
+    where: { userId },
+    select: { planSlug: true, isApproved: true, isActive: true },
+  });
+  if (!profile || !profile.isApproved || !profile.isActive) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "An active, approved vendor account is required." });
+  }
+  if (!getVendorPlan(profile.planSlug).inventory) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Inventory management is available on Basic, Professional and Business plans." });
+  }
+};
+
 export const listInventoryHandler = async ({ ctx }: Ctx) => {
   return prisma.inventoryItem.findMany({
     where: { vendorUserId: ctx.user.id },
@@ -40,6 +54,7 @@ export const listInventoryHandler = async ({ ctx }: Ctx) => {
 };
 
 export const createInventoryItemHandler = async ({ ctx, input }: CreateOpts) => {
+  await assertInventoryEntitlement(ctx.user.id);
   return prisma.inventoryItem.create({
     data: { vendorUserId: ctx.user.id, ...input },
     select: ITEM_SELECT,
@@ -47,6 +62,7 @@ export const createInventoryItemHandler = async ({ ctx, input }: CreateOpts) => 
 };
 
 export const updateInventoryItemHandler = async ({ ctx, input }: UpdateOpts) => {
+  await assertInventoryEntitlement(ctx.user.id);
   const { id, ...data } = input;
 
   // Ownership guard
@@ -66,6 +82,7 @@ export const deleteInventoryItemHandler = async ({
   ctx: TRPCAuthedContext;
   input: { id: string };
 }) => {
+  await assertInventoryEntitlement(ctx.user.id);
   const existing = await prisma.inventoryItem.findFirst({
     where: { id: input.id, vendorUserId: ctx.user.id },
     select: { id: true },
@@ -77,6 +94,7 @@ export const deleteInventoryItemHandler = async ({
 };
 
 export const recordStockTransactionHandler = async ({ ctx, input }: TxOpts) => {
+  await assertInventoryEntitlement(ctx.user.id);
   // Stock movements must serialize on the inventory row. A read followed by an
   // absolute quantity update can otherwise lose a concurrent sale/restock.
   const result = await prisma.$transaction(async (tx) => {
