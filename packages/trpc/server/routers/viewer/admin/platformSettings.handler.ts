@@ -21,6 +21,7 @@ export const getPlatformSettingsHandler = async ({ ctx: _ctx }: GetOptions) => {
       platformMpesaShortcode: true,
       platformMpesaShortcodeType: true,
       platformMpesaPasskey: true,
+      platformSmtpPassword: true,
       platformSmtpHost: true,
       platformSmtpPort: true,
       platformSmtpUsername: true,
@@ -31,10 +32,10 @@ export const getPlatformSettingsHandler = async ({ ctx: _ctx }: GetOptions) => {
     },
   });
 
-  if (existing) return { ...existing, hasPlatformMpesaPasskey: Boolean(existing.platformMpesaPasskey), platformMpesaPasskey: undefined, hasPlatformSmtpPassword: false };
+  if (existing) return { ...existing, hasPlatformMpesaPasskey: Boolean(existing.platformMpesaPasskey), platformMpesaPasskey: undefined, hasPlatformSmtpPassword: Boolean(existing.platformSmtpPassword), platformSmtpPassword: undefined };
 
-  // Seed defaults on first access
-  return prisma.platformSettings.create({
+  // Seed defaults on first access without returning stored secrets.
+  const created = await prisma.platformSettings.create({
     data: {},
     select: {
       id: true,
@@ -50,12 +51,14 @@ export const getPlatformSettingsHandler = async ({ ctx: _ctx }: GetOptions) => {
       platformSmtpHost: true,
       platformSmtpPort: true,
       platformSmtpUsername: true,
+      platformSmtpPassword: true,
       platformSmtpFromEmail: true,
       platformSmtpFromName: true,
       platformSmtpSecure: true,
       updatedAt: true,
     },
   });
+  return { ...created, hasPlatformMpesaPasskey: Boolean(created.platformMpesaPasskey), platformMpesaPasskey: undefined, hasPlatformSmtpPassword: Boolean(created.platformSmtpPassword), platformSmtpPassword: undefined };
 };
 
 export const updatePlatformSettingsHandler = async ({ ctx: _ctx, input }: UpdateOptions) => {
