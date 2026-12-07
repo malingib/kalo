@@ -19,6 +19,7 @@ import {
   ZGetVendorProfileSchema,
   ZUpsertVendorProfileSchema,
   ZUpdateMpesaCredentialsSchema,
+  ZUpdateVendorStatusSchema,
 } from "./vendorProfile.schema";
 
 export const vendorRouter = router({
@@ -48,6 +49,10 @@ export const vendorRouter = router({
   approveVendor: authedAdminProcedure.input(ZApproveVendorSchema).mutation(async (opts) => {
     const { approveVendorHandler } = await import("./vendorProfile.handler");
     return approveVendorHandler(opts);
+  }),
+  updateVendorStatus: authedAdminProcedure.input(ZUpdateVendorStatusSchema).mutation(async (opts) => {
+    const { updateVendorStatusHandler } = await import("./vendorProfile.handler");
+    return updateVendorStatusHandler(opts);
   }),
 
   // ── Inventory ────────────────────────────────────────────────────────────────
