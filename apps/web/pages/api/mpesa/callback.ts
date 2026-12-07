@@ -396,6 +396,14 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
           }
 
           if (isNewOutcome) {
+            // A receipt must belong to the actual booking owner. Reject malformed
+            // legacy bookings before creating any financial record.
+            if (!updatedBooking.userId) {
+              throw new Error(
+                "M-Pesa booking has no vendor owner; receipt creation requires manual reconciliation"
+              );
+            }
+
             // 1. Generate sequential receipt number
             const today = new Date();
             const dateStr =
@@ -431,12 +439,6 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
                 sentViaWhatsapp: isWhatsAppPayment,
               },
             });
-
-            // A receipt must belong to the actual booking owner. Never fall
-            // back to a hard-coded user ID when legacy booking data has no owner.
-            if (!updatedBooking.userId) {
-              throw new Error("M-Pesa booking has no vendor owner; receipt creation requires manual reconciliation");
-            }
 
             // 3. Create PAYMENT_RECEIVED alert for vendor
             if (updatedBooking.userId) {
