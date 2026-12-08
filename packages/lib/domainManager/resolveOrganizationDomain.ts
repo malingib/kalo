@@ -12,12 +12,13 @@ export async function getOrganizationDomainContext(hostHeader?: string | string[
       team: {
         select: {
           slug: true,
+          isOrganization: true,
           tenantLifecycleStatus: true,
         },
       },
     },
   });
-  if (!registration?.team.slug) return null;
+  if (!registration?.team.isOrganization || !registration.team.slug) return null;
 
   return {
     slug: registration.team.slug,
