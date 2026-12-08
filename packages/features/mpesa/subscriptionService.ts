@@ -35,10 +35,11 @@ async function initiateSubscriptionStkPush(input: {
       select: {
         platformMpesaShortcode: true,
         platformMpesaShortcodeType: true,
+        platformMpesaTillNumber: true,
         platformMpesaPasskey: true,
       },
     });
-    if (!platformSettings?.platformMpesaShortcode || !platformSettings.platformMpesaPasskey) {
+    if (!platformSettings?.platformMpesaShortcode || !platformSettings.platformMpesaPasskey || (platformSettings.platformMpesaShortcodeType === "BUY_GOODS" && !platformSettings.platformMpesaTillNumber)) {
       throw new Error("Platform M-Pesa receiving account is not configured");
     }
     const passkey = decryptMpesaSecret(platformSettings.platformMpesaPasskey).plaintext;
