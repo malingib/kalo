@@ -33,9 +33,12 @@ export const registerOrganizationDomainHandler = async ({ ctx, input }: DomainIn
   if (platformHost && (domain === platformHost || domain.endsWith("." + platformHost))) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Use a domain you control, not a Kalo platform hostname." });
   }
-  const existing = await prisma.organizationDomain.findUnique({ where: { domain }, select: { teamId: true } });
+  const existing = await prisma.organizationDomain.findUnique({ where: { domain }, select: { teamId: true, status: true } });
   if (existing && existing.teamId !== teamId) {
     throw new TRPCError({ code: "CONFLICT", message: "This domain is already registered to another workspace." });
+  }
+  if (existing?.status === "ACTIVE") {
+    throw new TRPCError({ code: "CONFLICT", message: "This domain is already verified and connected to this workspace." });
   }
   const token = randomBytes(32).toString("hex");
   const record = await prisma.organizationDomain.upsert({
