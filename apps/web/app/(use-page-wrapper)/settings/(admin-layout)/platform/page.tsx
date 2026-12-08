@@ -28,6 +28,7 @@ export default function PlatformSettingsPage() {
       await utils.viewer.admin.getPlatformSettings.invalidate();
     },
   });
+  const testSmtp = trpc.viewer.admin.testPlatformSmtp.useMutation();
   const [fee, setFee] = useState(3);
   const [requireApproval, setRequireApproval] = useState(true);
   const [centralWaEnabled, setCentralWaEnabled] = useState(false);
@@ -274,6 +275,13 @@ export default function PlatformSettingsPage() {
             <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">From name<input value={smtpFromName} onChange={(e) => setSmtpFromName(e.target.value)} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
           </div>
           <label className="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={smtpSecure} onChange={(e) => setSmtpSecure(e.target.checked)} /> Use implicit TLS (typically port 465)</label>
+          {testSmtp.isSuccess && <p role="status" className="text-sm text-green-700">Test email delivered to {testSmtp.data.recipient}.</p>}
+          {testSmtp.isError && <p role="alert" className="text-sm text-red-600">{testSmtp.error.message}</p>}
+          <div className="flex justify-end">
+            <button type="button" onClick={() => testSmtp.mutate()} disabled={testSmtp.isPending || settingsQuery.isLoading} className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-800 disabled:opacity-50 dark:border-gray-600 dark:text-gray-100">
+              {testSmtp.isPending ? "Testing SMTP…" : "Send test email to my account"}
+            </button>
+          </div>
         </section>
 
         {/* ── Central WhatsApp Gateway ───────────────────── */}
