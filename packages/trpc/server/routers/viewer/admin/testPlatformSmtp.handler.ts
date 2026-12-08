@@ -25,6 +25,9 @@ export const testPlatformSmtpHandler = async ({ ctx }: { ctx: TRPCAuthedContext 
   if (!settings?.platformSmtpHost || !settings.platformSmtpFromEmail) {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Complete the platform SMTP host and sender email first." });
   }
+  if (settings.platformSmtpUsername && !settings.platformSmtpPassword) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Save the SMTP password for this authenticated account before testing delivery." });
+  }
 
   let password: string | undefined;
   try {
