@@ -26,6 +26,16 @@ export const createOrUpdateMemberships = async ({
       ? team.organizationSettings
       : (team.parent?.organizationSettings ?? null);
 
+    if (organizationId) {
+      const organization = await tx.team.findUnique({
+        where: { id: organizationId },
+        select: { tenantLifecycleStatus: true },
+      });
+      if (!organization || organization.tenantLifecycleStatus !== "ACTIVE") {
+        throw new Error("This organisation is not accepting new memberships.");
+      }
+    }
+
     // Create profile if user is joining an organization context (either directly or via sub-team)
     if (organizationId) {
       const dbUser = await tx.user.findUnique({
