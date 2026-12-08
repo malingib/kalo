@@ -4,6 +4,7 @@ import { z } from "zod";
 import prisma from "@kalo/prisma";
 import type { AlertType } from "@kalo/prisma/client";
 import { getVendorPlan, getVendorPlanSlug, type VendorPlanSlug } from "@kalo/features/vendor/planEntitlements";
+import { decryptMpesaSecret } from "./credentials";
 
 const requiredEnv = (name: string): string => {
   const value = process.env[name];
@@ -28,11 +29,30 @@ async function initiateSubscriptionStkPush(input: {
 }) {
   let response: Awaited<ReturnType<typeof DarajaClient.initiateStkPush>>;
   try {
+    // Platform subscription collection must use Platform Owner receiving settings,
+    // never a tenant's booking-payment shortcode or credentials.
+    const platformSettings = await prisma.platformSettings.findFirst({
+      select: {
+        platformMpesaShortcode: true,
+        platformMpesaShortcodeType: true,
+        platformMpesaPasskey: true,
+      },
+    });
+    if (!platformSettings?.platformMpesaShortcode || !platformSettings.platformMpesaPasskey) {
+      throw new Error("Platform M-Pesa receiving account is not configured");
+    }
+    const passkey = decryptMpesaSecret(platformSettings.platformMpesaPasskey).plaintext;
     response = await DarajaClient.initiateStkPush({
       consumerKey: requiredEnv("DARAJA_CONSUMER_KEY"),
       consumerSecret: requiredEnv("DARAJA_CONSUMER_SECRET"),
-      businessShortCode: requiredEnv("DARAJA_SHORTCODE"),
-      passkey: requiredEnv("DARAJA_PASSKEY"),
+      businessShortCode: platformSettings.platformMpesaShortcode,
+      transactionType: platformSettings.platformMpesaShortcodeType === "BUY_GOODS"
+        ? "CustomerBuyGoodsOnline"
+        : "CustomerPayBillOnline",
+      partyB: platformSettings.platformMpesaShortcodeType === "BUY_GOODS"
+        ? platformSettings.platformMpesaShortcode
+        : undefined,
+      passkey,
       phoneNumber: input.phoneNumber,
       amount: input.amountKes,
       accountReference: input.accountReference,
