@@ -88,7 +88,8 @@ const _createBooking = async ({
     bookingAndAssociatedData,
     originalRescheduledBooking,
     eventType.paymentAppData,
-    eventType.organizerUser
+    eventType.organizerUser,
+    eventType.id
   );
 
   await invalidateSlotsCache(eventType.id);
@@ -102,7 +103,8 @@ async function saveBooking(
   bookingAndAssociatedData: ReturnType<typeof buildNewBookingData>,
   originalRescheduledBooking: OriginalRescheduledBooking,
   paymentAppData: PaymentAppData,
-  organizerUser: CreateBookingParams["eventType"]["organizerUser"]
+  organizerUser: CreateBookingParams["eventType"]["organizerUser"],
+  eventTypeId: EventTypeId
 ) {
   const { newBookingData, originalBookingUpdateDataForCancellation } = bookingAndAssociatedData;
   const createBookingObj = {
@@ -146,6 +148,33 @@ async function saveBooking(
   }
 
   return prisma.$transaction(async (tx) => {
+    if (eventTypeId) {
+      // Lock the owning organisation row until the booking write commits. This
+      // closes the race where a tenant is suspended after the earlier resolver check.
+      const tenantRows = await tx.$queryRaw<Array<{ tenantLifecycleStatus: string }>>`
+        WITH tenant_ids AS (
+          SELECT CASE WHEN workspace."isOrganization" THEN workspace."id" ELSE workspace."parentId" END AS "id"
+          FROM "EventType" event_type
+          JOIN "Team" workspace ON workspace."id" = event_type."teamId"
+          WHERE event_type."id" = ${eventTypeId}
+          UNION
+          SELECT profile."organizationId" AS "id"
+          FROM "EventType" event_type
+          JOIN "Profile" profile ON profile."userId" = event_type."userId"
+          WHERE event_type."id" = ${eventTypeId}
+            AND profile."organizationId" IS NOT NULL
+        )
+        SELECT tenant."tenantLifecycleStatus"::TEXT AS "tenantLifecycleStatus"
+        FROM "Team" tenant
+        WHERE tenant."isOrganization" = TRUE
+          AND tenant."id" IN (SELECT "id" FROM tenant_ids WHERE "id" IS NOT NULL)
+        FOR SHARE
+      `;
+      if (tenantRows.some((tenant) => tenant.tenantLifecycleStatus !== "ACTIVE")) {
+        throw new Error("EventTypeNotFound");
+      }
+    }
+
     if (originalBookingUpdateDataForCancellation) {
       await tx.booking.update(originalBookingUpdateDataForCancellation);
     }
