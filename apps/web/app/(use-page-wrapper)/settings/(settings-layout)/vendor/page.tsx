@@ -60,7 +60,11 @@ export default function VendorProfileSettingsPage() {
   const [hours, setHours]                 = useState<Day[]>(DAYS);
 
   const [saved, setSaved]                 = useState(false);
-  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "email" | "domains" | "whatsapp" | "hours" | "plan">("storefront");
+  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "email" | "domains" | "whatsapp" | "hours" | "plan" | "staff">("storefront");
+  const [staffEmail, setStaffEmail] = useState("");
+  const [staffRole, setStaffRole] = useState<"ADMIN" | "MEMBER">("MEMBER");
+  const staffQuery = trpc.viewer.vendor.listTenantStaff.useQuery(undefined, { enabled: activeTab === "staff" });
+  const inviteStaff = trpc.viewer.vendor.inviteTenantStaff.useMutation({ onSuccess: async () => { setStaffEmail(""); await staffQuery.refetch(); } });
   const [domainInput, setDomainInput] = useState("");
   const [domainVerification, setDomainVerification] = useState<{ name: string; value: string; domain: string; dnsType: string; dnsValue: string } | null>(null);
   const domainsQuery = trpc.viewer.vendor.listOrganizationDomains.useQuery(undefined, { enabled: profileQuery.isSuccess });
@@ -217,6 +221,7 @@ export default function VendorProfileSettingsPage() {
     { key: "mpesa",      label: "M-Pesa"      },
     { key: "email",      label: "Email"       },
     { key: "domains",    label: "Domains"     },
+    { key: "staff",      label: "Staff"       },
     { key: "whatsapp",   label: "WhatsApp"    },
     { key: "hours",      label: "Store Hours" },
     { key: "plan",       label: "Subscription" },
@@ -535,6 +540,22 @@ export default function VendorProfileSettingsPage() {
                 {!domainsQuery.data?.length && <p className="py-3 text-sm text-gray-500">No custom domains registered.</p>}
               </div>
             )}
+          </div>
+        )}
+
+        {/* STAFF TAB */}
+        {activeTab === "staff" && (
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-5">
+            <div><h2 className="text-lg font-semibold text-gray-900 dark:text-white">Staff and access</h2><p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Invite staff to this organisation. Invitations expire after seven days and can only be accepted by the invited email account.</p></div>
+            <form className="grid gap-3 sm:grid-cols-[1fr_150px_auto]" onSubmit={(event) => { event.preventDefault(); inviteStaff.mutate({ email: staffEmail.trim(), role: staffRole }); }}>
+              <input type="email" required value={staffEmail} onChange={(event) => setStaffEmail(event.target.value)} placeholder="staff@example.com" className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white" />
+              <select value={staffRole} onChange={(event) => setStaffRole(event.target.value as "ADMIN" | "MEMBER")} className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm dark:border-gray-600 dark:bg-gray-700 dark:text-white"><option value="MEMBER">Member</option><option value="ADMIN">Administrator</option></select>
+              <button type="submit" disabled={inviteStaff.isPending || !staffEmail.trim()} className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black">{inviteStaff.isPending ? "Sending…" : "Send invitation"}</button>
+            </form>
+            {inviteStaff.isError && <p role="alert" className="text-sm text-red-600">{inviteStaff.error.message}</p>}
+            {staffQuery.isError && <p role="alert" className="text-sm text-red-600">{staffQuery.error.message}</p>}
+            <div><h3 className="font-medium text-gray-900 dark:text-white">Workspace members</h3>{staffQuery.isLoading ? <p className="py-2 text-sm text-gray-500">Loading members…</p> : <div className="divide-y divide-gray-200 dark:divide-gray-700">{staffQuery.data?.members.map((member) => <div key={member.id} className="flex items-center justify-between gap-3 py-3 text-sm"><div><p className="font-medium text-gray-900 dark:text-white">{member.user.name || member.user.email}</p><p className="text-xs text-gray-500">{member.user.email}</p></div><span className="text-xs text-gray-500">{member.role} · {member.accepted ? "Active" : "Invited"}</span></div>)}</div>}</div>
+            <div><h3 className="font-medium text-gray-900 dark:text-white">Pending invitations</h3>{staffQuery.data?.invitations.length ? staffQuery.data.invitations.map((invite) => <div key={invite.id} className="flex items-center justify-between py-2 text-sm"><span>{invite.email} · {invite.role}</span><span className="text-xs text-gray-500">Expires {new Date(invite.expires).toLocaleDateString()}</span></div>) : <p className="py-2 text-sm text-gray-500">No pending invitations.</p>}</div>
           </div>
         )}
 

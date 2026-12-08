@@ -14,6 +14,7 @@ import {
   ZUpdateInventoryItemSchema,
 } from "./inventory.schema";
 import { ZCreateReceiptSchema, ZGetReceiptSchema, ZListReceiptsSchema } from "./receipts.schema";
+import { ZInviteTenantStaffSchema, ZAcceptTenantInviteSchema } from "./tenantInvitations.schema";
 import {
   ZOrganizationDomainSchema,
   ZRegisterOrganizationDomainSchema,
@@ -28,6 +29,19 @@ import {
 } from "./vendorProfile.schema";
 
 export const vendorRouter = router({
+  listTenantStaff: authedProcedure.query(async (opts) => {
+    const { listTenantStaffHandler } = await import("./tenantInvitations.handler");
+    return listTenantStaffHandler(opts);
+  }),
+  inviteTenantStaff: authedProcedure.input(ZInviteTenantStaffSchema).mutation(async (opts) => {
+    const { inviteTenantStaffHandler } = await import("./tenantInvitations.handler");
+    return inviteTenantStaffHandler(opts);
+  }),
+  acceptTenantInvite: authedProcedure.input(ZAcceptTenantInviteSchema).mutation(async (opts) => {
+    const { acceptTenantInviteHandler } = await import("./tenantInvitations.handler");
+    return acceptTenantInviteHandler(opts);
+  }),
+
   // ── Profile ─────────────────────────────────────────────────────────────────
   getProfile: authedProcedure.input(ZGetVendorProfileSchema).query(async (opts) => {
     const { getVendorProfileHandler } = await import("./vendorProfile.handler");
