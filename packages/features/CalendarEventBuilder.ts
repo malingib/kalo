@@ -143,8 +143,17 @@ export class CalendarEventBuilder {
       : undefined;
     const appsStatus: AppsStatus[] = [];
 
-    const organizationId = user.profiles?.[0]?.organizationId ?? null;
-    const bookerUrl = await getBookerBaseUrl(eventType.team?.parentId ?? organizationId);
+    const teamOrganizationId = eventType.team
+      ? (eventType.team.isOrganization ? eventType.team.id : eventType.team.parentId)
+      : null;
+    const legacyProfileOrganizationIds = (user.profiles ?? [])
+      .map((profile) => profile.organizationId)
+      .filter((id): id is number => id !== null);
+    const organizationId =
+      teamOrganizationId ??
+      eventType.profile?.organizationId ??
+      (legacyProfileOrganizationIds.length === 1 ? legacyProfileOrganizationIds[0] : null);
+    const bookerUrl = await getBookerBaseUrl(organizationId);
 
     const parsedBookingResponses = bookingResponsesSchema.safeParse(responses);
     const bookingResponses = parsedBookingResponses.success ? parsedBookingResponses.data : null;

@@ -250,10 +250,12 @@ const selectStatementToGetBookingForCalEventBuilder = {
       bookingFields: true,
       metadata: true,
       eventName: true,
+      profile: { select: { organizationId: true } },
       team: {
         select: {
           id: true,
           name: true,
+          isOrganization: true,
           parentId: true,
           hideBranding: true,
           parent: { select: { hideBranding: true } },
