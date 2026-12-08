@@ -84,16 +84,16 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
 
   prismockInstance = new PrismockClientClass();
 
-  if (!prismockInstance.$queryRaw) {
-    Object.defineProperty(prismockInstance, "$queryRaw", {
-      value: async () => {
-        throw new Error("$queryRaw is not implemented in prismock. Use vi.spyOn to mock it in your test.");
-      },
-      writable: true,
-      configurable: true,
-      enumerable: false,
-    });
-  }
+  // Prismock cannot execute raw SQL. Booking tests use fixtures without tenant lifecycle
+  // records by default, so model the raw tenant lookup as an empty result. Tests that
+  // exercise tenant suspension/archive must override $queryRaw with vi.spyOn and assert
+  // that the booking write is rejected.
+  Object.defineProperty(prismockInstance, "$queryRaw", {
+    value: async () => [],
+    writable: true,
+    configurable: true,
+    enumerable: false,
+  });
 
   return {
     default: prismaMockProxy,
