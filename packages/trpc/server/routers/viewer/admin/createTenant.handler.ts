@@ -20,6 +20,9 @@ const createTenantHandler = async ({ ctx, input }: Options) => {
     if (owner.organizationId) throw new TRPCError({ code: "CONFLICT", message: "This account is already assigned to an organisation. Transfer or resolve its current organisation first." });
 
     const baseSlug = slugify(input.slug?.trim() || input.name).slice(0, 50) || "workspace";
+    // Serialize tenant slug allocation so concurrent Platform Owner provisioning
+    // requests cannot reserve the same root organisation slug.
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kalo:tenant:create'), hashtext(${baseSlug}))`;
     let slug = baseSlug;
     for (let suffix = 2; suffix <= 100; suffix++) {
       const existing = await tx.team.findFirst({ where: { slug, parentId: null }, select: { id: true } });
