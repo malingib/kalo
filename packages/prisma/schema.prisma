@@ -578,6 +578,14 @@ enum TenantLifecycleStatus {
   ARCHIVED
 }
 
+enum OrganizationDomainStatus {
+  PENDING_VERIFICATION
+  VERIFIED
+  ACTIVE
+  FAILED
+  REMOVED
+}
+
 model Team {
   id                     Int                     @id @default(autoincrement())
   tenantLifecycleStatus TenantLifecycleStatus @default(ACTIVE)
@@ -671,6 +679,7 @@ model Team {
   teamBilling               TeamBilling?               @relation("TeamBilling")
   organizationBilling       OrganizationBilling?       @relation("OrganizationBilling")
   mpesaSubscriptions        MPesaSubscription[]
+  organizationDomains       OrganizationDomain[]
   vendorProfile             VendorProfile?
   inventoryItems           InventoryItem[]
   receipts                  Receipt[]
@@ -699,6 +708,24 @@ model TenantLifecycleAudit {
 
   @@index([teamId, createdAt])
   @@index([actorUserId, createdAt])
+}
+
+model OrganizationDomain {
+  id                    String                   @id @default(cuid())
+  teamId                Int
+  team                  Team                     @relation(fields: [teamId], references: [id], onDelete: Restrict)
+  domain                String                   @unique
+  status                OrganizationDomainStatus @default(PENDING_VERIFICATION)
+  verificationTokenHash String
+  verifiedAt            DateTime?
+  activatedAt           DateTime?
+  isPrimary             Boolean                  @default(false)
+  lastError             String?
+  createdAt             DateTime                 @default(now())
+  updatedAt             DateTime                 @updatedAt
+
+  @@index([teamId, status])
+  @@index([teamId, isPrimary])
 }
 
 model CreditBalance {
