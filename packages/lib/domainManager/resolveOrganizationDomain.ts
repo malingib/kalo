@@ -1,24 +1,27 @@
 import prisma from "@kalo/prisma";
 
-/** Resolve an active, verified custom hostname to its owning organisation slug. */
-export async function getOrganizationSlugForDomain(hostHeader?: string | string[]) {
+export async function getOrganizationDomainContext(hostHeader?: string | string[]) {
   const rawHost = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
   const host = rawHost?.split(":")[0]?.trim().toLowerCase();
   if (!host) return null;
 
-  const registration = await prisma.organizationDomain.findFirst({
-    where: {
-      domain: host,
-      status: "ACTIVE",
+  const registration = await prisma.organizationDomain.findUnique({
+    where: { domain: host },
+    select: {
+      status: true,
       team: {
-        isOrganization: true,
-        tenantLifecycleStatus: "ACTIVE",
+        select: {
+          slug: true,
+          tenantLifecycleStatus: true,
+        },
       },
     },
-    select: {
-      team: { select: { slug: true } },
-    },
   });
+  if (!registration?.team.slug) return null;
 
-  return registration?.team.slug ?? null;
+  return {
+    slug: registration.team.slug,
+    domainStatus: registration.status,
+    tenantLifecycleStatus: registration.team.tenantLifecycleStatus,
+  };
 }
