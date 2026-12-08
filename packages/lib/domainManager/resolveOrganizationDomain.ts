@@ -3,7 +3,7 @@ import prisma from "@kalo/prisma";
 /** Resolve an active, verified custom hostname to its owning organisation slug. */
 export async function getOrganizationSlugForDomain(hostHeader?: string | string[]) {
   const rawHost = Array.isArray(hostHeader) ? hostHeader[0] : hostHeader;
-  const host = rawHost?.split(":")[0]?.trim().toLowerCase().replace(/^www\./, "");
+  const host = rawHost?.split(":")[0]?.trim().toLowerCase();
   if (!host) return null;
 
   const registration = await prisma.organizationDomain.findFirst({
