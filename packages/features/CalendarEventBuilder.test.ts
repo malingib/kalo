@@ -754,6 +754,7 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: { organizationId: 42 },
           team: null,
           users: [],
           hosts: [],
@@ -775,6 +776,7 @@ describe("CalendarEventBuilder", () => {
         expect(builtEvent.location).toBe("Conference Room A");
         expect(builtEvent.type).toBe("test-event");
         expect(builtEvent.eventTypeId).toBe(100);
+        expect(builtEvent.organizationId).toBe(42);
         expect(builtEvent.organizer.name).toBe("Organizer Name");
         expect(builtEvent.organizer.email).toBe("organizer@example.com");
         expect(builtEvent.attendees).toHaveLength(1);
@@ -839,6 +841,7 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: null,
           team: null,
           users: [],
           hosts: [],
@@ -947,7 +950,9 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: null,
           team: {
+            isOrganization: false,
             id: 10,
             name: "Engineering Team",
             parentId: null,
@@ -1081,6 +1086,7 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: null,
           team: null,
           users: [],
           hosts: [],
@@ -1159,6 +1165,7 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: null,
           team: null,
           users: [],
           hosts: [],
@@ -1255,6 +1262,7 @@ describe("CalendarEventBuilder", () => {
           ],
           metadata: null,
           eventName: null,
+          profile: null,
           team: null,
           users: [],
           hosts: [],
@@ -1339,6 +1347,7 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: null,
           team: null,
           users: [],
           hosts: [],
@@ -1454,6 +1463,7 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: null,
           team: null,
           users: [],
           hosts: [],
@@ -1599,6 +1609,7 @@ describe("CalendarEventBuilder", () => {
           ],
           metadata: null,
           eventName: null,
+          profile: null,
           team: {
             id: 50,
             name: "Engineering Team",
@@ -1841,6 +1852,7 @@ describe("CalendarEventBuilder", () => {
           bookingFields: [],
           metadata: null,
           eventName: null,
+          profile: null,
           team: null,
           users: [],
           hosts: [],
