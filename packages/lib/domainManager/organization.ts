@@ -46,13 +46,21 @@ export const createDomain = async (slug: string) => {
 };
 
 export const renameDomain = async (oldSlug: string | null, newSlug: string) => {
-  // First create new domain so that if it fails we still have the old domain
-  await createDomain(newSlug);
-  if (oldSlug) {
+  // Never remove the currently working domain unless the replacement is confirmed.
+  // createDomain can return false when one of the configured providers fails.
+  const replacementCreated = await createDomain(newSlug);
+  if (!replacementCreated) {
+    throw new Error(`Could not configure replacement domain for organisation slug: ${newSlug}`);
+  }
+
+  if (oldSlug && oldSlug !== newSlug) {
     try {
-      await deleteDomain(oldSlug);
+      const oldDomainDeleted = await deleteDomain(oldSlug);
+      if (!oldDomainDeleted) {
+        log.error(`renameDomain: Replacement domain ${newSlug} is active, but old domain ${oldSlug} still needs manual cleanup`);
+      }
     } catch (_e) {
-      log.error(`renameDomain: Failed to delete old domain ${oldSlug}. Do a manual deletion if needed`);
+      log.error(`renameDomain: Replacement domain ${newSlug} is active, but failed to delete old domain ${oldSlug}. Do a manual deletion if needed`);
     }
   }
 };
