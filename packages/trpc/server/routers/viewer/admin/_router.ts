@@ -15,6 +15,7 @@ import { watchlistRouter } from "./watchlist/_router";
 import { ZGetPlatformSettingsSchema, ZUpdatePlatformSettingsSchema } from "./platformSettings.schema";
 import { ZGetTenantLifecycleAuditSchema, ZTransitionTenantLifecycleSchema } from "./tenantLifecycle.schema";
 import { ZListTenantLifecycleSchema } from "./listTenantLifecycle.schema";
+import { ZAssignTenantOwnerSchema } from "./assignTenantOwner.schema";
 
 const NAMESPACE = "admin";
 
@@ -89,6 +90,10 @@ export const adminRouter = router({
   }),
   transitionTenantLifecycle: authedAdminProcedure.input(ZTransitionTenantLifecycleSchema).mutation(async (opts) => {
     const { default: handler } = await import("./transitionTenantLifecycle.handler");
+    return handler(opts);
+  }),
+  assignTenantOwner: authedAdminProcedure.input(ZAssignTenantOwnerSchema).mutation(async (opts) => {
+    const { default: handler } = await import("./assignTenantOwner.handler");
     return handler(opts);
   }),
   getTenantLifecycleAudit: authedAdminProcedure.input(ZGetTenantLifecycleAuditSchema).query(async (opts) => {
