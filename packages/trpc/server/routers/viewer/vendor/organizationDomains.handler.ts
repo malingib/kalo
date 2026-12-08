@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "node:crypto";
-import { resolveTxt } from "node:dns/promises";
+import { resolve4, resolveCname, resolveTxt } from "node:dns/promises";
 import { TRPCError } from "@trpc/server";
 import prisma from "@kalo/prisma";
 import { createDomain as attachVercelDomain, deleteDomain as detachVercelDomain } from "@kalo/lib/domainManager/deploymentServices/vercel";
@@ -9,6 +9,15 @@ import { assertTenantProfileAdmin, getActiveTenantTeamId } from "./vendorProfile
 type Ctx = { ctx: TRPCAuthedContext };
 type DomainInput = Ctx & { input: { domain: string } };
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
+
+export async function isVercelDomainRouted(domain: string): Promise<boolean> {
+  const [addresses, aliases] = await Promise.allSettled([resolve4(domain), resolveCname(domain)]);
+  const hasVercelARecord = addresses.status === "fulfilled" && addresses.value.includes("76.76.21.21");
+  const hasVercelCname = aliases.status === "fulfilled" && aliases.value.some(
+    (alias) => alias.replace(/\\.$/, "").toLowerCase() === "cname.vercel-dns.com"
+  );
+  return hasVercelARecord || hasVercelCname;
+}
 
 const getTeamId = async (ctx: TRPCAuthedContext) => {
   const teamId = await getActiveTenantTeamId(ctx);
@@ -50,9 +59,7 @@ export const registerOrganizationDomainHandler = async ({ ctx, input }: DomainIn
   return {
     ...record,
     verification: { type: "TXT", name: "_kalo-verification." + domain, value: token },
-    dnsRecord: domain.split(".").length > 2
-      ? { type: "CNAME", value: "cname.vercel-dns.com" }
-      : { type: "A", value: "76.76.21.21" },
+    dnsRecord: { type: "A (apex) / CNAME (subdomain)", value: "76.76.21.21 (apex) or cname.vercel-dns.com (subdomain)" },
   };
 };
 
@@ -78,6 +85,13 @@ export const verifyOrganizationDomainHandler = async ({ ctx, input }: DomainInpu
       where: { id: record.id },
       data: { status: "VERIFIED", verifiedAt: new Date(), lastError: null },
     });
+  }
+  if (!(await isVercelDomainRouted(domain))) {
+    await prisma.organizationDomain.update({
+      where: { id: record.id },
+      data: { status: "VERIFIED", lastError: "Ownership verified. Point the apex A record to 76.76.21.21 or the subdomain CNAME to cname.vercel-dns.com, then retry." },
+    });
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Domain ownership is verified, but DNS is not yet pointing to Kalo. Configure the Vercel A or CNAME record and retry." });
   }
   try {
     if (!(await attachVercelDomain(domain))) throw new Error("Hosting provider did not confirm project attachment");
