@@ -144,6 +144,7 @@ function createMockPaymentService(_credentials?: unknown) {
   };
 }
 
-vi.mock("@kalo/app-store/mpesa/lib/PaymentService", () => ({
+vi.mock("@kalo/app-store/mpesa/lib/PaymentService", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@kalo/app-store/mpesa/lib/PaymentService")>()),
   BuildPaymentService: createMockPaymentService,
 }));
