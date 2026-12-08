@@ -191,6 +191,7 @@ export default function TenantLifecycleView() {
             <div><p className="text-subtle">Subscription</p><p className="font-medium">{supportSnapshot.data.subscription ? `${supportSnapshot.data.subscription.planName} · ${supportSnapshot.data.subscription.status} · KES ${supportSnapshot.data.subscription.amountKes}` : "No subscription record"}</p></div>
             <div><p className="text-subtle">Domains</p><p className="font-medium">{supportSnapshot.data.domains.length ? supportSnapshot.data.domains.map((domain) => `${domain.domain} (${domain.status})`).join(", ") : "No custom domains"}</p></div>
             <div className="sm:col-span-2"><p className="text-subtle">Staff</p>{supportSnapshot.data.members.map((member) => <p key={member.user.id}>{member.user.name || member.user.email} · {member.user.email} · {member.role}</p>)}</div>
+            <div className="sm:col-span-2"><p className="text-subtle">Pending staff invitations</p>{supportSnapshot.data.invitations.length ? supportSnapshot.data.invitations.map((invite) => <p key={invite.email}>{invite.email} · {invite.role} · expires {new Date(invite.expires).toLocaleString()}</p>) : <p className="text-subtle">None</p>}</div>
           </div> : null}
           {supportSnapshot.data ? <div className="flex flex-wrap gap-2">
             <button

@@ -56,6 +56,11 @@ const getTenantSupportSnapshotHandler = async ({ input }: Options) => {
       })
     : null;
   const workspaceSubscription = tenant.mpesaSubscriptions[0] ?? null;
+  const pendingInvitations = await prisma.verificationToken.findMany({
+    where: { teamId: tenant.id, identifier: { startsWith: "kalo-tenant-invite:" }, expires: { gt: new Date() } },
+    select: { identifier: true, expires: true },
+    orderBy: { expires: "asc" },
+  });
   return {
     id: tenant.id,
     name: tenant.name,
@@ -66,6 +71,10 @@ const getTenantSupportSnapshotHandler = async ({ input }: Options) => {
     archivedAt: tenant.tenantArchivedAt,
     createdAt: tenant.createdAt,
     members: tenant.members,
+    invitations: pendingInvitations.map((invite) => {
+      const [email, role] = invite.identifier.slice("kalo-tenant-invite:".length).split(":");
+      return { email, role, expires: invite.expires };
+    }),
     domains: tenant.organizationDomains,
     subscription: workspaceSubscription ?? vendorPlanSubscription,
     configuration: {
