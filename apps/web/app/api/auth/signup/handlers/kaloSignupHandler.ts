@@ -152,7 +152,10 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
         tenantLifecycleStatus: true,
       },
     });
-    if (team) {
+    if (!team) {
+      return NextResponse.json({ message: "This invitation is no longer valid." }, { status: 404 });
+    }
+    {
       const organizationId = team.isOrganization ? team.id : (team.parent?.id ?? null);
       const tenantStatus = team.isOrganization
         ? team.tenantLifecycleStatus
