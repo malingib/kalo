@@ -56,7 +56,15 @@ export class PaymentService implements IAbstractPaymentService {
         eventType: {
           select: {
             teamId: true,
-            team: { select: { id: true, isOrganization: true, parentId: true } },
+            team: {
+              select: {
+                id: true,
+                isOrganization: true,
+                parentId: true,
+                tenantLifecycleStatus: true,
+                parent: { select: { id: true, isOrganization: true, tenantLifecycleStatus: true } },
+              },
+            },
             profile: { select: { organizationId: true } },
           },
         },
@@ -65,9 +73,21 @@ export class PaymentService implements IAbstractPaymentService {
     if (!booking) throw new Error("Booking not found");
     if (!booking.userId) throw new Error("The booking host is unavailable");
 
-    const tenantId = booking.eventType?.team
-      ? (booking.eventType.team.isOrganization ? booking.eventType.team.id : booking.eventType.team.parentId) ?? booking.eventType.profile?.organizationId ?? null
-      : booking.eventType?.profile?.organizationId ?? null;
+    const eventTeam = booking.eventType?.team;
+    const profileOrganizationId = booking.eventType?.profile?.organizationId ?? null;
+    const tenantId = eventTeam
+      ? (eventTeam.isOrganization ? eventTeam.id : eventTeam.parent?.isOrganization ? eventTeam.parent.id : eventTeam.parentId) ?? profileOrganizationId
+      : profileOrganizationId;
+    const tenantLifecycleStatus = eventTeam?.isOrganization
+      ? eventTeam.tenantLifecycleStatus
+      : eventTeam?.parent?.isOrganization
+        ? eventTeam.parent.tenantLifecycleStatus
+        : profileOrganizationId
+          ? (await prisma.team.findUnique({ where: { id: profileOrganizationId }, select: { isOrganization: true, tenantLifecycleStatus: true } }))?.tenantLifecycleStatus ?? null
+          : null;
+    if (tenantId && tenantLifecycleStatus !== "ACTIVE") {
+      throw new Error("The organisation is suspended or archived and cannot receive booking payments");
+    }
     const vendorProfile = tenantId
       ? await prisma.vendorProfile.findUnique({ where: { teamId: tenantId } })
       : await prisma.vendorProfile.findUnique({ where: { userId: booking.userId } });
