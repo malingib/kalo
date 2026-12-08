@@ -144,14 +144,25 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
           select: {
             id: true,
             slug: true,
+            tenantLifecycleStatus: true,
             organizationSettings: true,
           },
         },
         organizationSettings: true,
+        tenantLifecycleStatus: true,
       },
     });
     if (team) {
       const organizationId = team.isOrganization ? team.id : (team.parent?.id ?? null);
+      const tenantStatus = team.isOrganization
+        ? team.tenantLifecycleStatus
+        : team.parent?.tenantLifecycleStatus;
+      if (tenantStatus && tenantStatus !== "ACTIVE") {
+        return NextResponse.json(
+          { message: "This organisation is currently unavailable. Contact the platform administrator." },
+          { status: 403 }
+        );
+      }
 
       if (username) {
         const existingUserByUsername = await userRepository.findByUsernameAndOrganizationId({
