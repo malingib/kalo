@@ -28,6 +28,7 @@ import { prisma } from "@kalo/prisma";
 import {
   CreationSource,
   IdentityProvider,
+  MembershipRole,
   WatchlistAction,
   WatchlistSource,
   WatchlistType,
@@ -88,10 +89,19 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
   }
   let createdUserId: number | null = null;
 
-  let foundToken: { id: number; teamId: number | null; expires: Date } | null = null;
+  let foundToken: { id: number; teamId: number | null; expires: Date; identifier: string } | null = null;
   if (token) {
     foundToken = await findTokenByToken({ token });
     throwIfTokenExpired(foundToken?.expires);
+    if (foundToken?.teamId && foundToken.identifier.startsWith("kalo-tenant-invite:")) {
+      const [invitedEmail, invitedRole] = foundToken.identifier.slice("kalo-tenant-invite:".length).split(":");
+      if (!invitedEmail || invitedEmail.toLowerCase() !== email.toLowerCase()) {
+        return NextResponse.json({ message: "This invitation was issued for a different email address." }, { status: 403 });
+      }
+      if (invitedRole !== "ADMIN" && invitedRole !== "MEMBER") {
+        return NextResponse.json({ message: "This staff invitation is invalid." }, { status: 400 });
+      }
+    }
     username = await validateAndGetCorrectedUsernameForTeam({
       username,
       email,
@@ -203,6 +213,19 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
         user,
         team,
       });
+      if (foundToken.identifier.startsWith("kalo-tenant-invite:")) {
+        const invitedRole = foundToken.identifier.slice("kalo-tenant-invite:".length).split(":")[1];
+        if (invitedRole === "ADMIN") {
+          await prisma.membership.update({
+            where: { userId_teamId: { userId: user.id, teamId: team.id } },
+            data: { role: MembershipRole.ADMIN, accepted: true },
+          });
+        }
+        const invitedOrganizationId = team.isOrganization ? team.id : (team.parent?.id ?? null);
+        if (invitedOrganizationId) {
+          await prisma.user.update({ where: { id: user.id }, data: { organizationId: invitedOrganizationId } });
+        }
+      }
 
       // Accept any child team invites for orgs.
       if (team.parent) {
