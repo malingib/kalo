@@ -1,4 +1,5 @@
 import { prisma } from "@kalo/prisma";
+import { deleteDomain as detachVercelDomain } from "@kalo/lib/domainManager/deploymentServices/vercel";
 import { TRPCError } from "@trpc/server";
 import type { TrpcSessionUser } from "../../../types";
 import type { TTransitionTenantLifecycleSchema } from "./tenantLifecycle.schema";
@@ -12,7 +13,7 @@ const transitionTenantLifecycleHandler = async ({ ctx, input }: Options) => {
   const actorUserId = ctx.user.id;
   const targetStatus = input.action === "RESTORE" ? "ACTIVE" : input.action === "SUSPEND" ? "SUSPENDED" : "ARCHIVED";
 
-  return prisma.$transaction(async (tx) => {
+  const transition = await prisma.$transaction(async (tx) => {
     const rows = await tx.$queryRaw<Array<{ id: number; tenantLifecycleStatus: string }>>`
       SELECT "id", "tenantLifecycleStatus"::TEXT AS "tenantLifecycleStatus"
       FROM "Team"
@@ -74,6 +75,32 @@ const transitionTenantLifecycleHandler = async ({ ctx, input }: Options) => {
       action: input.action,
     };
   });
+
+  if (input.action === "ARCHIVE") {
+    const domains = await prisma.organizationDomain.findMany({
+      where: { teamId: input.teamId, status: { in: ["ACTIVE", "VERIFIED"] } },
+      select: { id: true, domain: true },
+    });
+    for (const domain of domains) {
+      try {
+        await detachVercelDomain(domain.domain);
+        await prisma.organizationDomain.update({
+          where: { id: domain.id },
+          data: { status: "REMOVED", isPrimary: false, lastError: null },
+        });
+      } catch {
+        // Archived tenants stay inaccessible even if external domain cleanup fails.
+        // Keep a visible failure record for a platform operator to reconcile.
+        await prisma.organizationDomain.update({
+          where: { id: domain.id },
+          data: { status: "FAILED", isPrimary: false, lastError: "Tenant archived; hosting provider domain cleanup failed." },
+        });
+      }
+    }
+    return { ...transition, domainCleanup: { attempted: domains.length } };
+  }
+
+  return transition;
 };
 
 export default transitionTenantLifecycleHandler;
