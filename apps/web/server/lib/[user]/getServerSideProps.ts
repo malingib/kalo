@@ -5,6 +5,7 @@ import { getBrandingForUser } from "@kalo/features/profile/lib/getBranding";
 import { UserRepository } from "@kalo/features/users/repositories/UserRepository";
 import { DEFAULT_DARK_BRAND_COLOR, DEFAULT_LIGHT_BRAND_COLOR } from "@kalo/lib/constants";
 import { getUserAvatarUrl } from "@kalo/lib/getAvatarUrl";
+import { getOrganizationSlugForDomain } from "@kalo/lib/domainManager/resolveOrganizationDomain";
 import logger from "@kalo/lib/logger";
 import { markdownToSafeHTML } from "@kalo/lib/markdownToSafeHTML";
 import { safeStringify } from "@kalo/lib/safeStringify";
@@ -76,8 +77,8 @@ type UserPageProps = {
 } & EmbedProps;
 
 export const getServerSideProps: GetServerSideProps<UserPageProps> = async (context) => {
-  const currentOrgDomain = null;
-  const isValidOrgDomain = false;
+  const currentOrgDomain = await getOrganizationSlugForDomain(context.req.headers.host);
+  const isValidOrgDomain = Boolean(currentOrgDomain);
   const usernameList = getUsernameList(context.query.user as string);
   const isARedirectFromNonOrgLink = context.query.orgRedirection === "true";
   const dataFetchStart = Date.now();
@@ -162,7 +163,10 @@ export const getServerSideProps: GetServerSideProps<UserPageProps> = async (cont
     context.res.setHeader("X-Data-Fetch-Time", `${dataFetchEnd - dataFetchStart}ms`);
   }
 
-  const eventTypes = await getEventTypesPublic(user.id);
+  const eventTypes = await getEventTypesPublic(
+    user.id,
+    user.profile.organizationId ? user.profile.id : null
+  );
 
   // if profile only has one public event-type, redirect to it
   if (eventTypes.length === 1 && context.query.redirect !== "false") {
