@@ -15,6 +15,11 @@ import {
 } from "./inventory.schema";
 import { ZCreateReceiptSchema, ZGetReceiptSchema, ZListReceiptsSchema } from "./receipts.schema";
 import {
+  ZOrganizationDomainSchema,
+  ZRegisterOrganizationDomainSchema,
+  ZSetPrimaryOrganizationDomainSchema,
+} from "./organizationDomains.schema";
+import {
   ZApproveVendorSchema,
   ZGetVendorProfileSchema,
   ZUpsertVendorProfileSchema,
@@ -43,6 +48,26 @@ export const vendorRouter = router({
   testSmtp: authedProcedure.mutation(async (opts) => {
     const { testTenantSmtpHandler } = await import("./vendorProfile.handler");
     return testTenantSmtpHandler(opts);
+  }),
+  listOrganizationDomains: authedProcedure.query(async (opts) => {
+    const { listOrganizationDomainsHandler } = await import("./organizationDomains.handler");
+    return listOrganizationDomainsHandler(opts);
+  }),
+  registerOrganizationDomain: authedProcedure.input(ZRegisterOrganizationDomainSchema).mutation(async (opts) => {
+    const { registerOrganizationDomainHandler } = await import("./organizationDomains.handler");
+    return registerOrganizationDomainHandler(opts);
+  }),
+  verifyOrganizationDomain: authedProcedure.input(ZOrganizationDomainSchema).mutation(async (opts) => {
+    const { verifyOrganizationDomainHandler } = await import("./organizationDomains.handler");
+    return verifyOrganizationDomainHandler(opts);
+  }),
+  setPrimaryOrganizationDomain: authedProcedure.input(ZSetPrimaryOrganizationDomainSchema).mutation(async (opts) => {
+    const { setPrimaryOrganizationDomainHandler } = await import("./organizationDomains.handler");
+    return setPrimaryOrganizationDomainHandler(opts);
+  }),
+  removeOrganizationDomain: authedProcedure.input(ZOrganizationDomainSchema).mutation(async (opts) => {
+    const { removeOrganizationDomainHandler } = await import("./organizationDomains.handler");
+    return removeOrganizationDomainHandler(opts);
   }),
 
   // ── Admin: Vendor Management ─────────────────────────────────────────────────

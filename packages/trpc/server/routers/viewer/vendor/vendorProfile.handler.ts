@@ -59,7 +59,7 @@ const VENDOR_PROFILE_SELECT = {
  * A team profile is visible only to an accepted member of an active organisation.
  * Users without an active organisation retain the legacy personal profile path.
  */
-const getActiveTenantTeamId = async (ctx: TRPCAuthedContext) => {
+export const getActiveTenantTeamId = async (ctx: TRPCAuthedContext) => {
   const organizationId = ctx.user.organizationId;
   if (!organizationId) return null;
 
@@ -98,7 +98,7 @@ const getActiveTenantTeamId = async (ctx: TRPCAuthedContext) => {
 };
 
 /** Only organisation owners/admins may change tenant-wide business or payment settings. */
-const assertTenantProfileAdmin = (ctx: TRPCAuthedContext, teamId: number | null) => {
+export const assertTenantProfileAdmin = (ctx: TRPCAuthedContext, teamId: number | null) => {
   if (teamId && !ctx.user.organization?.isOrgAdmin) {
     throw new TRPCError({
       code: "FORBIDDEN",
