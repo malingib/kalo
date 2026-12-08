@@ -66,6 +66,24 @@ const assignTenantOwnerHandler = async ({ ctx, input }: Options) => {
       },
       update: { username },
     });
+    const existingVendorProfile = await tx.vendorProfile.findUnique({
+      where: { userId: user.id },
+      select: { id: true, teamId: true },
+    });
+    if (existingVendorProfile?.teamId && existingVendorProfile.teamId !== team.id) {
+      throw new TRPCError({ code: "CONFLICT", message: "The account's business profile is already attached to another organisation." });
+    }
+    if (existingVendorProfile) {
+      await tx.vendorProfile.update({
+        where: { id: existingVendorProfile.id },
+        data: { teamId: team.id },
+      });
+    } else {
+      await tx.vendorProfile.create({
+        data: { userId: user.id, teamId: team.id },
+      });
+    }
+
     await tx.user.update({
       where: { id: user.id },
       data: { organizationId: team.id },
