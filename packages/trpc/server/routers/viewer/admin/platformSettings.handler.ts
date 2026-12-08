@@ -48,6 +48,7 @@ export const getPlatformSettingsHandler = async ({ ctx: _ctx }: GetOptions) => {
       requireVendorApproval: true,
       platformMpesaShortcode: true,
       platformMpesaShortcodeType: true,
+      platformMpesaTillNumber: true,
       platformMpesaPasskey: true,
       platformSmtpHost: true,
       platformSmtpPort: true,
