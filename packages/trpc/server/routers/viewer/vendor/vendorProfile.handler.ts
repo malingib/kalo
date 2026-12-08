@@ -128,7 +128,7 @@ export const testTenantSmtpHandler = async ({ ctx }: Ctx) => {
 
   const profile = teamId
     ? await prisma.vendorProfile.findUnique({ where: { teamId }, select: {
-        smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
+        id: true, smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
         smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
       } })
     : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: {
@@ -141,9 +141,17 @@ export const testTenantSmtpHandler = async ({ ctx }: Ctx) => {
   }
 
   try {
-    const password = profile.smtpPassword
-      ? decryptMpesaSecret(profile.smtpPassword).plaintext
-      : undefined;
+    let password: string | undefined;
+    if (profile.smtpPassword) {
+      const storedPassword = decryptMpesaSecret(profile.smtpPassword);
+      password = storedPassword.plaintext;
+      if (!storedPassword.encrypted) {
+        await prisma.vendorProfile.update({
+          where: { id: profile.id },
+          data: { smtpPassword: encryptMpesaSecret(storedPassword.plaintext) },
+        });
+      }
+    }
     const nodemailer = await import("nodemailer");
     const transport = nodemailer.createTransport({
       host: profile.smtpHost,
