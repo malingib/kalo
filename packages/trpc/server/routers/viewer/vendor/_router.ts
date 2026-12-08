@@ -40,6 +40,10 @@ export const vendorRouter = router({
     const { updateMpesaCredentialsHandler } = await import("./vendorProfile.handler");
     return updateMpesaCredentialsHandler(opts);
   }),
+  testSmtp: authedProcedure.mutation(async (opts) => {
+    const { testTenantSmtpHandler } = await import("./vendorProfile.handler");
+    return testTenantSmtpHandler(opts);
+  }),
 
   // ── Admin: Vendor Management ─────────────────────────────────────────────────
   listVendors: authedAdminProcedure.query(async (opts) => {

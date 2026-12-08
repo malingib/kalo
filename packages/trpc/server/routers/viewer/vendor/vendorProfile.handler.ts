@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 
 import prisma from "@kalo/prisma";
 import { Prisma } from "@kalo/prisma/client";
-import { encryptMpesaSecret } from "@kalo/features/mpesa";
+import { decryptMpesaSecret, encryptMpesaSecret } from "@kalo/features/mpesa";
 import { getVendorPlan } from "@kalo/features/vendor/planEntitlements";
 
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
@@ -109,17 +109,63 @@ const assertTenantProfileAdmin = (ctx: TRPCAuthedContext, teamId: number | null)
 
 export const getVendorProfileHandler = async ({ ctx }: Ctx) => {
   const teamId = await getActiveTenantTeamId(ctx);
+  const select = { ...VENDOR_PROFILE_SELECT, smtpPassword: true } as const;
   const profile = teamId
-    ? await prisma.vendorProfile.findUnique({
-        where: { teamId },
-        select: VENDOR_PROFILE_SELECT,
-      })
-    : await prisma.vendorProfile.findUnique({
-        where: { userId: ctx.user.id },
-        select: VENDOR_PROFILE_SELECT,
-      });
+    ? await prisma.vendorProfile.findUnique({ where: { teamId }, select })
+    : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select });
 
-  return profile ?? null;
+  if (!profile) return null;
+  const { smtpPassword, ...safeProfile } = profile;
+  return { ...safeProfile, hasSmtpPassword: Boolean(smtpPassword) };
+};
+
+export const testTenantSmtpHandler = async ({ ctx }: Ctx) => {
+  const teamId = await getActiveTenantTeamId(ctx);
+  assertTenantProfileAdmin(ctx, teamId);
+  if (!ctx.user.email) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Your account needs an email address to receive the test." });
+  }
+
+  const profile = teamId
+    ? await prisma.vendorProfile.findUnique({ where: { teamId }, select: {
+        smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
+        smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
+      } })
+    : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: {
+        smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
+        smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
+      } });
+
+  if (!profile?.smtpHost || !profile.smtpFromEmail) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Complete the business SMTP host and sender email first." });
+  }
+
+  try {
+    const password = profile.smtpPassword
+      ? decryptMpesaSecret(profile.smtpPassword).plaintext
+      : undefined;
+    const nodemailer = await import("nodemailer");
+    const transport = nodemailer.createTransport({
+      host: profile.smtpHost,
+      port: profile.smtpPort ?? 587,
+      secure: profile.smtpSecure,
+      ...(profile.smtpUsername ? { auth: { user: profile.smtpUsername, pass: password ?? "" } } : {}),
+      connectionTimeout: 10000,
+      greetingTimeout: 10000,
+      socketTimeout: 15000,
+    });
+    await transport.verify();
+    await transport.sendMail({
+      from: { name: profile.smtpFromName ?? "Business notifications", address: profile.smtpFromEmail },
+      to: ctx.user.email,
+      subject: "Business SMTP test",
+      text: "This test confirms that your business SMTP configuration can deliver email.",
+    });
+    return { success: true, recipient: ctx.user.email };
+  } catch (_error) {
+    console.error("Tenant SMTP test failed.", { teamId, userId: ctx.user.id });
+    throw new TRPCError({ code: "BAD_GATEWAY", message: "SMTP verification or test delivery failed. Check the host, port, TLS and credentials." });
+  }
 };
 
 export const upsertVendorProfileHandler = async ({ ctx, input }: UpsertOpts) => {
