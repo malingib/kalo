@@ -1,8 +1,6 @@
 import { createHash } from "node:crypto";
 import process from "node:process";
-import dailyMeta from "@kalo/app-store/dailyvideo/_metadata";
-import googleMeetMeta from "@kalo/app-store/googlevideo/_metadata";
-import zoomMeta from "@kalo/app-store/zoomvideo/_metadata";
+import { DailyLocationType, MeetLocationType } from "@kalo/app-store/locations";
 import dayjs from "@kalo/dayjs";
 import { hashPassword } from "@kalo/lib/auth/hashPassword";
 import { DEFAULT_SCHEDULE, getAvailabilityFromSchedule } from "@kalo/lib/availability";
@@ -739,19 +737,19 @@ async function main() {
         title: "Zoom Event",
         slug: "zoom",
         length: 60,
-        locations: [{ type: zoomMeta.appData?.location?.type }],
+        locations: [{ type: "integrations:zoom" }],
       },
       {
         title: "Daily Event",
         slug: "daily",
         length: 60,
-        locations: [{ type: dailyMeta.appData?.location?.type }],
+        locations: [{ type: DailyLocationType }],
       },
       {
         title: "Google Meet",
         slug: "google-meet",
         length: 60,
-        locations: [{ type: googleMeetMeta.appData?.location?.type }],
+        locations: [{ type: MeetLocationType }],
       },
       {
         title: "Yoga class",

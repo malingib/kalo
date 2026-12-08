@@ -93,7 +93,7 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
   if (token) {
     foundToken = await findTokenByToken({ token });
     throwIfTokenExpired(foundToken?.expires);
-    if (foundToken?.teamId && foundToken.identifier.startsWith("kalo-tenant-invite:")) {
+    if (foundToken?.teamId && typeof foundToken.identifier === "string" && foundToken.identifier.startsWith("kalo-tenant-invite:")) {
       const [invitedEmail, invitedRole] = foundToken.identifier.slice("kalo-tenant-invite:".length).split(":");
       if (!invitedEmail || invitedEmail.toLowerCase() !== email.toLowerCase()) {
         return NextResponse.json({ message: "This invitation was issued for a different email address." }, { status: 403 });
