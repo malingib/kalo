@@ -83,8 +83,8 @@ RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
 BEGIN
-  IF OLD."tenantLifecycleStatus" IN ('SUSPENDED', 'ARCHIVED') THEN
-    RAISE EXCEPTION 'Suspended or archived tenants cannot be hard-deleted'
+  IF OLD."isOrganization" = TRUE THEN
+    RAISE EXCEPTION 'Organizations must be soft-archived; hard deletion is disabled'
       USING ERRCODE = '42501';
   END IF;
   RETURN OLD;
