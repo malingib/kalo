@@ -91,7 +91,7 @@ export default class BaseEmail {
       from: settings.smtpFromName
         ? `"${settings.smtpFromName.replace(/["\\r\\n]/g, "")}" <${settings.smtpFromEmail}>`
         : settings.smtpFromEmail,
-      headers: mailerOptions.headers,
+      headers: this.getMailerOptions().headers,
     };
   }
 
@@ -135,7 +135,7 @@ export default class BaseEmail {
 
     const parseSubject = z.string().safeParse(payload?.subject);
     const payloadWithUnEscapedSubject = {
-      headers: this.getMailerOptions().headers,
+      headers: mailerOptions.headers,
       ...payload,
       ...{
         from: sanitizedFrom,
