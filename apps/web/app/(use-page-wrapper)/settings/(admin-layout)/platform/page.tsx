@@ -33,6 +33,18 @@ export default function PlatformSettingsPage() {
   const [centralWaEnabled, setCentralWaEnabled] = useState(false);
   const [centralWaPhone, setCentralWaPhone] = useState("");
   const [plans, setPlans] = useState<SubscriptionPlan[]>(DEFAULT_PLANS);
+  const [platformShortcode, setPlatformShortcode] = useState("");
+  const [platformShortcodeType, setPlatformShortcodeType] = useState<"PAYBILL" | "BUY_GOODS">("PAYBILL");
+  const [platformPasskey, setPlatformPasskey] = useState("");
+  const [hasPlatformPasskey, setHasPlatformPasskey] = useState(false);
+  const [smtpHost, setSmtpHost] = useState("");
+  const [smtpPort, setSmtpPort] = useState("587");
+  const [smtpUsername, setSmtpUsername] = useState("");
+  const [smtpPassword, setSmtpPassword] = useState("");
+  const [smtpFromEmail, setSmtpFromEmail] = useState("");
+  const [smtpFromName, setSmtpFromName] = useState("Kalo");
+  const [smtpSecure, setSmtpSecure] = useState(false);
+  const [hasSmtpPassword, setHasSmtpPassword] = useState(false);
   useEffect(() => {
     const settings = settingsQuery.data;
     if (!settings) return;
@@ -41,6 +53,16 @@ export default function PlatformSettingsPage() {
     setCentralWaEnabled(settings.centralWhatsappEnabled);
     setCentralWaPhone(settings.centralWhatsappPhone ?? "");
     setPlans((settings.subscriptionPlans as unknown as SubscriptionPlan[] | null) ?? DEFAULT_PLANS);
+    setPlatformShortcode(settings.platformMpesaShortcode ?? "");
+    setPlatformShortcodeType(settings.platformMpesaShortcodeType === "BUY_GOODS" ? "BUY_GOODS" : "PAYBILL");
+    setHasPlatformPasskey(Boolean(settings.hasPlatformMpesaPasskey));
+    setSmtpHost(settings.platformSmtpHost ?? "");
+    setSmtpPort(String(settings.platformSmtpPort ?? 587));
+    setSmtpUsername(settings.platformSmtpUsername ?? "");
+    setSmtpFromEmail(settings.platformSmtpFromEmail ?? "");
+    setSmtpFromName(settings.platformSmtpFromName ?? "Kalo");
+    setSmtpSecure(Boolean(settings.platformSmtpSecure));
+    setHasSmtpPassword(Boolean(settings.hasPlatformSmtpPassword));
   }, [settingsQuery.data]);
 
   const handleSave = (e: React.FormEvent<HTMLFormElement>) => {
@@ -52,7 +74,19 @@ export default function PlatformSettingsPage() {
       requireVendorApproval: requireApproval,
       centralWhatsappEnabled: centralWaEnabled,
       centralWhatsappPhone: centralWaPhone.trim() || null,
+      platformMpesaShortcode: platformShortcode.trim() || null,
+      platformMpesaShortcodeType: platformShortcodeType,
+      ...(platformPasskey.trim() ? { platformMpesaPasskey: platformPasskey.trim() } : {}),
+      platformSmtpHost: smtpHost.trim() || null,
+      platformSmtpPort: smtpPort.trim() ? Number(smtpPort) : null,
+      platformSmtpUsername: smtpUsername.trim() || null,
+      ...(smtpPassword.trim() ? { platformSmtpPassword: smtpPassword.trim() } : {}),
+      platformSmtpFromEmail: smtpFromEmail.trim() || null,
+      platformSmtpFromName: smtpFromName.trim() || null,
+      platformSmtpSecure: smtpSecure,
     });
+    setPlatformPasskey("");
+    setSmtpPassword("");
   };
 
   return (
@@ -202,25 +236,44 @@ export default function PlatformSettingsPage() {
         </section>
 
         {/* ── Master Daraja (Platform M-Pesa) ───────────── */}
-        <section className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-3">
-          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">
-            💚 Master M-Pesa / Safaricom Daraja
-          </h2>
+        <section className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-4">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Platform M-Pesa receiving account</h2>
           <p className="text-sm text-gray-600 dark:text-gray-300">
-            Daraja is configured through server-side deployment environment variables, not this browser form.
-            Credentials are never returned by the settings API or stored in platform settings.
+            Used only for Kalo subscriptions and platform charges. Booking payments continue to use each tenant's own receiving account.
           </p>
-          <ul className="list-disc pl-5 text-xs text-gray-500 dark:text-gray-400 space-y-1">
-            <li>DARAJA_CONSUMER_KEY</li>
-            <li>DARAJA_CONSUMER_SECRET</li>
-            <li>DARAJA_CALLBACK_URL</li>
-            <li>DARAJA_CALLBACK_SECRET</li>
-            <li>DARAJA_ENVIRONMENT (sandbox or production)</li>
-          </ul>
-          <p className="text-xs text-gray-500 dark:text-gray-400">
-            STK Push remains unavailable until the production credentials, callback URL, and payment reconciliation
-            are configured and verified.
-          </p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              Business shortcode
+              <input value={platformShortcode} onChange={(e) => setPlatformShortcode(e.target.value.replace(/\\D/g, "").slice(0, 10))} inputMode="numeric" autoComplete="off" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            </label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+              STK payment type
+              <select value={platformShortcodeType} onChange={(e) => setPlatformShortcodeType(e.target.value as "PAYBILL" | "BUY_GOODS")} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white">
+                <option value="PAYBILL">Paybill</option>
+                <option value="BUY_GOODS">Buy Goods / Till</option>
+              </select>
+            </label>
+          </div>
+          <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+            Daraja passkey
+            <input type="password" value={platformPasskey} onChange={(e) => setPlatformPasskey(e.target.value)} autoComplete="new-password" placeholder={hasPlatformPasskey ? "Saved securely — leave blank to keep current" : "Enter platform passkey"} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+            <span className="mt-1 block text-xs text-gray-500">Status: {hasPlatformPasskey ? "Passkey saved" : "Not configured"}. Consumer key, consumer secret and callback signing secret remain server-side deployment secrets.</span>
+          </label>
+        </section>
+
+        {/* ── Platform SMTP ──────────────────────────────── */}
+        <section className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-4">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Platform email delivery (SMTP)</h2>
+          <p className="text-sm text-gray-600 dark:text-gray-300">Used for platform account, billing and administrative messages. Tenant booking notifications can use tenant SMTP independently.</p>
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">SMTP host<input value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.example.com" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Port<input type="number" min={1} max={65535} value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">SMTP username<input value={smtpUsername} onChange={(e) => setSmtpUsername(e.target.value)} autoComplete="off" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">SMTP password<input type="password" value={smtpPassword} onChange={(e) => setSmtpPassword(e.target.value)} autoComplete="new-password" placeholder={hasSmtpPassword ? "Saved securely — leave blank to keep current" : "Enter SMTP password"} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /><span className="text-xs text-gray-500">{hasSmtpPassword ? "Password saved" : "No password saved"}</span></label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">From email<input type="email" value={smtpFromEmail} onChange={(e) => setSmtpFromEmail(e.target.value)} placeholder="notifications@example.com" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">From name<input value={smtpFromName} onChange={(e) => setSmtpFromName(e.target.value)} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+          </div>
+          <label className="flex items-center gap-3 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={smtpSecure} onChange={(e) => setSmtpSecure(e.target.checked)} /> Use implicit TLS (typically port 465)</label>
         </section>
 
         {/* ── Central WhatsApp Gateway ───────────────────── */}
