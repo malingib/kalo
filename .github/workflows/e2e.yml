@@ -13,6 +13,7 @@ on:
       - "apps/web/app/(use-page-wrapper)/invite/**"
       - "apps/web/app/api/auth/signup/**"
       - "apps/web/lib/signup/**"
+      - "apps/web/playwright/**"
       - "packages/emails/**"
       - "packages/prisma/migrations/**"
       - "packages/prisma/schema.prisma"
