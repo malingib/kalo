@@ -25,3 +25,10 @@ export async function getOrganizationDomainContext(hostHeader?: string | string[
     tenantLifecycleStatus: registration.team.tenantLifecycleStatus,
   };
 }
+
+/** Resolve only verified, active custom domains belonging to active tenants. */
+export async function getOrganizationSlugForDomain(hostHeader?: string | string[]) {
+  const context = await getOrganizationDomainContext(hostHeader);
+  if (!context || context.domainStatus !== "ACTIVE" || context.tenantLifecycleStatus !== "ACTIVE") return null;
+  return context.slug;
+}

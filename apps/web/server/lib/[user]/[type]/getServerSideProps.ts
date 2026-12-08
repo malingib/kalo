@@ -148,6 +148,14 @@ async function getDynamicGroupPageProps(context: GetServerSidePropsContext) {
 
   const users = usersInOrgContext;
 
+  if (org) {
+    const tenant = await prisma.team.findFirst({
+      where: { slug: org, isOrganization: true },
+      select: { tenantLifecycleStatus: true },
+    });
+    if (!tenant || tenant.tenantLifecycleStatus !== "ACTIVE") return { notFound: true } as const;
+  }
+
   if (!users.length) {
     return {
       notFound: true,
