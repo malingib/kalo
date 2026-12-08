@@ -24,5 +24,5 @@ UPDATE "VendorProfile" p
 SET "mpesaShortcode" = u."mpesaShortcode",
     "mpesaShortcodeType" = COALESCE(u."mpesaShortcodeType", 'PAYBILL'),
     "mpesaPasskey" = u."mpesaPasskey"
-FROM "User" u
+FROM "users" u
 WHERE p."userId" = u."id" AND p."teamId" IS NULL;
