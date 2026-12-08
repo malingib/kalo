@@ -505,6 +505,7 @@ export default function VendorProfileSettingsPage() {
             <div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Custom booking domains</h2>
               <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Connect a domain you control to your organisation booking pages. Domain ownership is verified with DNS before the hostname is attached to Kalo.</p>
+              <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">To replace a domain, register and verify the new hostname, make it primary, then remove the old hostname.</p>
             </div>
             <form onSubmit={(event) => { event.preventDefault(); registerDomain.mutate({ domain: domainInput.trim() }); }} className="flex flex-wrap gap-2">
               <input value={domainInput} onChange={(event) => setDomainInput(event.target.value.toLowerCase())} placeholder="bookings.example.co.ke" className="min-w-0 flex-1 rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
@@ -517,7 +518,8 @@ export default function VendorProfileSettingsPage() {
                 <p>Type: TXT</p>
                 <p>Name / Host: <code>{domainVerification.name}</code></p>
                 <p>Value: <code className="break-all">{domainVerification.value}</code></p>
-                <p>Configure the routing record shown for this domain before verifying. Use an A record for an apex/root domain, or a CNAME record for a subdomain. Kalo checks that DNS is pointing to Vercel before activating the domain.</p>
+                <p>Routing record: <strong>{domainVerification.dnsType}</strong> <code className="break-all">{domainVerification.dnsValue}</code></p>
+                <p>Configure the routing record before verifying. Use the A record for an apex/root domain, or the CNAME record for a subdomain. Kalo checks that DNS is pointing to Vercel before activating the domain.</p>
                 <button type="button" onClick={() => verifyDomain.mutate({ domain: domainVerification.domain })} disabled={verifyDomain.isPending} className="rounded-md bg-blue-700 px-3 py-2 text-white disabled:opacity-50">{verifyDomain.isPending ? "Verifying…" : "Verify and connect domain"}</button>
               </div>
             )}
