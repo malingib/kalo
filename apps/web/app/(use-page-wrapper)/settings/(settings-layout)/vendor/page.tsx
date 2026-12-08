@@ -63,7 +63,7 @@ export default function VendorProfileSettingsPage() {
   const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "email" | "domains" | "whatsapp" | "hours" | "plan">("storefront");
   const [domainInput, setDomainInput] = useState("");
   const [domainVerification, setDomainVerification] = useState<{ name: string; value: string; domain: string; dnsType: string; dnsValue: string } | null>(null);
-  const domainsQuery = trpc.viewer.vendor.listOrganizationDomains.useQuery(undefined, { enabled: Boolean(profileQuery.data?.teamId) });
+  const domainsQuery = trpc.viewer.vendor.listOrganizationDomains.useQuery(undefined, { enabled: profileQuery.isSuccess });
   const registerDomain = trpc.viewer.vendor.registerOrganizationDomain.useMutation({
     onSuccess: async (result) => {
       setDomainVerification({ name: result.verification.name, value: result.verification.value, domain: result.domain, dnsType: result.dnsRecord.type, dnsValue: result.dnsRecord.value });
@@ -238,7 +238,7 @@ export default function VendorProfileSettingsPage() {
 
       {/* Tab Navigation */}
       <div className="flex gap-1 border-b border-gray-200 dark:border-gray-700">
-        {tabs.filter((tab) => tab.key !== "domains" || Boolean(profileQuery.data?.teamId)).map((tab) => (
+        {tabs.filter((tab) => tab.key !== "domains" || domainsQuery.data !== undefined).map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -495,7 +495,7 @@ export default function VendorProfileSettingsPage() {
         )}
 
         {/* CUSTOM DOMAINS TAB */}
-        {activeTab === "domains" && profileQuery.data?.teamId && (
+        {activeTab === "domains" && domainsQuery.data !== undefined && (
           <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-5">
             <div>
               <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Custom booking domains</h2>
