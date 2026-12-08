@@ -7,6 +7,9 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   tenant_id INTEGER;
+  workspace_tenant_id INTEGER;
+  profile_tenant_id INTEGER;
+  owner_tenant_id INTEGER;
   lifecycle_status "TenantLifecycleStatus";
 BEGIN
   IF NEW."eventTypeId" IS NOT NULL THEN
@@ -15,14 +18,16 @@ BEGIN
         WHEN workspace."isOrganization" THEN workspace."id"
         ELSE workspace."parentId"
       END,
-      COALESCE(event_profile."organizationId", owner."organizationId")
-    INTO tenant_id, tenant_id
+      event_profile."organizationId",
+      owner."organizationId"
+    INTO workspace_tenant_id, profile_tenant_id, owner_tenant_id
     FROM "EventType" event_type
     LEFT JOIN "Team" workspace ON workspace."id" = event_type."teamId"
     LEFT JOIN "Profile" event_profile ON event_profile."id" = event_type."profileId"
     LEFT JOIN "users" owner ON owner."id" = event_type."userId"
     WHERE event_type."id" = NEW."eventTypeId";
 
+    tenant_id := COALESCE(workspace_tenant_id, profile_tenant_id, owner_tenant_id);
     IF tenant_id IS NULL AND NEW."userId" IS NOT NULL THEN
       SELECT "organizationId" INTO tenant_id
       FROM "users"
