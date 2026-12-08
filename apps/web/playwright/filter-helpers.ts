@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import { submitAndWaitForResponse } from "playwright/lib/testUtils";
+import { submitAndWaitForResponse } from "./lib/testUtils";
 
 // Helper function to get text within a specific table column
 export const getByTableColumnText = (page: Page, columnId: string, text: string) =>
