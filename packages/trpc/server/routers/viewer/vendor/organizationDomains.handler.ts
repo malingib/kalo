@@ -99,6 +99,7 @@ export const setPrimaryOrganizationDomainHandler = async ({ ctx, input }: Domain
   const teamId = await getTeamId(ctx);
   const domain = input.domain.trim().toLowerCase();
   return prisma.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kalo:domain-primary'), ${teamId})`;
     const target = await tx.organizationDomain.findFirst({ where: { teamId, domain, status: "ACTIVE" }, select: { id: true } });
     if (!target) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Only an active verified domain can be made primary." });
     await tx.organizationDomain.updateMany({ where: { teamId }, data: { isPrimary: false } });
