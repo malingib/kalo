@@ -97,6 +97,16 @@ const getActiveTenantTeamId = async (ctx: TRPCAuthedContext) => {
   return membership.teamId;
 };
 
+/** Only organisation owners/admins may change tenant-wide business or payment settings. */
+const assertTenantProfileAdmin = (ctx: TRPCAuthedContext, teamId: number | null) => {
+  if (teamId && !ctx.user.organization?.isOrgAdmin) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "Only an organisation owner or administrator can change business, payment, or email settings.",
+    });
+  }
+};
+
 export const getVendorProfileHandler = async ({ ctx }: Ctx) => {
   const teamId = await getActiveTenantTeamId(ctx);
   const profile = teamId
@@ -114,6 +124,7 @@ export const getVendorProfileHandler = async ({ ctx }: Ctx) => {
 
 export const upsertVendorProfileHandler = async ({ ctx, input }: UpsertOpts) => {
   const teamId = await getActiveTenantTeamId(ctx);
+  assertTenantProfileAdmin(ctx, teamId);
 
   if (input.whatsappEnabled === true) {
     const current = teamId
@@ -283,6 +294,7 @@ export const getMpesaCredentialsStatusHandler = async ({ ctx }: Ctx) => {
 /** Store tenant Daraja receiver details; secrets are encrypted and never returned. */
 export const updateMpesaCredentialsHandler = async ({ ctx, input }: UpdateMpesaCredentialsOpts) => {
   const teamId = await getActiveTenantTeamId(ctx);
+  assertTenantProfileAdmin(ctx, teamId);
   const profile = teamId
     ? await prisma.vendorProfile.findUnique({ where: { teamId }, select: { id: true, mpesaPasskey: true, mpesaTillNumber: true } })
     : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: { id: true, mpesaPasskey: true, mpesaTillNumber: true } });
