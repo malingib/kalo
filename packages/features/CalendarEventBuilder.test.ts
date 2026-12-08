@@ -1611,6 +1611,7 @@ describe("CalendarEventBuilder", () => {
           eventName: null,
           profile: null,
           team: {
+            isOrganization: false,
             id: 50,
             name: "Engineering Team",
             parentId: 1,
