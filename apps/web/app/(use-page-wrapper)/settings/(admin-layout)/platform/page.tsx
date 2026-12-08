@@ -38,6 +38,7 @@ export default function PlatformSettingsPage() {
   const [plans, setPlans] = useState<SubscriptionPlan[]>(DEFAULT_PLANS);
   const [platformShortcode, setPlatformShortcode] = useState("");
   const [platformShortcodeType, setPlatformShortcodeType] = useState<"PAYBILL" | "BUY_GOODS">("PAYBILL");
+  const [platformTillNumber, setPlatformTillNumber] = useState("");
   const [platformPasskey, setPlatformPasskey] = useState("");
   const [hasPlatformPasskey, setHasPlatformPasskey] = useState(false);
   const [smtpHost, setSmtpHost] = useState("");
@@ -58,6 +59,7 @@ export default function PlatformSettingsPage() {
     setPlans((settings.subscriptionPlans as unknown as SubscriptionPlan[] | null) ?? DEFAULT_PLANS);
     setPlatformShortcode(settings.platformMpesaShortcode ?? "");
     setPlatformShortcodeType(settings.platformMpesaShortcodeType === "BUY_GOODS" ? "BUY_GOODS" : "PAYBILL");
+    setPlatformTillNumber(settings.platformMpesaTillNumber ?? "");
     setHasPlatformPasskey(Boolean(settings.hasPlatformMpesaPasskey));
     setSmtpHost(settings.platformSmtpHost ?? "");
     setSmtpPort(String(settings.platformSmtpPort ?? 587));
@@ -79,6 +81,7 @@ export default function PlatformSettingsPage() {
       centralWhatsappPhone: centralWaPhone.trim() || null,
       platformMpesaShortcode: platformShortcode.trim() || null,
       platformMpesaShortcodeType: platformShortcodeType,
+      platformMpesaTillNumber: platformTillNumber.trim() || null,
       ...(platformPasskey.trim() ? { platformMpesaPasskey: platformPasskey.trim() } : {}),
       platformSmtpHost: smtpHost.trim() || null,
       platformSmtpPort: smtpPort.trim() ? Number(smtpPort) : null,
@@ -254,6 +257,12 @@ export default function PlatformSettingsPage() {
                 <option value="BUY_GOODS">Buy Goods / Till</option>
               </select>
             </label>
+            {platformShortcodeType === "BUY_GOODS" && (
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                Buy Goods Till number
+                <input value={platformTillNumber} onChange={(e) => setPlatformTillNumber(e.target.value.replace(/\D/g, "").slice(0, 10))} inputMode="numeric" autoComplete="off" placeholder="Platform receiving Till number" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+              </label>
+            )}
           </div>
           <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">
             Daraja passkey
