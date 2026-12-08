@@ -83,7 +83,8 @@ const transitionTenantLifecycleHandler = async ({ ctx, input }: Options) => {
     });
     for (const domain of domains) {
       try {
-        await detachVercelDomain(domain.domain);
+        const removed = await detachVercelDomain(domain.domain);
+        if (!removed) throw new Error("Hosting provider did not confirm domain removal");
         await prisma.organizationDomain.update({
           where: { id: domain.id },
           data: { status: "REMOVED", isPrimary: false, lastError: null },

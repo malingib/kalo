@@ -119,8 +119,12 @@ export const removeOrganizationDomainHandler = async ({ ctx, input }: DomainInpu
   });
   if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Domain registration was not found." });
   if (record.status === "ACTIVE" || record.status === "VERIFIED") {
-    try { await detachVercelDomain(domain); }
-    catch { throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The hosting provider could not remove this domain. It remains registered." }); }
+    try {
+      const removed = await detachVercelDomain(domain);
+      if (!removed) throw new Error("Hosting provider did not confirm domain removal");
+    } catch {
+      throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The hosting provider could not remove this domain. It remains registered." });
+    }
   }
   await prisma.organizationDomain.update({
     where: { id: record.id },
