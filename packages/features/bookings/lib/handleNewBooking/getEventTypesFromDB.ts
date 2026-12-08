@@ -35,6 +35,7 @@ const getEventTypesFromDBSelect = {
   profile: {
     select: {
       organizationId: true,
+      organization: { select: { tenantLifecycleStatus: true } },
     },
   },
   teamId: true,
@@ -42,6 +43,7 @@ const getEventTypesFromDBSelect = {
     select: {
       id: true,
       name: true,
+      isOrganization: true,
       parentId: true,
       bookingLimits: true,
       includeManagedEventsInLimits: true,
@@ -115,7 +117,7 @@ const getEventTypesFromDBSelect = {
       profiles: {
         select: {
           organizationId: true,
-          organization: { select: { hideBranding: true, tenantLifecycleStatus: true } },
+          organization: { select: { hideBranding: true } },
         },
         take: 1,
       },
@@ -218,20 +220,25 @@ export const getEventTypesFromDB = async (eventTypeId: number) => {
   const tenantStatuses = [
     eventType.team?.tenantLifecycleStatus,
     eventType.team?.parent?.tenantLifecycleStatus,
-    ...(eventType.owner?.profiles ?? []).map((profile) => profile.organization?.tenantLifecycleStatus),
+    eventType.profile?.organization?.tenantLifecycleStatus,
   ].filter((status) => status !== undefined && status !== null);
   if (tenantStatuses.some((status) => status !== "ACTIVE")) {
     throw new Error(ErrorCode.EventTypeNotFound);
   }
 
-  if (eventType.userId) {
-    const vendorProfile = await prisma.vendorProfile.findUnique({
-      where: { userId: eventType.userId },
-      select: { isApproved: true, isActive: true },
-    });
-    if (vendorProfile && (!vendorProfile.isApproved || !vendorProfile.isActive)) {
-      throw new Error(ErrorCode.EventTypeNotFound);
-    }
+  // Resolve organisation-owned vendor entitlements from the tenant profile,
+  // not from whichever member happens to own the event. Personal events retain
+  // the legacy user-owned profile lookup.
+  const tenantId = eventType.team
+    ? (eventType.team.isOrganization ? eventType.team.id : eventType.team.parentId) ?? eventType.profile?.organizationId ?? null
+    : eventType.profile?.organizationId ?? null;
+  const vendorProfile = tenantId
+    ? await prisma.vendorProfile.findUnique({ where: { teamId: tenantId }, select: { isApproved: true, isActive: true } })
+    : eventType.userId
+      ? await prisma.vendorProfile.findUnique({ where: { userId: eventType.userId }, select: { isApproved: true, isActive: true } })
+      : null;
+  if (vendorProfile && (!vendorProfile.isApproved || !vendorProfile.isActive)) {
+    throw new Error(ErrorCode.EventTypeNotFound);
   }
 
   const { profile, hosts, users, ...restEventType } = eventType;
