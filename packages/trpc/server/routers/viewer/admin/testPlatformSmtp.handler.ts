@@ -1,6 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import prisma from "@kalo/prisma";
-import { decryptMpesaSecret } from "@kalo/features/mpesa";
+import { decryptMpesaSecret, encryptMpesaSecret } from "@kalo/features/mpesa";
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 
 export const testPlatformSmtpHandler = async ({ ctx }: { ctx: TRPCAuthedContext }) => {
@@ -11,6 +11,7 @@ export const testPlatformSmtpHandler = async ({ ctx }: { ctx: TRPCAuthedContext 
 
   const settings = await prisma.platformSettings.findFirst({
     select: {
+      id: true,
       platformSmtpHost: true,
       platformSmtpPort: true,
       platformSmtpUsername: true,
@@ -27,9 +28,16 @@ export const testPlatformSmtpHandler = async ({ ctx }: { ctx: TRPCAuthedContext 
 
   let password: string | undefined;
   try {
-    password = settings.platformSmtpPassword
-      ? decryptMpesaSecret(settings.platformSmtpPassword).plaintext
-      : undefined;
+    if (settings.platformSmtpPassword) {
+      const storedPassword = decryptMpesaSecret(settings.platformSmtpPassword);
+      password = storedPassword.plaintext;
+      if (!storedPassword.encrypted) {
+        await prisma.platformSettings.update({
+          where: { id: settings.id },
+          data: { platformSmtpPassword: encryptMpesaSecret(storedPassword.plaintext) },
+        });
+      }
+    }
     const nodemailer = await import("nodemailer");
     const transport = nodemailer.createTransport({
       host: settings.platformSmtpHost,
