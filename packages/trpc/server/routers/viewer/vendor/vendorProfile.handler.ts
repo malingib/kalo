@@ -164,7 +164,7 @@ export const testTenantSmtpHandler = async ({ ctx }: Ctx) => {
     return { success: true, recipient: ctx.user.email };
   } catch (_error) {
     console.error("Tenant SMTP test failed.", { teamId, userId: ctx.user.id });
-    throw new TRPCError({ code: "BAD_GATEWAY", message: "SMTP verification or test delivery failed. Check the host, port, TLS and credentials." });
+    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "SMTP verification or test delivery failed. Check the host, port, TLS and credentials." });
   }
 };
 

@@ -53,6 +53,6 @@ export const testPlatformSmtpHandler = async ({ ctx }: { ctx: TRPCAuthedContext 
   } catch (_error) {
     // Never include SMTP credentials or provider response bodies in API errors.
     console.error("Platform SMTP test failed.");
-    throw new TRPCError({ code: "BAD_GATEWAY", message: "SMTP verification or test delivery failed. Check the host, port, TLS and credentials." });
+    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "SMTP verification or test delivery failed. Check the host, port, TLS and credentials." });
   }
 };

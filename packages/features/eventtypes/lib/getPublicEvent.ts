@@ -135,7 +135,6 @@ export const getPublicEventSelect = (fetchAllUsers: boolean) => {
           },
         },
         isPrivate: true,
-        tenantLifecycleStatus: true,
         organizationSettings: {
           select: {
             disableAutofillOnBookingPage: true,
@@ -470,7 +469,7 @@ export const getPublicEvent = async (
     event.team?.parent?.tenantLifecycleStatus,
     event.owner?.organization?.tenantLifecycleStatus,
     ...event.hosts.map((host) => host.user.organization?.tenantLifecycleStatus),
-  ].filter((status): status is string => Boolean(status));
+  ].filter((status) => status !== undefined && status !== null);
   if (tenantStatuses.some((status) => status !== "ACTIVE")) return null;
 
   const eventMetaData = eventTypeMetaDataSchemaWithTypedApps.parse(event.metadata || {});

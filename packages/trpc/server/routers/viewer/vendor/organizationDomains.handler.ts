@@ -91,7 +91,7 @@ export const verifyOrganizationDomainHandler = async ({ ctx, input }: DomainInpu
       where: { id: record.id },
       data: { status: "VERIFIED", lastError: "Ownership verified; hosting project attachment failed. Retry after checking provider configuration." },
     });
-    throw new TRPCError({ code: "BAD_GATEWAY", message: "Ownership was verified, but the domain could not be attached to the hosting project." });
+    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Ownership was verified, but the domain could not be attached to the hosting project." });
   }
 };
 
@@ -120,7 +120,7 @@ export const removeOrganizationDomainHandler = async ({ ctx, input }: DomainInpu
   if (!record) throw new TRPCError({ code: "NOT_FOUND", message: "Domain registration was not found." });
   if (record.status === "ACTIVE" || record.status === "VERIFIED") {
     try { await detachVercelDomain(domain); }
-    catch { throw new TRPCError({ code: "BAD_GATEWAY", message: "The hosting provider could not remove this domain. It remains registered." }); }
+    catch { throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The hosting provider could not remove this domain. It remains registered." }); }
   }
   await prisma.organizationDomain.update({
     where: { id: record.id },

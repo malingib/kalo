@@ -30,6 +30,7 @@ type CreateBookingParams = {
     id: EventTypeId;
     slug: AwaitedBookingData["eventTypeSlug"];
     organizerUser: LoadedUsers[number] & {
+      organizationId?: number | null;
       isFixed?: boolean;
       metadata?: Prisma.JsonValue;
     };

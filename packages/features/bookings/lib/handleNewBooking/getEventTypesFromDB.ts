@@ -219,7 +219,7 @@ export const getEventTypesFromDB = async (eventTypeId: number) => {
     eventType.team?.tenantLifecycleStatus,
     eventType.team?.parent?.tenantLifecycleStatus,
     ...(eventType.owner?.profiles ?? []).map((profile) => profile.organization?.tenantLifecycleStatus),
-  ].filter((status): status is string => Boolean(status));
+  ].filter((status) => status !== undefined && status !== null);
   if (tenantStatuses.some((status) => status !== "ACTIVE")) {
     throw new Error(ErrorCode.EventTypeNotFound);
   }
