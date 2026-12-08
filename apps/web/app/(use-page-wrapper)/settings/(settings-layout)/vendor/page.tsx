@@ -60,7 +60,20 @@ export default function VendorProfileSettingsPage() {
   const [hours, setHours]                 = useState<Day[]>(DAYS);
 
   const [saved, setSaved]                 = useState(false);
-  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "email" | "whatsapp" | "hours" | "plan">("storefront");
+  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "email" | "domains" | "whatsapp" | "hours" | "plan">("storefront");
+  const [domainInput, setDomainInput] = useState("");
+  const [domainVerification, setDomainVerification] = useState<{ name: string; value: string; domain: string } | null>(null);
+  const domainsQuery = trpc.viewer.vendor.listOrganizationDomains.useQuery(undefined, { enabled: Boolean(profileQuery.data?.teamId) });
+  const registerDomain = trpc.viewer.vendor.registerOrganizationDomain.useMutation({
+    onSuccess: async (result) => {
+      setDomainVerification({ name: result.verification.name, value: result.verification.value, domain: result.domain });
+      setDomainInput("");
+      await domainsQuery.refetch();
+    },
+  });
+  const verifyDomain = trpc.viewer.vendor.verifyOrganizationDomain.useMutation({ onSuccess: async () => { setDomainVerification(null); await domainsQuery.refetch(); } });
+  const setPrimaryDomain = trpc.viewer.vendor.setPrimaryOrganizationDomain.useMutation({ onSuccess: async () => { await domainsQuery.refetch(); } });
+  const removeDomain = trpc.viewer.vendor.removeOrganizationDomain.useMutation({ onSuccess: async () => { await domainsQuery.refetch(); } });
   const testSmtp = trpc.viewer.vendor.testSmtp.useMutation();
   const [planSlug, setPlanSlug] = useState<"starter" | "basic" | "professional" | "business">("starter");
   const [subscriptionPhone, setSubscriptionPhone] = useState("");
@@ -203,6 +216,7 @@ export default function VendorProfileSettingsPage() {
     { key: "storefront", label: "Storefront"  },
     { key: "mpesa",      label: "M-Pesa"      },
     { key: "email",      label: "Email"       },
+    { key: "domains",    label: "Domains"     },
     { key: "whatsapp",   label: "WhatsApp"    },
     { key: "hours",      label: "Store Hours" },
     { key: "plan",       label: "Subscription" },
@@ -224,7 +238,7 @@ export default function VendorProfileSettingsPage() {
 
       {/* Tab Navigation */}
       <div className="flex gap-1 border-b border-gray-200 dark:border-gray-700">
-        {tabs.map((tab) => (
+        {tabs.filter((tab) => tab.key !== "domains" || Boolean(profileQuery.data?.teamId)).map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -477,6 +491,50 @@ export default function VendorProfileSettingsPage() {
                 ))}
               </div>
             </div>
+          </div>
+        )}
+
+        {/* CUSTOM DOMAINS TAB */}
+        {activeTab === "domains" && profileQuery.data?.teamId && (
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-5">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Custom booking domains</h2>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Connect a domain you control to your organisation booking pages. Domain ownership is verified with DNS before the hostname is attached to Kalo.</p>
+            </div>
+            <form onSubmit={(event) => { event.preventDefault(); registerDomain.mutate({ domain: domainInput.trim() }); }} className="flex flex-wrap gap-2">
+              <input value={domainInput} onChange={(event) => setDomainInput(event.target.value.toLowerCase())} placeholder="bookings.example.co.ke" className="min-w-0 flex-1 rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" />
+              <button type="submit" disabled={registerDomain.isPending || !domainInput.trim()} className="rounded-md bg-black px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-black">{registerDomain.isPending ? "Registering…" : "Register domain"}</button>
+            </form>
+            {registerDomain.isError && <p role="alert" className="text-sm text-red-600">{registerDomain.error.message}</p>}
+            {domainVerification && (
+              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4 space-y-2 text-sm text-blue-950">
+                <p className="font-semibold">Add this DNS TXT record to prove ownership</p>
+                <p>Type: TXT</p>
+                <p>Name / Host: <code>{domainVerification.name}</code></p>
+                <p>Value: <code className="break-all">{domainVerification.value}</code></p>
+                <p>After DNS has propagated, verify the domain below. Then point the domain's CNAME to <code>cname.vercel-dns.com</code>.</p>
+                <button type="button" onClick={() => verifyDomain.mutate({ domain: domainVerification.domain })} disabled={verifyDomain.isPending} className="rounded-md bg-blue-700 px-3 py-2 text-white disabled:opacity-50">{verifyDomain.isPending ? "Verifying…" : "Verify and connect domain"}</button>
+              </div>
+            )}
+            {verifyDomain.isError && <p role="alert" className="text-sm text-red-600">{verifyDomain.error.message}</p>}
+            {domainsQuery.isError && <p role="alert" className="text-sm text-red-600">{domainsQuery.error.message}</p>}
+            {domainsQuery.isLoading ? <p className="text-sm text-gray-500">Loading domains…</p> : (
+              <div className="divide-y divide-gray-200 dark:divide-gray-700">
+                {domainsQuery.data?.map((domain) => (
+                  <div key={domain.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div>
+                      <p className="font-medium text-gray-900 dark:text-white">{domain.domain} {domain.isPrimary ? "(Primary)" : ""}</p>
+                      <p className="text-xs text-gray-500">Status: {domain.status}{domain.lastError ? " — " + domain.lastError : ""}</p>
+                    </div>
+                    <div className="flex gap-2">
+                      {domain.status === "ACTIVE" && !domain.isPrimary && <button type="button" onClick={() => setPrimaryDomain.mutate({ domain: domain.domain })} className="rounded border border-gray-300 px-3 py-1.5 text-xs dark:border-gray-600">Make primary</button>}
+                      <button type="button" onClick={() => removeDomain.mutate({ domain: domain.domain })} disabled={removeDomain.isPending} className="rounded border border-red-300 px-3 py-1.5 text-xs text-red-700 disabled:opacity-50">Remove</button>
+                    </div>
+                  </div>
+                ))}
+                {!domainsQuery.data?.length && <p className="py-3 text-sm text-gray-500">No custom domains registered.</p>}
+              </div>
+            )}
           </div>
         )}
 
