@@ -13,6 +13,9 @@ export default function TenantLifecycleView() {
   const [status, setStatus] = useState<"ALL" | LifecycleStatus>("ALL");
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
   const [ownerEmail, setOwnerEmail] = useState("");
+  const [newTenantName, setNewTenantName] = useState("");
+  const [newTenantSlug, setNewTenantSlug] = useState("");
+  const [newTenantOwnerEmail, setNewTenantOwnerEmail] = useState("");
   const utils = trpc.useUtils();
   const tenants = trpc.viewer.admin.listTenantLifecycle.useQuery({ search, status });
   const lifecycleAudit = trpc.viewer.admin.getTenantLifecycleAudit.useQuery(
@@ -24,6 +27,16 @@ export default function TenantLifecycleView() {
       showToast(`${result.status === "ACTIVE" ? "Organisation restored" : result.status === "SUSPENDED" ? "Organisation suspended" : "Organisation archived"}`, "success");
       await utils.viewer.admin.listTenantLifecycle.invalidate();
       await utils.viewer.admin.getTenantLifecycleAudit.invalidate();
+    },
+    onError: (error) => showToast(error.message, "error"),
+  });
+  const createTenant = trpc.viewer.admin.createTenant.useMutation({
+    onSuccess: async (result) => {
+      showToast(`Tenant created: ${result.name}. Owner can complete billing next.`, "success");
+      setNewTenantName("");
+      setNewTenantSlug("");
+      setNewTenantOwnerEmail("");
+      await utils.viewer.admin.listTenantLifecycle.invalidate();
     },
     onError: (error) => showToast(error.message, "error"),
   });
@@ -48,6 +61,21 @@ export default function TenantLifecycleView() {
 
   return (
     <div className="space-y-5">
+      <section className="border-subtle space-y-3 rounded-md border p-4">
+        <div>
+          <h2 className="font-semibold">Provision a tenant</h2>
+          <p className="text-subtle text-sm">Create an isolated organisation workspace, assign its first owner, and provision the organisation profile. The owner can activate a subscription after signing in.</p>
+        </div>
+        <form className="grid gap-3 sm:grid-cols-2" onSubmit={(event) => {
+          event.preventDefault();
+          createTenant.mutate({ name: newTenantName.trim(), ...(newTenantSlug.trim() ? { slug: newTenantSlug.trim() } : {}), ownerEmail: newTenantOwnerEmail.trim() });
+        }}>
+          <label className="text-sm">Organisation name<input required minLength={2} maxLength={100} value={newTenantName} onChange={(event) => setNewTenantName(event.target.value)} className="border-subtle bg-default mt-1 block w-full rounded-md border px-3 py-2" /></label>
+          <label className="text-sm">URL slug (optional)<input value={newTenantSlug} onChange={(event) => setNewTenantSlug(event.target.value.toLowerCase().replace(/[^a-z0-9-]/g, "-"))} placeholder="company-name" className="border-subtle bg-default mt-1 block w-full rounded-md border px-3 py-2" /></label>
+          <label className="text-sm sm:col-span-2">Existing Kalo owner account email<input required type="email" value={newTenantOwnerEmail} onChange={(event) => setNewTenantOwnerEmail(event.target.value)} placeholder="owner@example.com" className="border-subtle bg-default mt-1 block w-full rounded-md border px-3 py-2" /></label>
+          <div className="sm:col-span-2"><button type="submit" disabled={createTenant.isPending || !newTenantName.trim() || !newTenantOwnerEmail.trim()} className="rounded-md bg-emphasis px-3 py-2 text-sm font-medium text-emphasis-foreground disabled:opacity-50">{createTenant.isPending ? "Provisioning…" : "Create tenant and assign owner"}</button></div>
+        </form>
+      </section>
       <div className="flex flex-col gap-3 sm:flex-row">
         <input
           aria-label="Search organisations"

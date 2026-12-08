@@ -16,6 +16,7 @@ import { ZGetPlatformSettingsSchema, ZUpdatePlatformSettingsSchema } from "./pla
 import { ZGetTenantLifecycleAuditSchema, ZTransitionTenantLifecycleSchema } from "./tenantLifecycle.schema";
 import { ZListTenantLifecycleSchema } from "./listTenantLifecycle.schema";
 import { ZAssignTenantOwnerSchema } from "./assignTenantOwner.schema";
+import { ZCreateTenantSchema } from "./createTenant.schema";
 
 const NAMESPACE = "admin";
 
@@ -83,6 +84,10 @@ export const adminRouter = router({
   testPlatformSmtp: authedAdminProcedure.mutation(async (opts) => {
     const { testPlatformSmtpHandler } = await import("./testPlatformSmtp.handler");
     return testPlatformSmtpHandler(opts);
+  }),
+  createTenant: authedAdminProcedure.input(ZCreateTenantSchema).mutation(async (opts) => {
+    const { default: handler } = await import("./createTenant.handler");
+    return handler(opts);
   }),
   listTenantLifecycle: authedAdminProcedure.input(ZListTenantLifecycleSchema).query(async (opts) => {
     const { default: handler } = await import("./listTenantLifecycle.handler");
