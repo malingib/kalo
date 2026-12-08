@@ -3061,6 +3061,7 @@ model PlatformSettings {
 
   platformMpesaShortcode String?
   platformMpesaShortcodeType String @default("PAYBILL")
+  platformMpesaTillNumber String?
   platformMpesaPasskey String?
   platformSmtpHost String?
   platformSmtpPort Int?
