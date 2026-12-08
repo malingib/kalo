@@ -17,6 +17,7 @@ import { ZGetTenantLifecycleAuditSchema, ZTransitionTenantLifecycleSchema } from
 import { ZListTenantLifecycleSchema } from "./listTenantLifecycle.schema";
 import { ZAssignTenantOwnerSchema } from "./assignTenantOwner.schema";
 import { ZCreateTenantSchema } from "./createTenant.schema";
+import { ZSetTenantApprovalSchema } from "./tenantApproval.schema";
 
 const NAMESPACE = "admin";
 
@@ -99,6 +100,10 @@ export const adminRouter = router({
   }),
   assignTenantOwner: authedAdminProcedure.input(ZAssignTenantOwnerSchema).mutation(async (opts) => {
     const { default: handler } = await import("./assignTenantOwner.handler");
+    return handler(opts);
+  }),
+  setTenantApproval: authedAdminProcedure.input(ZSetTenantApprovalSchema).mutation(async (opts) => {
+    const { default: handler } = await import("./setTenantApproval.handler");
     return handler(opts);
   }),
   getTenantSupportSnapshot: authedAdminProcedure.input(ZGetTenantLifecycleAuditSchema.pick({ teamId: true })).query(async (opts) => {

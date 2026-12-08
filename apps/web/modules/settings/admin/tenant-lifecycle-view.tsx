@@ -36,11 +36,19 @@ export default function TenantLifecycleView() {
   });
   const createTenant = trpc.viewer.admin.createTenant.useMutation({
     onSuccess: async (result) => {
-      showToast(`Tenant created: ${result.name}. Owner can complete billing next.`, "success");
+      showToast(`Tenant created: ${result.name}. ${result.approvalPending ? "Platform booking approval is required; the owner can complete billing next." : "The owner can complete billing next."}`, "success");
       setNewTenantName("");
       setNewTenantSlug("");
       setNewTenantOwnerEmail("");
       await utils.viewer.admin.listTenantLifecycle.invalidate();
+    },
+    onError: (error) => showToast(error.message, "error"),
+  });
+  const setTenantApproval = trpc.viewer.admin.setTenantApproval.useMutation({
+    onSuccess: async (result) => {
+      showToast(result.approved ? "Tenant booking access approved" : "Tenant booking approval revoked", "success");
+      await utils.viewer.admin.getTenantSupportSnapshot.invalidate();
+      await utils.viewer.admin.getTenantLifecycleAudit.invalidate();
     },
     onError: (error) => showToast(error.message, "error"),
   });
@@ -176,11 +184,30 @@ export default function TenantLifecycleView() {
           {supportSnapshot.data ? <div className="grid gap-3 text-sm sm:grid-cols-2">
             <div><p className="text-subtle">Business profile</p><p className="font-medium">{supportSnapshot.data.configuration.businessName || "Not configured"}</p></div>
             <div><p className="text-subtle">Accepted members</p><p className="font-medium">{supportSnapshot.data.members.length}</p></div>
+            <div><p className="text-subtle">Booking approval</p><p className="font-medium">{supportSnapshot.data.configuration.vendorApproved ? "Approved" : "Awaiting platform approval"}</p></div>
+            <div><p className="text-subtle">Vendor profile status</p><p className="font-medium">{supportSnapshot.data.configuration.vendorActive ? "Active" : "Inactive"}</p></div>
             <div><p className="text-subtle">Booking payment receiver</p><p className="font-medium">{supportSnapshot.data.configuration.hasBookingReceiver ? "Configured" : "Not configured"}</p></div>
             <div><p className="text-subtle">Tenant SMTP</p><p className="font-medium">{supportSnapshot.data.configuration.hasTenantSmtp ? "Configured" : "Not configured (platform fallback)"}</p></div>
             <div><p className="text-subtle">Subscription</p><p className="font-medium">{supportSnapshot.data.subscription ? `${supportSnapshot.data.subscription.planName} · ${supportSnapshot.data.subscription.status} · KES ${supportSnapshot.data.subscription.amountKes}` : "No subscription record"}</p></div>
             <div><p className="text-subtle">Domains</p><p className="font-medium">{supportSnapshot.data.domains.length ? supportSnapshot.data.domains.map((domain) => `${domain.domain} (${domain.status})`).join(", ") : "No custom domains"}</p></div>
             <div className="sm:col-span-2"><p className="text-subtle">Staff</p>{supportSnapshot.data.members.map((member) => <p key={member.user.id}>{member.user.name || member.user.email} · {member.user.email} · {member.role}</p>)}</div>
+          </div> : null}
+          {supportSnapshot.data ? <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={setTenantApproval.isPending}
+              onClick={() => {
+                const approved = !supportSnapshot.data.configuration.vendorApproved;
+                const reason = window.prompt(approved ? "Reason for approving tenant booking access:" : "Reason for revoking tenant booking approval:");
+                if (!reason?.trim()) return;
+                if (window.confirm(approved ? "Approve this tenant for public booking?" : "Revoke this tenant's booking approval?")) {
+                  setTenantApproval.mutate({ teamId: selectedTeamId!, approved, reason: reason.trim() });
+                }
+              }}
+              className="rounded-md border border-subtle px-3 py-2 text-sm font-medium disabled:opacity-50"
+            >
+              {setTenantApproval.isPending ? "Saving…" : supportSnapshot.data.configuration.vendorApproved ? "Revoke booking approval" : "Approve booking access"}
+            </button>
           </div> : null}
           <p className="text-subtle text-xs">Support visibility only. Credentials and secrets are never exposed and this view cannot act as the tenant.</p>
         </section>

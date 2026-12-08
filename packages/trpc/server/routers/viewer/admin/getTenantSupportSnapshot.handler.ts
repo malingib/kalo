@@ -20,6 +20,8 @@ const getTenantSupportSnapshotHandler = async ({ input }: Options) => {
         select: {
           userId: true,
           businessName: true,
+          isApproved: true,
+          isActive: true,
           mpesaShortcode: true,
           mpesaPasskey: true,
           smtpHost: true,
@@ -70,6 +72,8 @@ const getTenantSupportSnapshotHandler = async ({ input }: Options) => {
       hasBookingReceiver: Boolean(profile?.mpesaShortcode && profile.mpesaPasskey),
       hasTenantSmtp: Boolean(profile?.smtpHost && profile.smtpFromEmail && profile.smtpPassword),
       businessName: profile?.businessName ?? null,
+      vendorApproved: Boolean(profile?.isApproved),
+      vendorActive: Boolean(profile?.isActive),
     },
     audit: tenant.lifecycleEvents,
   };

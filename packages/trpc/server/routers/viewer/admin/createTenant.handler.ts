@@ -33,6 +33,9 @@ const createTenantHandler = async ({ ctx, input }: Options) => {
       throw new TRPCError({ code: "CONFLICT", message: "Could not reserve a unique organisation slug. Choose another slug." });
     }
 
+    const platformSettings = await tx.platformSettings.findFirst({ select: { requireVendorApproval: true } });
+    const approvalRequired = platformSettings?.requireVendorApproval ?? true;
+
     const team = await tx.team.create({
       data: {
         name: input.name.trim(),
@@ -74,9 +77,9 @@ const createTenantHandler = async ({ ctx, input }: Options) => {
       throw new TRPCError({ code: "CONFLICT", message: "The selected owner already has a business profile assigned to another tenant." });
     }
     if (existingVendorProfile) {
-      await tx.vendorProfile.update({ where: { id: existingVendorProfile.id }, data: { teamId: team.id } });
+      await tx.vendorProfile.update({ where: { id: existingVendorProfile.id }, data: { teamId: team.id, isApproved: !approvalRequired } });
     } else {
-      await tx.vendorProfile.create({ data: { userId: owner.id, teamId: team.id } });
+      await tx.vendorProfile.create({ data: { userId: owner.id, teamId: team.id, isApproved: !approvalRequired } });
     }
 
     await tx.user.update({ where: { id: owner.id }, data: { organizationId: team.id } });
@@ -91,7 +94,7 @@ const createTenantHandler = async ({ ctx, input }: Options) => {
       },
     });
 
-    return { success: true, ...team, owner: { id: owner.id, email: owner.email }, nextStep: "/settings/billing" };
+    return { success: true, ...team, owner: { id: owner.id, email: owner.email }, approvalPending: approvalRequired, nextStep: "/settings/billing" };
   });
 };
 
