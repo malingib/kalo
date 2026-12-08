@@ -66,22 +66,22 @@ const assignTenantOwnerHandler = async ({ ctx, input }: Options) => {
       },
       update: { username },
     });
-    const existingVendorProfile = await tx.vendorProfile.findUnique({
-      where: { userId: user.id },
-      select: { id: true, teamId: true },
-    });
-    if (existingVendorProfile?.teamId && existingVendorProfile.teamId !== team.id) {
+    const [tenantVendorProfile, ownerVendorProfile] = await Promise.all([
+      tx.vendorProfile.findUnique({ where: { teamId: team.id }, select: { id: true, userId: true } }),
+      tx.vendorProfile.findUnique({ where: { userId: user.id }, select: { id: true, teamId: true } }),
+    ]);
+    if (ownerVendorProfile && ownerVendorProfile.id !== tenantVendorProfile?.id && ownerVendorProfile.teamId) {
       throw new TRPCError({ code: "CONFLICT", message: "The account's business profile is already attached to another organisation." });
     }
-    if (existingVendorProfile) {
-      await tx.vendorProfile.update({
-        where: { id: existingVendorProfile.id },
-        data: { teamId: team.id },
-      });
+    if (tenantVendorProfile) {
+      if (ownerVendorProfile && ownerVendorProfile.id !== tenantVendorProfile.id) {
+        throw new TRPCError({ code: "CONFLICT", message: "The selected owner has a separate personal business profile. Resolve it before transferring tenant ownership." });
+      }
+      await tx.vendorProfile.update({ where: { id: tenantVendorProfile.id }, data: { userId: user.id } });
+    } else if (ownerVendorProfile) {
+      await tx.vendorProfile.update({ where: { id: ownerVendorProfile.id }, data: { teamId: team.id } });
     } else {
-      await tx.vendorProfile.create({
-        data: { userId: user.id, teamId: team.id },
-      });
+      await tx.vendorProfile.create({ data: { userId: user.id, teamId: team.id } });
     }
 
     await tx.user.update({
