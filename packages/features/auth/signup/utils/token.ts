@@ -12,6 +12,7 @@ export async function findTokenByToken({ token }: { token: string }) {
       id: true,
       expires: true,
       teamId: true,
+      identifier: true,
     },
   });
 
