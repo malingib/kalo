@@ -79,6 +79,10 @@ export const adminRouter = router({
     const { updatePlatformSettingsHandler } = await import("./platformSettings.handler");
     return updatePlatformSettingsHandler(opts);
   }),
+  testPlatformSmtp: authedAdminProcedure.mutation(async (opts) => {
+    const { testPlatformSmtpHandler } = await import("./testPlatformSmtp.handler");
+    return testPlatformSmtpHandler(opts);
+  }),
   listTenantLifecycle: authedAdminProcedure.input(ZListTenantLifecycleSchema).query(async (opts) => {
     const { default: handler } = await import("./listTenantLifecycle.handler");
     return handler(opts);
