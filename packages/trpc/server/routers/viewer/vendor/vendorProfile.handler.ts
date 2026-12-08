@@ -132,12 +132,15 @@ export const testTenantSmtpHandler = async ({ ctx }: Ctx) => {
         smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
       } })
     : await prisma.vendorProfile.findUnique({ where: { userId: ctx.user.id }, select: {
-        smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
+        id: true, smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
         smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
       } });
 
   if (!profile?.smtpHost || !profile.smtpFromEmail) {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Complete the business SMTP host and sender email first." });
+  }
+  if (profile.smtpUsername && !profile.smtpPassword) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Save the SMTP password for this authenticated SMTP account before testing delivery." });
   }
 
   try {
