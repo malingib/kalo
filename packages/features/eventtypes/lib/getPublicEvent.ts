@@ -57,6 +57,7 @@ const userSelect = {
       name: true,
       slug: true,
       bannerUrl: true,
+      tenantLifecycleStatus: true,
       organizationSettings: {
         select: {
           disableAutofillOnBookingPage: true,
@@ -118,8 +119,10 @@ export const getPublicEventSelect = (fetchAllUsers: boolean) => {
         logoUrl: true,
         theme: true,
         hideTeamProfileLink: true,
+        tenantLifecycleStatus: true,
         parent: {
           select: {
+            tenantLifecycleStatus: true,
             slug: true,
             name: true,
             bannerUrl: true,
@@ -132,6 +135,7 @@ export const getPublicEventSelect = (fetchAllUsers: boolean) => {
           },
         },
         isPrivate: true,
+        tenantLifecycleStatus: true,
         organizationSettings: {
           select: {
             disableAutofillOnBookingPage: true,
@@ -459,6 +463,15 @@ export const getPublicEvent = async (
   }
 
   if (!event) return null;
+
+  // Public booking pages must not expose event availability for suspended or archived tenants.
+  const tenantStatuses = [
+    event.team?.tenantLifecycleStatus,
+    event.team?.parent?.tenantLifecycleStatus,
+    event.owner?.profile?.organization?.tenantLifecycleStatus,
+    ...event.hosts.map((host) => host.user.organization?.tenantLifecycleStatus),
+  ].filter((status): status is string => Boolean(status));
+  if (tenantStatuses.some((status) => status !== "ACTIVE")) return null;
 
   const eventMetaData = eventTypeMetaDataSchemaWithTypedApps.parse(event.metadata || {});
   const teamMetadata = teamMetadataSchema.parse(event.team?.metadata || {});

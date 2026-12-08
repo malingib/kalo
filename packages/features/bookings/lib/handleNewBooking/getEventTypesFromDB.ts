@@ -48,7 +48,8 @@ const getEventTypesFromDBSelect = {
       rrResetInterval: true,
       rrTimestampBasis: true,
       hideBranding: true,
-      parent: { select: { hideBranding: true } },
+      tenantLifecycleStatus: true,
+      parent: { select: { hideBranding: true, tenantLifecycleStatus: true } },
     },
   },
   bookingFields: true,
@@ -114,7 +115,7 @@ const getEventTypesFromDBSelect = {
       profiles: {
         select: {
           organizationId: true,
-          organization: { select: { hideBranding: true } },
+          organization: { select: { hideBranding: true, tenantLifecycleStatus: true } },
         },
         take: 1,
       },
@@ -209,6 +210,17 @@ export const getEventTypesFromDB = async (eventTypeId: number) => {
   });
 
   if (!eventType) {
+    throw new Error(ErrorCode.EventTypeNotFound);
+  }
+
+  // Re-check tenant state while resolving booking data. This protects direct API
+  // calls even when a client bypasses or cached a public booking page.
+  const tenantStatuses = [
+    eventType.team?.tenantLifecycleStatus,
+    eventType.team?.parent?.tenantLifecycleStatus,
+    ...(eventType.owner?.profiles ?? []).map((profile) => profile.organization?.tenantLifecycleStatus),
+  ].filter((status): status is string => Boolean(status));
+  if (tenantStatuses.some((status) => status !== "ACTIVE")) {
     throw new Error(ErrorCode.EventTypeNotFound);
   }
 
