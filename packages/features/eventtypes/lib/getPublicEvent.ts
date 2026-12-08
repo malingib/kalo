@@ -468,7 +468,7 @@ export const getPublicEvent = async (
   const tenantStatuses = [
     event.team?.tenantLifecycleStatus,
     event.team?.parent?.tenantLifecycleStatus,
-    event.owner?.profile?.organization?.tenantLifecycleStatus,
+    event.owner?.organization?.tenantLifecycleStatus,
     ...event.hosts.map((host) => host.user.organization?.tenantLifecycleStatus),
   ].filter((status): status is string => Boolean(status));
   if (tenantStatuses.some((status) => status !== "ACTIVE")) return null;
