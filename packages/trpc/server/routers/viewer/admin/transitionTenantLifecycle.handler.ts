@@ -78,7 +78,7 @@ const transitionTenantLifecycleHandler = async ({ ctx, input }: Options) => {
 
   if (input.action === "ARCHIVE") {
     const domains = await prisma.organizationDomain.findMany({
-      where: { teamId: input.teamId, status: { in: ["ACTIVE", "VERIFIED"] } },
+      where: { teamId: input.teamId, status: { not: "REMOVED" } },
       select: { id: true, domain: true },
     });
     for (const domain of domains) {
