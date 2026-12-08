@@ -283,6 +283,21 @@ export const upsertVendorProfileHandler = async ({ ctx, input }: UpsertOpts) => 
       });
     }
 
+    // Record tenant-wide configuration changes without ever writing credential values.
+    if (teamId && Object.keys(data).length > 0) {
+      const changedFields = Object.keys(data).sort().join(", ");
+      await tx.tenantLifecycleAudit.create({
+        data: {
+          teamId,
+          fromStatus: "ACTIVE",
+          toStatus: "ACTIVE",
+          action: "TENANT_SETTINGS_UPDATED",
+          reason: `Updated tenant configuration fields: ${changedFields}`,
+          actorUserId: ctx.user.id,
+        },
+      });
+    }
+
     return profile;
   });
 };
