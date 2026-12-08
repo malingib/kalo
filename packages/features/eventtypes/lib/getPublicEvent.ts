@@ -303,6 +303,30 @@ export const getPublicEvent = async (
       orgSlug: org,
     });
     const users = usersInOrgContext;
+    if (!users.length) return null;
+
+    // Dynamic group events bypass the regular EventType lookup below, so they
+    // must independently enforce organisation lifecycle status here.
+    if (org) {
+      const tenant = await prisma.team.findFirst({
+        where: { slug: org, isOrganization: true },
+        select: { tenantLifecycleStatus: true },
+      });
+      if (!tenant || tenant.tenantLifecycleStatus !== "ACTIVE") return null;
+    } else {
+      const organizationIds = [...new Set(users
+        .map((user) => user.profile?.organization?.id)
+        .filter((id): id is number => typeof id === "number"))];
+      if (organizationIds.length) {
+        const tenants = await prisma.team.findMany({
+          where: { id: { in: organizationIds }, isOrganization: true },
+          select: { id: true, tenantLifecycleStatus: true },
+        });
+        if (tenants.length !== organizationIds.length || tenants.some((tenant) => tenant.tenantLifecycleStatus !== "ACTIVE")) {
+          return null;
+        }
+      }
+    }
 
     const defaultEvent = getDefaultEvent(eventSlug);
     let locations = defaultEvent.locations ? (defaultEvent.locations as LocationObject[]) : [];
