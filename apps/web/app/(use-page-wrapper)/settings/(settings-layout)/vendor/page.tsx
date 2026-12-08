@@ -21,6 +21,8 @@ export default function VendorProfileSettingsPage() {
   const profileQuery = trpc.viewer.vendor.getProfile.useQuery({});
   const saveProfile = trpc.viewer.vendor.upsertProfile.useMutation({
     onSuccess: async () => {
+      setSmtpPassword("");
+      setSaved(true);
       await utils.viewer.vendor.getProfile.invalidate();
     },
   });
