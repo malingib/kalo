@@ -63,7 +63,16 @@ export const inviteTenantStaffHandler = async ({ ctx, input }: Ctx & { input: { 
     });
   });
   const inviteUrl = `${WEBAPP_URL}/invite/tenant?token=${token}`;
-  await new TenantInvitationEmail({ email, organizationName: team.name, inviteUrl, teamId }).sendEmail();
+  const delivery = await new TenantInvitationEmail({ email, organizationName: team.name, inviteUrl, teamId }).sendEmail();
+  if (delivery !== "sent") {
+    await prisma.$transaction(async (tx) => {
+      await tx.verificationToken.deleteMany({ where: { teamId, token } });
+      await tx.tenantLifecycleAudit.create({
+        data: { teamId, fromStatus: "ACTIVE", toStatus: "ACTIVE", action: "STAFF_INVITATION_FAILED", reason: `Invitation email could not be delivered to ${email}`, actorUserId: ctx.user.id },
+      });
+    });
+    throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "The invitation could not be delivered. Check tenant or platform SMTP settings and try again." });
+  }
   return { success: true, email, role: input.role, expires };
 };
 

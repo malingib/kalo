@@ -144,7 +144,7 @@ export default class BaseEmail {
       ...(parseSubject.success && { subject: decodeHTML(parseSubject.data) }),
     };
     const { createTransport } = await import("nodemailer");
-    await new Promise((resolve, reject) =>
+    const deliveryResult = await new Promise((resolve, reject) =>
       createTransport(mailerOptions.transport).sendMail(
         payloadWithUnEscapedSubject,
         (_err, info) => {
@@ -157,15 +157,16 @@ export default class BaseEmail {
           }
         }
       )
-    ).catch((e) =>
+    ).then(() => "sent" as const).catch((e) => {
       console.error(
         "sendEmail",
         `from: ${"from" in payloadWithUnEscapedSubject ? payloadWithUnEscapedSubject.from : ""}`,
         `subject: ${"subject" in payloadWithUnEscapedSubject ? payloadWithUnEscapedSubject.subject : ""}`,
         e
-      )
-    );
-    return new Promise((resolve) => resolve("send mail async"));
+      );
+      return "failed" as const;
+    });
+    return deliveryResult;
   }
   protected getMailerOptions() {
     return {
