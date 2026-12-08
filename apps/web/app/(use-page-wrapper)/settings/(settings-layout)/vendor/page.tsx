@@ -35,6 +35,13 @@ export default function VendorProfileSettingsPage() {
   const [paybill, setPaybill]             = useState("");
   const [accountName, setAccountName]     = useState("");
   const [payoutPhone, setPayoutPhone]     = useState("");
+  const [smtpHost, setSmtpHost] = useState("");
+  const [smtpPort, setSmtpPort] = useState("587");
+  const [smtpUsername, setSmtpUsername] = useState("");
+  const [smtpPassword, setSmtpPassword] = useState("");
+  const [smtpFromEmail, setSmtpFromEmail] = useState("");
+  const [smtpFromName, setSmtpFromName] = useState("");
+  const [smtpSecure, setSmtpSecure] = useState(false);
 
   // ── WhatsApp ─────────────────────────────────────────────
   const [waEnabled, setWaEnabled]         = useState(false);
@@ -53,7 +60,8 @@ export default function VendorProfileSettingsPage() {
   const [hours, setHours]                 = useState<Day[]>(DAYS);
 
   const [saved, setSaved]                 = useState(false);
-  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "whatsapp" | "hours" | "plan">("storefront");
+  const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "email" | "whatsapp" | "hours" | "plan">("storefront");
+  const testSmtp = trpc.viewer.vendor.testSmtp.useMutation();
   const [planSlug, setPlanSlug] = useState<"starter" | "basic" | "professional" | "business">("starter");
   const [subscriptionPhone, setSubscriptionPhone] = useState("");
   const [subscriptionBusy, setSubscriptionBusy] = useState(false);
@@ -83,6 +91,12 @@ export default function VendorProfileSettingsPage() {
     setPaybill(profile.mpesaPaybill ?? "");
     setAccountName(profile.mpesaAccountName ?? "");
     setPayoutPhone(profile.mpesaPayoutPhone ?? "");
+    setSmtpHost(profile.smtpHost ?? "");
+    setSmtpPort(String(profile.smtpPort ?? 587));
+    setSmtpUsername(profile.smtpUsername ?? "");
+    setSmtpFromEmail(profile.smtpFromEmail ?? "");
+    setSmtpFromName(profile.smtpFromName ?? "");
+    setSmtpSecure(Boolean(profile.smtpSecure));
     setWaEnabled(profile.whatsappEnabled);
     setPlanSlug((["starter", "basic", "professional", "business"].includes(profile.planSlug) ? profile.planSlug : "starter") as "starter" | "basic" | "professional" | "business");
     setGreeting(profile.whatsappGreeting ?? "");
@@ -169,6 +183,13 @@ export default function VendorProfileSettingsPage() {
       mpesaPaybill: paybill.trim() || null,
       mpesaAccountName: accountName.trim() || null,
       mpesaPayoutPhone: payoutPhone.trim() || null,
+      smtpHost: smtpHost.trim() || null,
+      smtpPort: smtpPort.trim() ? Number(smtpPort) : null,
+      smtpUsername: smtpUsername.trim() || null,
+      ...(smtpPassword.trim() ? { smtpPassword: smtpPassword.trim() } : {}),
+      smtpFromEmail: smtpFromEmail.trim() || null,
+      smtpFromName: smtpFromName.trim() || null,
+      smtpSecure,
       whatsappEnabled: waEnabled,
       whatsappGreeting: greeting || null,
       whatsappOfflineMessage: offlineMsg || null,
@@ -181,6 +202,7 @@ export default function VendorProfileSettingsPage() {
   const tabs = [
     { key: "storefront", label: "Storefront"  },
     { key: "mpesa",      label: "M-Pesa"      },
+    { key: "email",      label: "Email"       },
     { key: "whatsapp",   label: "WhatsApp"    },
     { key: "hours",      label: "Store Hours" },
     { key: "plan",       label: "Subscription" },
@@ -454,6 +476,31 @@ export default function VendorProfileSettingsPage() {
                   </div>
                 ))}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* EMAIL DELIVERY TAB */}
+        {activeTab === "email" && (
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow p-6 space-y-4">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Business email delivery (SMTP)</h2>
+              <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Configure the mailbox used for your business booking notifications. Credentials are encrypted and never returned to this page.</p>
+              <p className="mt-2 text-xs text-gray-500">Password status: {profileQuery.data?.hasSmtpPassword ? "Saved securely" : "Not configured"}</p>
+            </div>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">SMTP host<input value={smtpHost} onChange={(e) => setSmtpHost(e.target.value)} placeholder="smtp.example.com" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">Port<input type="number" min={1} max={65535} value={smtpPort} onChange={(e) => setSmtpPort(e.target.value)} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">SMTP username<input value={smtpUsername} onChange={(e) => setSmtpUsername(e.target.value)} autoComplete="off" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">SMTP password<input type="password" value={smtpPassword} onChange={(e) => setSmtpPassword(e.target.value)} autoComplete="new-password" placeholder={profileQuery.data?.hasSmtpPassword ? "Saved — leave blank to keep current" : "Enter SMTP password"} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">From email<input type="email" value={smtpFromEmail} onChange={(e) => setSmtpFromEmail(e.target.value)} placeholder="bookings@business.co.ke" className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+              <label className="block text-sm font-medium text-gray-700 dark:text-gray-300">From name<input value={smtpFromName} onChange={(e) => setSmtpFromName(e.target.value)} placeholder={businessName || "Business name"} className="mt-1 w-full rounded-md border border-gray-300 dark:border-gray-600 px-3 py-2 text-sm bg-white dark:bg-gray-700 text-gray-900 dark:text-white" /></label>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300"><input type="checkbox" checked={smtpSecure} onChange={(e) => setSmtpSecure(e.target.checked)} /> Use implicit TLS (typically port 465)</label>
+            {testSmtp.isSuccess && <p role="status" className="text-sm text-green-700">Test email delivered to {testSmtp.data.recipient}.</p>}
+            {testSmtp.isError && <p role="alert" className="text-sm text-red-600">{testSmtp.error.message}</p>}
+            <div className="flex justify-end">
+              <button type="button" onClick={() => testSmtp.mutate()} disabled={testSmtp.isPending || profileQuery.isLoading} className="rounded-md border border-gray-300 px-4 py-2 text-sm font-medium text-gray-800 disabled:opacity-50 dark:border-gray-600 dark:text-gray-100">{testSmtp.isPending ? "Testing SMTP…" : "Send test email to my account"}</button>
             </div>
           </div>
         )}
