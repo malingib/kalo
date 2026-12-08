@@ -101,6 +101,10 @@ export const adminRouter = router({
     const { default: handler } = await import("./assignTenantOwner.handler");
     return handler(opts);
   }),
+  getTenantSupportSnapshot: authedAdminProcedure.input(ZGetTenantLifecycleAuditSchema.pick({ teamId: true })).query(async (opts) => {
+    const { default: handler } = await import("./getTenantSupportSnapshot.handler");
+    return handler(opts);
+  }),
   getTenantLifecycleAudit: authedAdminProcedure.input(ZGetTenantLifecycleAuditSchema).query(async (opts) => {
     const { default: handler } = await import("./getTenantLifecycleAudit.handler");
     return handler(opts);

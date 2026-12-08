@@ -18,6 +18,10 @@ export default function TenantLifecycleView() {
   const [newTenantOwnerEmail, setNewTenantOwnerEmail] = useState("");
   const utils = trpc.useUtils();
   const tenants = trpc.viewer.admin.listTenantLifecycle.useQuery({ search, status });
+  const supportSnapshot = trpc.viewer.admin.getTenantSupportSnapshot.useQuery(
+    { teamId: selectedTeamId ?? 0 },
+    { enabled: selectedTeamId !== null }
+  );
   const lifecycleAudit = trpc.viewer.admin.getTenantLifecycleAudit.useQuery(
     { teamId: selectedTeamId ?? 0, limit: 50 },
     { enabled: selectedTeamId !== null }
@@ -164,6 +168,23 @@ export default function TenantLifecycleView() {
           </tbody>
         </table>
       </div>
+      {selectedTeamId !== null ? (
+        <section className="border-subtle space-y-3 rounded-md border p-4" aria-label="Read-only tenant support view">
+          <h2 className="font-semibold">Tenant support view · read only</h2>
+          {supportSnapshot.isLoading ? <p className="text-subtle text-sm">Loading tenant details…</p> : null}
+          {supportSnapshot.error ? <p role="alert" className="text-red-600 text-sm">{supportSnapshot.error.message}</p> : null}
+          {supportSnapshot.data ? <div className="grid gap-3 text-sm sm:grid-cols-2">
+            <div><p className="text-subtle">Business profile</p><p className="font-medium">{supportSnapshot.data.configuration.businessName || "Not configured"}</p></div>
+            <div><p className="text-subtle">Accepted members</p><p className="font-medium">{supportSnapshot.data.members.length}</p></div>
+            <div><p className="text-subtle">Booking payment receiver</p><p className="font-medium">{supportSnapshot.data.configuration.hasBookingReceiver ? "Configured" : "Not configured"}</p></div>
+            <div><p className="text-subtle">Tenant SMTP</p><p className="font-medium">{supportSnapshot.data.configuration.hasTenantSmtp ? "Configured" : "Not configured (platform fallback)"}</p></div>
+            <div><p className="text-subtle">Subscription</p><p className="font-medium">{supportSnapshot.data.subscription ? `${supportSnapshot.data.subscription.planName} · ${supportSnapshot.data.subscription.status} · KES ${supportSnapshot.data.subscription.amountKes}` : "No subscription record"}</p></div>
+            <div><p className="text-subtle">Domains</p><p className="font-medium">{supportSnapshot.data.domains.length ? supportSnapshot.data.domains.map((domain) => `${domain.domain} (${domain.status})`).join(", ") : "No custom domains"}</p></div>
+            <div className="sm:col-span-2"><p className="text-subtle">Staff</p>{supportSnapshot.data.members.map((member) => <p key={member.user.id}>{member.user.name || member.user.email} · {member.user.email} · {member.role}</p>)}</div>
+          </div> : null}
+          <p className="text-subtle text-xs">Support visibility only. Credentials and secrets are never exposed and this view cannot act as the tenant.</p>
+        </section>
+      ) : null}
       {selectedTeamId !== null ? (
         <section className="border-subtle space-y-3 rounded-md border p-4" aria-label="Tenant lifecycle audit history">
           <h2 className="font-semibold">Lifecycle audit history</h2>
