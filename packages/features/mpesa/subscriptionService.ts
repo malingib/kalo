@@ -51,7 +51,7 @@ async function initiateSubscriptionStkPush(input: {
         ? "CustomerBuyGoodsOnline"
         : "CustomerPayBillOnline",
       partyB: platformSettings.platformMpesaShortcodeType === "BUY_GOODS"
-        ? platformSettings.platformMpesaShortcode
+        ? platformSettings.platformMpesaTillNumber ?? undefined
         : undefined,
       passkey,
       phoneNumber: input.phoneNumber,
