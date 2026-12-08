@@ -17,6 +17,7 @@ export const ZUpdatePlatformSettingsSchema = z.object({
     .optional(),
   platformMpesaShortcode: z.string().trim().regex(/^[0-9]{5,10}$/).optional().nullable(),
   platformMpesaShortcodeType: z.enum(["PAYBILL", "BUY_GOODS"]).optional(),
+  platformMpesaTillNumber: z.string().trim().regex(/^[0-9]{5,10}$/).optional().nullable(),
   platformMpesaPasskey: z.string().trim().min(1).max(256).optional(),
   platformSmtpHost: z.string().trim().min(1).max(255).optional().nullable(),
   platformSmtpPort: z.number().int().min(1).max(65535).optional().nullable(),
