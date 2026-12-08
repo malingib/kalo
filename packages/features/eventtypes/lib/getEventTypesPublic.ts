@@ -9,8 +9,8 @@ const log = logger.getSubLogger({ prefix: ["getEventTypesPublic"] });
 
 export type EventTypesPublic = Awaited<ReturnType<typeof getEventTypesPublic>>;
 
-export async function getEventTypesPublic(userId: number) {
-  const eventTypesWithHidden = await getEventTypesWithHiddenFromDB(userId);
+export async function getEventTypesPublic(userId: number, profileId: number | null = null) {
+  const eventTypesWithHidden = await getEventTypesWithHiddenFromDB(userId, profileId);
 
   const eventTypesRaw = eventTypesWithHidden.filter((evt) => !evt.hidden);
 
@@ -29,7 +29,7 @@ type RawEventType = BaseEventType & {
   metadata: Record<string, any> | null;
 };
 
-const getEventTypesWithHiddenFromDB = async (userId: number) => {
+const getEventTypesWithHiddenFromDB = async (userId: number, profileId: number | null) => {
   const eventTypes = await prisma.$queryRaw<RawEventType[]>`
     SELECT data."id", data."title", data."description", data."length", data."schedulingType"::text,
       data."recurringEvent", data."slug", data."hidden", data."price", data."currency",
@@ -45,6 +45,7 @@ const getEventTypesWithHiddenFromDB = async (userId: number) => {
           "EventType"."canSendCalVideoTranscriptionEmails", "EventType"."seatsPerTimeSlot"
         FROM "EventType"
         WHERE "EventType"."teamId" IS NULL AND "EventType"."userId" = ${userId}
+          AND "EventType"."profileId" IS NOT DISTINCT FROM ${profileId}
         UNION
         SELECT "EventType"."id", "EventType"."title", "EventType"."description",
         "EventType"."position", "EventType"."length", "EventType"."schedulingType"::text,
@@ -56,6 +57,7 @@ const getEventTypesWithHiddenFromDB = async (userId: number) => {
         FROM "EventType"
         WHERE "EventType"."teamId" IS NULL
         AND "EventType"."userId" IS NOT NULL
+        AND "EventType"."profileId" IS NOT DISTINCT FROM ${profileId}
         AND "EventType"."id" IN (
           SELECT "uet1"."A" FROM "_user_eventtype" AS "uet1"
           INNER JOIN "users" AS "u1" ON "u1"."id" = "uet1"."B"
