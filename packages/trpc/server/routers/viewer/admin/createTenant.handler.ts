@@ -13,10 +13,10 @@ const createTenantHandler = async ({ ctx, input }: Options) => {
   const email = input.ownerEmail.trim().toLowerCase();
   return prisma.$transaction(async (tx) => {
     const owner = await tx.user.findFirst({
-      where: { email: { equals: email, mode: "insensitive" } },
+      where: { email: { equals: email, mode: "insensitive" }, emailVerified: { not: null } },
       select: { id: true, email: true, username: true, organizationId: true },
     });
-    if (!owner) throw new TRPCError({ code: "NOT_FOUND", message: "Create or invite the tenant owner’s Kalo account before provisioning the workspace." });
+    if (!owner) throw new TRPCError({ code: "NOT_FOUND", message: "Create and verify the tenant owner’s Kalo account before provisioning the workspace." });
     if (owner.organizationId) throw new TRPCError({ code: "CONFLICT", message: "This account is already assigned to an organisation. Transfer or resolve its current organisation first." });
 
     const baseSlug = slugify(input.slug?.trim() || input.name).slice(0, 50) || "workspace";
