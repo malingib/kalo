@@ -10,6 +10,19 @@ type Ctx = { ctx: TRPCAuthedContext };
 type DomainInput = Ctx & { input: { domain: string } };
 const hashToken = (token: string) => createHash("sha256").update(token).digest("hex");
 
+const auditDomainChange = async (teamId: number, actorUserId: number, action: string, domain: string) => {
+  await prisma.tenantLifecycleAudit.create({
+    data: {
+      teamId,
+      fromStatus: "ACTIVE",
+      toStatus: "ACTIVE",
+      action,
+      reason: `Domain ${domain}: ${action.toLowerCase().replaceAll("_", " ")}`,
+      actorUserId,
+    },
+  });
+};
+
 export async function isVercelDomainRouted(domain: string): Promise<boolean> {
   const [addresses, aliases] = await Promise.allSettled([resolve4(domain), resolveCname(domain)]);
   const hasVercelARecord = addresses.status === "fulfilled" && addresses.value.includes("76.76.21.21");
@@ -56,6 +69,7 @@ export const registerOrganizationDomainHandler = async ({ ctx, input }: DomainIn
     update: { verificationTokenHash: hashToken(token), status: "PENDING_VERIFICATION", verifiedAt: null, activatedAt: null, lastError: null },
     select: { id: true, domain: true, status: true },
   });
+  await auditDomainChange(teamId, ctx.user.id, "DOMAIN_REGISTERED", domain);
   return {
     ...record,
     verification: { type: "TXT", name: "_kalo-verification." + domain, value: token },
@@ -85,6 +99,7 @@ export const verifyOrganizationDomainHandler = async ({ ctx, input }: DomainInpu
       where: { id: record.id },
       data: { status: "VERIFIED", verifiedAt: new Date(), lastError: null },
     });
+    await auditDomainChange(teamId, ctx.user.id, "DOMAIN_OWNERSHIP_VERIFIED", domain);
   }
   if (!(await isVercelDomainRouted(domain))) {
     await prisma.organizationDomain.update({
@@ -95,11 +110,13 @@ export const verifyOrganizationDomainHandler = async ({ ctx, input }: DomainInpu
   }
   try {
     if (!(await attachVercelDomain(domain))) throw new Error("Hosting provider did not confirm project attachment");
-    return await prisma.organizationDomain.update({
+    const activated = await prisma.organizationDomain.update({
       where: { id: record.id },
       data: { status: "ACTIVE", activatedAt: new Date(), lastError: null },
       select: { id: true, domain: true, status: true, isPrimary: true, verifiedAt: true, activatedAt: true },
     });
+    await auditDomainChange(teamId, ctx.user.id, "DOMAIN_ROUTED", domain);
+    return activated;
   } catch {
     await prisma.organizationDomain.update({
       where: { id: record.id },
@@ -117,11 +134,22 @@ export const setPrimaryOrganizationDomainHandler = async ({ ctx, input }: Domain
     const target = await tx.organizationDomain.findFirst({ where: { teamId, domain, status: "ACTIVE" }, select: { id: true } });
     if (!target) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Only an active verified domain can be made primary." });
     await tx.organizationDomain.updateMany({ where: { teamId }, data: { isPrimary: false } });
-    return tx.organizationDomain.update({
+    const updated = await tx.organizationDomain.update({
       where: { id: target.id },
       data: { isPrimary: true },
       select: { id: true, domain: true, status: true, isPrimary: true },
     });
+    await tx.tenantLifecycleAudit.create({
+      data: {
+        teamId,
+        fromStatus: "ACTIVE",
+        toStatus: "ACTIVE",
+        action: "PRIMARY_DOMAIN_CHANGED",
+        reason: `Primary domain set to ${domain}`,
+        actorUserId: ctx.user.id,
+      },
+    });
+    return updated;
   });
 };
 
@@ -145,5 +173,6 @@ export const removeOrganizationDomainHandler = async ({ ctx, input }: DomainInpu
     where: { id: record.id },
     data: { status: "REMOVED", isPrimary: false, lastError: null },
   });
+  await auditDomainChange(teamId, ctx.user.id, "DOMAIN_REMOVED", domain);
   return { success: true, domain };
 };
