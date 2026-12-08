@@ -373,14 +373,28 @@ export const updateMpesaCredentialsHandler = async ({ ctx, input }: UpdateMpesaC
   if (!profile) throw new TRPCError({ code: "NOT_FOUND", message: "Vendor profile not found" });
   if (!input.passkey && !profile.mpesaPasskey) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter your Daraja passkey to complete M-Pesa setup" });
   if (input.shortcodeType === "BUY_GOODS" && !input.tillNumber && !profile.mpesaTillNumber) throw new TRPCError({ code: "BAD_REQUEST", message: "Enter the Buy Goods Till number used as the STK receiver" });
-  await prisma.vendorProfile.update({
-    where: { id: profile.id },
-    data: {
-      mpesaShortcode: input.shortcode,
-      mpesaShortcodeType: input.shortcodeType,
-      ...(input.tillNumber ? { mpesaTillNumber: input.tillNumber } : {}),
-      ...(input.passkey ? { mpesaPasskey: encryptMpesaSecret(input.passkey) } : {}),
-    },
+  await prisma.$transaction(async (tx) => {
+    await tx.vendorProfile.update({
+      where: { id: profile.id },
+      data: {
+        mpesaShortcode: input.shortcode,
+        mpesaShortcodeType: input.shortcodeType,
+        ...(input.tillNumber ? { mpesaTillNumber: input.tillNumber } : {}),
+        ...(input.passkey ? { mpesaPasskey: encryptMpesaSecret(input.passkey) } : {}),
+      },
+    });
+    if (teamId) {
+      await tx.tenantLifecycleAudit.create({
+        data: {
+          teamId,
+          fromStatus: "ACTIVE",
+          toStatus: "ACTIVE",
+          action: "TENANT_PAYMENT_SETTINGS_UPDATED",
+          reason: "Updated tenant Daraja receiving configuration; credential values are not recorded.",
+          actorUserId: ctx.user.id,
+        },
+      });
+    }
   });
   return { saved: true, hasShortcode: true, hasPasskey: true };
 };
