@@ -50,7 +50,9 @@ export const registerOrganizationDomainHandler = async ({ ctx, input }: DomainIn
   return {
     ...record,
     verification: { type: "TXT", name: "_kalo-verification." + domain, value: token },
-    dnsTarget: "cname.vercel-dns.com",
+    dnsRecord: domain.split(".").length > 2
+      ? { type: "CNAME", value: "cname.vercel-dns.com" }
+      : { type: "A", value: "76.76.21.21" },
   };
 };
 
