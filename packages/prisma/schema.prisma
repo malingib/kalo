@@ -3068,7 +3068,7 @@ model PlatformSettings {
   platformSmtpPassword String?
   platformSmtpFromEmail String?
   platformSmtpFromName String?
-  platformSmtpSecure Boolean @default(true)
+  platformSmtpSecure Boolean @default(false)
 
   // Daraja consumer credentials and callback configuration remain server-only environment variables.
 
@@ -3126,7 +3126,7 @@ model VendorProfile {
   smtpPassword String?
   smtpFromEmail String?
   smtpFromName String?
-  smtpSecure Boolean @default(true)
+  smtpSecure Boolean @default(false)
   // Daraja credentials are managed centrally by the platform, never stored on vendor profiles.
 
   // WhatsApp Automation Config

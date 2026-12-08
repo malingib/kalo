@@ -8,7 +8,7 @@ ALTER TABLE "VendorProfile"
  ADD COLUMN "smtpPassword" TEXT,
  ADD COLUMN "smtpFromEmail" TEXT,
  ADD COLUMN "smtpFromName" TEXT,
- ADD COLUMN "smtpSecure" BOOLEAN NOT NULL DEFAULT TRUE;
+ ADD COLUMN "smtpSecure" BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE "PlatformSettings"
  ADD COLUMN "platformMpesaShortcode" TEXT,
  ADD COLUMN "platformMpesaShortcodeType" TEXT NOT NULL DEFAULT 'PAYBILL',
@@ -19,7 +19,7 @@ ALTER TABLE "PlatformSettings"
  ADD COLUMN "platformSmtpPassword" TEXT,
  ADD COLUMN "platformSmtpFromEmail" TEXT,
  ADD COLUMN "platformSmtpFromName" TEXT,
- ADD COLUMN "platformSmtpSecure" BOOLEAN NOT NULL DEFAULT TRUE;
+ ADD COLUMN "platformSmtpSecure" BOOLEAN NOT NULL DEFAULT FALSE;
 UPDATE "VendorProfile" p
 SET "mpesaShortcode" = u."mpesaShortcode",
     "mpesaShortcodeType" = COALESCE(u."mpesaShortcodeType", 'PAYBILL'),
