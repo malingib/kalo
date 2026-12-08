@@ -18,15 +18,23 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const parsed = inputSchema.safeParse(req.body);
   if (!parsed.success) return res.status(400).json({ message: "Invalid workspace subscription reference" });
 
-  const membership = await prisma.membership.findFirst({
-    where: {
-      teamId: parsed.data.teamId,
-      userId,
-      accepted: true,
-      role: { in: ["OWNER", "ADMIN"] },
-    },
-    select: { id: true },
-  });
+  const [membership, workspace] = await Promise.all([
+    prisma.membership.findFirst({
+      where: {
+        teamId: parsed.data.teamId,
+        userId,
+        accepted: true,
+        role: { in: ["OWNER", "ADMIN"] },
+      },
+      select: { id: true },
+    }),
+    prisma.team.findUnique({
+      where: { id: parsed.data.teamId },
+      select: { isOrganization: true, tenantLifecycleStatus: true },
+    }),
+  ]);
+  if (!workspace) return res.status(404).json({ message: "Workspace not found" });
+  if (workspace.tenantLifecycleStatus !== "ACTIVE") return res.status(403).json({ message: "This workspace is suspended or archived." });
   if (!membership) return res.status(403).json({ message: "Workspace administrator access is required" });
 
   try {

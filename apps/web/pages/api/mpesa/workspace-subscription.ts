@@ -26,7 +26,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   const [team, membership] = await Promise.all([
     prisma.team.findUnique({
       where: { id: teamId },
-      select: { id: true, isOrganization: true },
+      select: { id: true, isOrganization: true, tenantLifecycleStatus: true },
     }),
     prisma.membership.findFirst({
       where: {
@@ -40,6 +40,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
   ]);
 
   if (!team) return res.status(404).json({ message: "Workspace not found" });
+  if (team.tenantLifecycleStatus !== "ACTIVE") return res.status(403).json({ message: "This workspace is suspended or archived." });
   if (!membership) return res.status(403).json({ message: "Workspace administrator access is required" });
   if ((subscriptionType === "ORGANIZATION") !== team.isOrganization) {
     return res.status(400).json({ message: "Subscription type does not match the selected workspace" });

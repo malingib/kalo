@@ -527,9 +527,20 @@ export async function startWorkspaceSubscription(input: {
   );
 
   const { subscription, transaction } = await prisma.$transaction(async (tx) => {
-    // One pending/active subscription per workspace, even under concurrent
-    // onboarding requests from different administrators.
+    // Serialize checkout and lock the workspace lifecycle row. A suspended or
+    // archived tenant must not start a new subscription checkout.
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kalo:mpesa:workspace-subscription'), ${input.teamId})`;
+    const workspaceRows = await tx.$queryRaw<Array<{ isOrganization: boolean; tenantLifecycleStatus: string }>>` 
+      SELECT "isOrganization", "tenantLifecycleStatus"::TEXT AS "tenantLifecycleStatus"
+      FROM "Team" WHERE "id" = ${input.teamId} FOR SHARE
+    `;
+    const workspace = workspaceRows[0];
+    if (!workspace || workspace.tenantLifecycleStatus !== "ACTIVE") {
+      throw new Error("Workspace is suspended or archived; subscription checkout is unavailable");
+    }
+    if ((input.subscriptionType === "ORGANIZATION") !== workspace.isOrganization) {
+      throw new Error("Subscription type does not match the workspace");
+    }
     const existing = await tx.mPesaSubscription.findFirst({
       where: {
         teamId: input.teamId,
@@ -585,6 +596,16 @@ export async function initiateWorkspaceSubscriptionRenewal(input: { subscription
     },
   });
   if (!subscription) throw new Error("No renewable workspace subscription was found");
+  const workspace = await prisma.team.findUnique({
+    where: { id: input.teamId },
+    select: { isOrganization: true, tenantLifecycleStatus: true },
+  });
+  if (!workspace || workspace.tenantLifecycleStatus !== "ACTIVE") {
+    throw new Error("Workspace is suspended or archived; subscription renewal is unavailable");
+  }
+  if ((subscription.subscriptionType === "ORGANIZATION") !== workspace.isOrganization) {
+    throw new Error("Subscription type does not match the workspace");
+  }
 
   const claimed = await prisma.mPesaSubscription.updateMany({
     where: {
