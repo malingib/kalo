@@ -213,7 +213,7 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
         user,
         team,
       });
-      if (foundToken.identifier.startsWith("kalo-tenant-invite:")) {
+      if (typeof foundToken.identifier === "string" && foundToken.identifier.startsWith("kalo-tenant-invite:")) {
         const invitedRole = foundToken.identifier.slice("kalo-tenant-invite:".length).split(":")[1];
         if (invitedRole === "ADMIN") {
           await prisma.membership.update({
