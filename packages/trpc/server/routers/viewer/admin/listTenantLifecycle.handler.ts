@@ -29,6 +29,11 @@ const listTenantLifecycleHandler = async ({ input }: Options) => {
       tenantSuspendedAt: true,
       tenantSuspensionReason: true,
       tenantArchivedAt: true,
+      organizationDomains: {
+        where: { status: { not: "REMOVED" } },
+        select: { domain: true, status: true, isPrimary: true },
+        orderBy: { isPrimary: "desc" },
+      },
       createdAt: true,
     },
     orderBy: { createdAt: "desc" },
