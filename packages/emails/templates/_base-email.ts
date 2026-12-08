@@ -8,6 +8,7 @@ import { serverConfig } from "@kalo/lib/serverConfig";
 import { getServerErrorFromUnknown } from "@kalo/lib/server/getServerErrorFromUnknown";
 import { setTestEmail } from "@kalo/lib/testEmails";
 import { prisma } from "@kalo/prisma";
+import { decryptMpesaSecret } from "@kalo/lib/credentials/encryption";
 
 import { sanitizeDisplayName } from "../lib/sanitizeDisplayName";
 
@@ -29,6 +30,68 @@ export default class BaseEmail {
   protected async getNodeMailerPayload(): Promise<Record<string, unknown>> {
     return {};
   }
+  private async getResolvedMailerOptions() {
+    const event = this as unknown as {
+      calEvent?: { organizationId?: number | null };
+      calendarEvent?: { organizationId?: number | null };
+    };
+    const organizationId = event.calEvent?.organizationId ?? event.calendarEvent?.organizationId ?? null;
+
+    let settings = organizationId
+      ? await prisma.vendorProfile.findUnique({
+          where: { teamId: organizationId },
+          select: {
+            smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
+            smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
+          },
+        })
+      : null;
+
+    // Platform mail is the fallback when a tenant has not configured SMTP.
+    if (!settings?.smtpHost || !settings.smtpFromEmail) {
+      settings = await prisma.platformSettings.findFirst({
+        select: {
+          platformSmtpHost: true,
+          platformSmtpPort: true,
+          platformSmtpUsername: true,
+          platformSmtpPassword: true,
+          platformSmtpFromEmail: true,
+          platformSmtpFromName: true,
+          platformSmtpSecure: true,
+        },
+      }).then((platform) => platform ? {
+        smtpHost: platform.platformSmtpHost,
+        smtpPort: platform.platformSmtpPort,
+        smtpUsername: platform.platformSmtpUsername,
+        smtpPassword: platform.platformSmtpPassword,
+        smtpFromEmail: platform.platformSmtpFromEmail,
+        smtpFromName: platform.platformSmtpFromName,
+        smtpSecure: platform.platformSmtpSecure,
+      } : null);
+    }
+
+    if (!settings?.smtpHost || !settings.smtpFromEmail) return this.getMailerOptions();
+
+    const password = settings.smtpPassword
+      ? decryptMpesaSecret(settings.smtpPassword).plaintext
+      : undefined;
+    return {
+      transport: {
+        host: settings.smtpHost,
+        port: settings.smtpPort ?? 587,
+        secure: settings.smtpSecure,
+        ...(settings.smtpUsername ? { auth: { user: settings.smtpUsername, pass: password ?? "" } } : {}),
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      },
+      from: settings.smtpFromName
+        ? `"${settings.smtpFromName.replace(/["\\r\\n]/g, "")}" <${settings.smtpFromEmail}>`
+        : settings.smtpFromEmail,
+      headers: mailerOptions.headers,
+    };
+  }
+
   public async sendEmail() {
     const featuresRepository = new FeaturesRepository(prisma);
     const emailsDisabled = await featuresRepository.checkIfFeatureIsEnabledGlobally("emails");
@@ -49,8 +112,14 @@ export default class BaseEmail {
     }
 
     const payload = await this.getNodeMailerPayload();
+    const mailerOptions = await this.getResolvedMailerOptions();
 
-    const from = "from" in payload ? (payload.from as string) : "";
+    const requestedFrom = "from" in payload ? String(payload.from ?? "") : "";
+    const from = mailerOptions.from
+      ? requestedFrom.includes("<")
+        ? requestedFrom.replace(/<[^>]*>/, `<${mailerOptions.from.match(/<([^>]+)>/)?.[1] ?? mailerOptions.from}>`)
+        : mailerOptions.from
+      : requestedFrom;
     const to = "to" in payload ? (payload.to as string) : "";
 
     if (isSmsCalEmail(to)) {
@@ -73,7 +142,7 @@ export default class BaseEmail {
     };
     const { createTransport } = await import("nodemailer");
     await new Promise((resolve, reject) =>
-      createTransport(this.getMailerOptions().transport).sendMail(
+      createTransport(mailerOptions.transport).sendMail(
         payloadWithUnEscapedSubject,
         (_err, info) => {
           if (_err) {
