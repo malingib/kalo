@@ -25,6 +25,8 @@ export default function PlatformSettingsPage() {
   });
   const saveSettings = trpc.viewer.admin.updatePlatformSettings.useMutation({
     onSuccess: async () => {
+      setPlatformPasskey("");
+      setSmtpPassword("");
       await utils.viewer.admin.getPlatformSettings.invalidate();
     },
   });
@@ -86,8 +88,6 @@ export default function PlatformSettingsPage() {
       platformSmtpFromName: smtpFromName.trim() || null,
       platformSmtpSecure: smtpSecure,
     });
-    setPlatformPasskey("");
-    setSmtpPassword("");
   };
 
   return (
