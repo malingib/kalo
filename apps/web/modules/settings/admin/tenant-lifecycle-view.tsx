@@ -12,6 +12,7 @@ export default function TenantLifecycleView() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState<"ALL" | LifecycleStatus>("ALL");
   const [selectedTeamId, setSelectedTeamId] = useState<number | null>(null);
+  const [ownerEmail, setOwnerEmail] = useState("");
   const utils = trpc.useUtils();
   const tenants = trpc.viewer.admin.listTenantLifecycle.useQuery({ search, status });
   const lifecycleAudit = trpc.viewer.admin.getTenantLifecycleAudit.useQuery(
@@ -26,6 +27,16 @@ export default function TenantLifecycleView() {
     },
     onError: (error) => showToast(error.message, "error"),
   });
+  const assignOwner = trpc.viewer.admin.assignTenantOwner.useMutation({
+    onSuccess: async (result) => {
+      showToast(`Owner assigned: ${result.owner.email}`, "success");
+      setOwnerEmail("");
+      await utils.viewer.admin.listTenantLifecycle.invalidate();
+      await utils.viewer.admin.getTenantLifecycleAudit.invalidate();
+    },
+    onError: (error) => showToast(error.message, "error"),
+  });
+
 
   const act = (teamId: number, action: Action, name: string) => {
     const reason = action === "RESTORE" ? undefined : window.prompt(`Enter the reason to ${action.toLowerCase()} ${name}:`);
@@ -77,6 +88,11 @@ export default function TenantLifecycleView() {
                 <td className="px-3 py-3">
                   <div className="font-medium">{tenant.name}</div>
                   <div className="text-subtle text-xs">{tenant.slug ? `/${tenant.slug}` : `ID ${tenant.id}`}</div>
+                  <div className="mt-1 text-xs text-subtle">
+                    Owner: {tenant.members.length
+                      ? tenant.members.map(({ user }) => user.name || user.email).join(", ")
+                      : "Not assigned"}
+                  </div>
                   {tenant.organizationDomains.length ? (
                     <div className="mt-1 space-y-0.5 text-xs">
                       {tenant.organizationDomains.map((domain) => (
@@ -123,6 +139,29 @@ export default function TenantLifecycleView() {
       {selectedTeamId !== null ? (
         <section className="border-subtle space-y-3 rounded-md border p-4" aria-label="Tenant lifecycle audit history">
           <h2 className="font-semibold">Lifecycle audit history</h2>
+          <form
+            className="flex flex-wrap items-end gap-2 border-subtle border-b pb-4"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (selectedTeamId && ownerEmail.trim()) assignOwner.mutate({ teamId: selectedTeamId, email: ownerEmail.trim() });
+            }}
+          >
+            <label className="min-w-0 flex-1 text-sm">
+              Assign organisation owner by account email
+              <input
+                type="email"
+                required
+                value={ownerEmail}
+                onChange={(event) => setOwnerEmail(event.target.value)}
+                placeholder="owner@example.com"
+                className="border-subtle bg-default mt-1 block w-full rounded-md border px-3 py-2"
+              />
+            </label>
+            <button type="submit" disabled={assignOwner.isPending || !ownerEmail.trim()} className="rounded-md bg-emphasis px-3 py-2 text-sm font-medium text-emphasis-foreground disabled:opacity-50">
+              {assignOwner.isPending ? "Assigning…" : "Assign owner"}
+            </button>
+          </form>
+          {assignOwner.error ? <p role="alert" className="text-red-600 text-sm">{assignOwner.error.message}</p> : null}
           {lifecycleAudit.isLoading ? <p className="text-subtle">Loading audit history…</p> : null}
           {lifecycleAudit.error ? <p role="alert" className="text-red-600">{lifecycleAudit.error.message}</p> : null}
           {!lifecycleAudit.isLoading && lifecycleAudit.data?.length === 0 ? <p className="text-subtle text-sm">No lifecycle transitions recorded.</p> : null}
