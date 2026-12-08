@@ -18,5 +18,12 @@ test.describe("Settings/admin tests", () => {
     const locator = page.getByRole("heading", { name: "Feature Flags" });
 
     await expect(locator).toBeVisible();
+    await expect(page.getByText("Platform Admin", { exact: true })).toBeVisible();
+    const dashboardLink = page.getByRole("link", { name: "Back to Platform Dashboard" });
+    await expect(dashboardLink).toHaveAttribute("href", "/settings/admin/tenants");
+    await dashboardLink.click();
+    await expect(page).toHaveURL(/\\/settings\\/admin\\/tenants$/);
+    await expect(page.getByText("Provision a tenant")).toBeVisible();
+    await expect(page.getByText("Platform Admin", { exact: true })).toBeVisible();
   });
 });
