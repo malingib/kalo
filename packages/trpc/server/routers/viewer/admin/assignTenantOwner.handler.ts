@@ -78,6 +78,14 @@ const assignTenantOwnerHandler = async ({ ctx, input }: Options) => {
         throw new TRPCError({ code: "CONFLICT", message: "The selected owner has a separate personal business profile. Resolve it before transferring tenant ownership." });
       }
       await tx.vendorProfile.update({ where: { id: tenantVendorProfile.id }, data: { userId: user.id } });
+      if (tenantVendorProfile.userId !== user.id) {
+        // Keep the tenant's legacy vendor-plan subscription with the business
+        // when its owner changes; personal username subscriptions stay put.
+        await tx.mPesaSubscription.updateMany({
+          where: { userId: tenantVendorProfile.userId, subscriptionType: "VENDOR" },
+          data: { userId: user.id },
+        });
+      }
     } else if (ownerVendorProfile) {
       await tx.vendorProfile.update({ where: { id: ownerVendorProfile.id }, data: { teamId: team.id } });
     } else {
