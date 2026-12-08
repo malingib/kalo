@@ -133,6 +133,16 @@ export const getServerSideProps: GetServerSideProps<UserPageProps> = async (cont
 
   const [user] = usersInOrgContext; //to be used when dealing with single user, not dynamic group
 
+  if (user.profile.organizationId) {
+    const organization = await prisma.team.findUnique({
+      where: { id: user.profile.organizationId },
+      select: { isOrganization: true, tenantLifecycleStatus: true },
+    });
+    if (!organization?.isOrganization || organization.tenantLifecycleStatus !== "ACTIVE") {
+      return { notFound: true };
+    }
+  }
+
   const branding = getBrandingForUser({ user });
 
   const profile = {
