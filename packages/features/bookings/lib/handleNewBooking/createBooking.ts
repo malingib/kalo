@@ -170,7 +170,7 @@ async function saveBooking(
             AND profile."organizationId" IS NOT NULL
           UNION
           SELECT ${organizerOrganizationId}::INTEGER AS "id"
-          WHERE ${organizerOrganizationId} IS NOT NULL
+          WHERE ${organizerOrganizationId}::INTEGER IS NOT NULL
         )
         SELECT tenant."tenantLifecycleStatus"::TEXT AS "tenantLifecycleStatus"
         FROM "Team" tenant
