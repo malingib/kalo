@@ -21,7 +21,7 @@ export default function AdminLayoutAppDirClient({ children }: AdminLayoutProps) 
   return (
     <div className="divide-subtle bg-default mx-auto flex max-w-4xl flex-row divide-y">
       <div className={isAppsPage ? "min-w-0" : "*:flex-1 flex flex-1"}>
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-subtle bg-subtle px-4 py-3" role="status" aria-label="Platform Admin workspace">
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-md border border-subtle bg-subtle px-4 py-3" role="status" aria-label="Platform Admin workspace" data-testid="platform-admin-workspace-banner">
           <div className="flex min-w-0 items-center gap-3">
             <span className="rounded bg-emphasis px-2 py-1 text-xs font-semibold text-inverted">Platform Admin</span>
             <span className="text-sm text-default">You are managing Kalo at platform level.</span>
