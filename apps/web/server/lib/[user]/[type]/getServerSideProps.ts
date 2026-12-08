@@ -10,6 +10,7 @@ import slugify from "@kalo/lib/slugify";
 import { prisma } from "@kalo/prisma";
 import { BookingStatus, RedirectType } from "@kalo/prisma/enums";
 import { handleOrgRedirect } from "@lib/handleOrgRedirect";
+import { getOrganizationSlugForDomain } from "@kalo/lib/domainManager/resolveOrganizationDomain";
 import { getUsersInOrgContext } from "@server/lib/[user]/getServerSideProps";
 import type { GetServerSidePropsContext } from "next";
 import type { Session } from "next-auth";
@@ -123,9 +124,9 @@ async function getDynamicGroupPageProps(context: GetServerSidePropsContext) {
   const { user: usernames, type: slug } = paramsSchema.parse(context.params);
   const { rescheduleUid, bookingUid } = context.query;
   const allowRescheduleForCancelledBooking = context.query.allowRescheduleForCancelledBooking === "true";
-  const currentOrgDomain = null;
-  const isValidOrgDomain = false;
-  const org = isValidOrgDomain ? currentOrgDomain : null;
+  const currentOrgDomain = await getOrganizationSlugForDomain(context.req.headers.host);
+  const isValidOrgDomain = Boolean(currentOrgDomain);
+  const org = currentOrgDomain;
 
   const redirect = await handleOrgRedirect({
     slugs: usernames,
@@ -223,8 +224,8 @@ async function getUserPageProps(context: GetServerSidePropsContext) {
   const username = usernames[0];
   const { rescheduleUid, bookingUid } = context.query;
   const allowRescheduleForCancelledBooking = context.query.allowRescheduleForCancelledBooking === "true";
-  const currentOrgDomain = null;
-  const isValidOrgDomain = false;
+  const currentOrgDomain = await getOrganizationSlugForDomain(context.req.headers.host);
+  const isValidOrgDomain = Boolean(currentOrgDomain);
 
   const redirect = await handleOrgRedirect({
     slugs: usernames,
