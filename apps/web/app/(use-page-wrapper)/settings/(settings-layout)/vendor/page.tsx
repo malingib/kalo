@@ -62,11 +62,11 @@ export default function VendorProfileSettingsPage() {
   const [saved, setSaved]                 = useState(false);
   const [activeTab, setActiveTab]         = useState<"storefront" | "mpesa" | "email" | "domains" | "whatsapp" | "hours" | "plan">("storefront");
   const [domainInput, setDomainInput] = useState("");
-  const [domainVerification, setDomainVerification] = useState<{ name: string; value: string; domain: string } | null>(null);
+  const [domainVerification, setDomainVerification] = useState<{ name: string; value: string; domain: string; dnsType: string; dnsValue: string } | null>(null);
   const domainsQuery = trpc.viewer.vendor.listOrganizationDomains.useQuery(undefined, { enabled: Boolean(profileQuery.data?.teamId) });
   const registerDomain = trpc.viewer.vendor.registerOrganizationDomain.useMutation({
     onSuccess: async (result) => {
-      setDomainVerification({ name: result.verification.name, value: result.verification.value, domain: result.domain });
+      setDomainVerification({ name: result.verification.name, value: result.verification.value, domain: result.domain, dnsType: result.dnsRecord.type, dnsValue: result.dnsRecord.value });
       setDomainInput("");
       await domainsQuery.refetch();
     },
@@ -512,7 +512,7 @@ export default function VendorProfileSettingsPage() {
                 <p>Type: TXT</p>
                 <p>Name / Host: <code>{domainVerification.name}</code></p>
                 <p>Value: <code className="break-all">{domainVerification.value}</code></p>
-                <p>After DNS has propagated, verify the domain below. Then point the domain's CNAME to <code>cname.vercel-dns.com</code>.</p>
+                <p>After DNS has propagated, verify the domain below. Then add a <strong>{domainVerification.dnsType}</strong> record for <code>{domainVerification.domain}</code> pointing to <code>{domainVerification.dnsValue}</code>.</p>
                 <button type="button" onClick={() => verifyDomain.mutate({ domain: domainVerification.domain })} disabled={verifyDomain.isPending} className="rounded-md bg-blue-700 px-3 py-2 text-white disabled:opacity-50">{verifyDomain.isPending ? "Verifying…" : "Verify and connect domain"}</button>
               </div>
             )}
