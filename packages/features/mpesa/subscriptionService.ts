@@ -527,16 +527,17 @@ export async function startWorkspaceSubscription(input: {
   );
 
   const { subscription, transaction } = await prisma.$transaction(async (tx) => {
-    // Serialize checkout and lock the workspace lifecycle row. A suspended or
-    // archived tenant must not start a new subscription checkout.
+    // Serialize checkout and lock the workspace lifecycle row. Archived tenants
+    // cannot be reactivated through billing, but suspended tenants retain a
+    // payment path so dues can be resolved before Platform Owner restoration.
     await tx.$queryRaw`SELECT pg_advisory_xact_lock(hashtext('kalo:mpesa:workspace-subscription'), ${input.teamId})`;
     const workspaceRows = await tx.$queryRaw<Array<{ isOrganization: boolean; tenantLifecycleStatus: string }>>` 
       SELECT "isOrganization", "tenantLifecycleStatus"::TEXT AS "tenantLifecycleStatus"
       FROM "Team" WHERE "id" = ${input.teamId} FOR SHARE
     `;
     const workspace = workspaceRows[0];
-    if (!workspace || workspace.tenantLifecycleStatus !== "ACTIVE") {
-      throw new Error("Workspace is suspended or archived; subscription checkout is unavailable");
+    if (!workspace || workspace.tenantLifecycleStatus === "ARCHIVED") {
+      throw new Error("Workspace is archived; subscription checkout is unavailable");
     }
     if ((input.subscriptionType === "ORGANIZATION") !== workspace.isOrganization) {
       throw new Error("Subscription type does not match the workspace");
@@ -600,8 +601,8 @@ export async function initiateWorkspaceSubscriptionRenewal(input: { subscription
     where: { id: input.teamId },
     select: { isOrganization: true, tenantLifecycleStatus: true },
   });
-  if (!workspace || workspace.tenantLifecycleStatus !== "ACTIVE") {
-    throw new Error("Workspace is suspended or archived; subscription renewal is unavailable");
+  if (!workspace || workspace.tenantLifecycleStatus === "ARCHIVED") {
+    throw new Error("Workspace is archived; subscription renewal is unavailable");
   }
   if ((subscription.subscriptionType === "ORGANIZATION") !== workspace.isOrganization) {
     throw new Error("Subscription type does not match the workspace");

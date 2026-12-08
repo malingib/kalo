@@ -34,7 +34,7 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
     }),
   ]);
   if (!workspace) return res.status(404).json({ message: "Workspace not found" });
-  if (workspace.tenantLifecycleStatus !== "ACTIVE") return res.status(403).json({ message: "This workspace is suspended or archived." });
+  if (workspace.tenantLifecycleStatus === "ARCHIVED") return res.status(403).json({ message: "This workspace is archived and cannot be billed." });
   if (!membership) return res.status(403).json({ message: "Workspace administrator access is required" });
 
   try {

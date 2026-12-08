@@ -16,11 +16,11 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       role: { in: ["OWNER", "ADMIN"] },
     },
     select: {
-      team: { select: { id: true, name: true, isOrganization: true } },
+      team: { select: { id: true, name: true, isOrganization: true, tenantLifecycleStatus: true } },
     },
   });
 
-  const workspaces = memberships.map(({ team }) => team);
+  const workspaces = memberships.map(({ team }) => team).filter((team) => team.tenantLifecycleStatus !== "ARCHIVED");
   const subscriptions = workspaces.length
     ? await prisma.mPesaSubscription.findMany({
         where: {
@@ -63,7 +63,10 @@ export default async function handler(req: NextApiRequest, res: NextApiResponse)
       }
       const subscription = latestByTeam.get(team.id);
       return {
-        ...team,
+        id: team.id,
+        name: team.name,
+        isOrganization: team.isOrganization,
+        tenantLifecycleStatus: team.tenantLifecycleStatus,
         subscriptionType,
         plans,
         configurationAvailable,
