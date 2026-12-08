@@ -136,10 +136,12 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
 
   if (foundToken?.teamId) {
     const team = await prisma.team.findUnique({
-      where: {
-        id: foundToken.teamId,
-      },
-      include: {
+      where: { id: foundToken.teamId },
+      select: {
+        id: true,
+        parentId: true,
+        isOrganization: true,
+        tenantLifecycleStatus: true,
         parent: {
           select: {
             id: true,
@@ -149,7 +151,6 @@ const handler: CustomNextApiHandler = async (body, usernameStatus, query) => {
           },
         },
         organizationSettings: true,
-        tenantLifecycleStatus: true,
       },
     });
     if (!team) {
