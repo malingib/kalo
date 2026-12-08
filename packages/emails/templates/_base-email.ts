@@ -37,7 +37,7 @@ export default class BaseEmail {
     };
     const organizationId = event.calEvent?.organizationId ?? event.calendarEvent?.organizationId ?? null;
 
-    let settings = organizationId
+    const tenantSettings = organizationId
       ? await prisma.vendorProfile.findUnique({
           where: { teamId: organizationId },
           select: {
@@ -46,29 +46,32 @@ export default class BaseEmail {
           },
         })
       : null;
-
-    // Platform mail is the fallback when a tenant has not configured SMTP.
-    if (!settings?.smtpHost || !settings.smtpFromEmail) {
-      settings = await prisma.platformSettings.findFirst({
-        select: {
-          platformSmtpHost: true,
-          platformSmtpPort: true,
-          platformSmtpUsername: true,
-          platformSmtpPassword: true,
-          platformSmtpFromEmail: true,
-          platformSmtpFromName: true,
-          platformSmtpSecure: true,
-        },
-      }).then((platform) => platform ? {
-        smtpHost: platform.platformSmtpHost,
-        smtpPort: platform.platformSmtpPort,
-        smtpUsername: platform.platformSmtpUsername,
-        smtpPassword: platform.platformSmtpPassword,
-        smtpFromEmail: platform.platformSmtpFromEmail,
-        smtpFromName: platform.platformSmtpFromName,
-        smtpSecure: platform.platformSmtpSecure,
-      } : null);
-    }
+    const platform = tenantSettings?.smtpHost && tenantSettings.smtpFromEmail
+      ? null
+      : await prisma.platformSettings.findFirst({
+          select: {
+            platformSmtpHost: true,
+            platformSmtpPort: true,
+            platformSmtpUsername: true,
+            platformSmtpPassword: true,
+            platformSmtpFromEmail: true,
+            platformSmtpFromName: true,
+            platformSmtpSecure: true,
+          },
+        });
+    const settings = tenantSettings?.smtpHost && tenantSettings.smtpFromEmail
+      ? tenantSettings
+      : platform
+        ? {
+            smtpHost: platform.platformSmtpHost,
+            smtpPort: platform.platformSmtpPort,
+            smtpUsername: platform.platformSmtpUsername,
+            smtpPassword: platform.platformSmtpPassword,
+            smtpFromEmail: platform.platformSmtpFromEmail,
+            smtpFromName: platform.platformSmtpFromName,
+            smtpSecure: platform.platformSmtpSecure,
+          }
+        : null;
 
     if (!settings?.smtpHost || !settings.smtpFromEmail) return this.getMailerOptions();
 
