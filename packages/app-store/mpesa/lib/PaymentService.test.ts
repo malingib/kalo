@@ -12,6 +12,7 @@ const { mockPrisma, mockInitiateStkPush, mockDecrypt, mockEncrypt, mockNormalize
       payment: { findFirst: vi.fn(), create: vi.fn(), update: vi.fn() },
       mPesaTransaction: { create: vi.fn(), update: vi.fn() },
       user: { update: vi.fn() },
+      vendorProfile: { findUnique: vi.fn(), update: vi.fn() },
       alert: { create: vi.fn() },
       $queryRaw: vi.fn(),
       $transaction: vi.fn(),
@@ -66,6 +67,11 @@ describe("native M-Pesa booking PaymentService", () => {
     mockPrisma.mPesaTransaction.create.mockResolvedValue({ id: "transaction-1" });
     mockPrisma.mPesaTransaction.update.mockResolvedValue({ id: "transaction-1", status: "PENDING" });
     mockPrisma.user.update.mockResolvedValue({ id: 42 });
+    mockPrisma.vendorProfile.findUnique.mockResolvedValue({
+      id: "vendor-profile-1", userId: 42, teamId: null, mpesaShortcode: "123456",
+      mpesaShortcodeType: "BUY_GOODS", mpesaTillNumber: "654321", mpesaPasskey: "legacy-plaintext-passkey",
+    });
+    mockPrisma.vendorProfile.update.mockResolvedValue({ id: "vendor-profile-1" });
     mockDecrypt.mockReturnValue({ plaintext: "legacy-plaintext-passkey", encrypted: false });
     mockEncrypt.mockReturnValue("enc:v1:encrypted-passkey");
     mockNormalizePhone.mockReturnValue("254712345678");
@@ -93,8 +99,8 @@ describe("native M-Pesa booking PaymentService", () => {
       "Consultation"
     );
 
-    expect(mockPrisma.user.update).toHaveBeenCalledWith({
-      where: { id: 42 },
+    expect(mockPrisma.vendorProfile.update).toHaveBeenCalledWith({
+      where: { id: "vendor-profile-1" },
       data: { mpesaPasskey: "enc:v1:encrypted-passkey" },
     });
     expect(mockInitiateStkPush).toHaveBeenCalledWith(
@@ -134,6 +140,23 @@ describe("native M-Pesa booking PaymentService", () => {
       })
     );
     expect(result).toEqual(expect.objectContaining({ id: 10, appId: "mpesa" }));
+  });
+
+  it("resolves the shared organisation receiver for events owned by a child team", async () => {
+    mockPrisma.booking.findUnique.mockResolvedValue({
+      ...booking,
+      eventType: {
+        teamId: 88,
+        team: { id: 88, isOrganization: false, parentId: 7 },
+        profile: { organizationId: 7 },
+      },
+    });
+    const service = new PaymentService({ key: {} });
+    await service.create(
+      { amount: 12500, currency: "KES" }, 99, 42, "host", "Booker", "ON_BOOKING",
+      "booker@example.com", "0712345678", "Consultation", "Consultation"
+    );
+    expect(mockPrisma.vendorProfile.findUnique).toHaveBeenCalledWith({ where: { teamId: 7 } });
   });
 
   it("rejects card holds and non-KES payments instead of silently changing the charge", async () => {

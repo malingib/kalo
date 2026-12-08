@@ -53,14 +53,23 @@ export class PaymentService implements IAbstractPaymentService {
         uid: true,
         title: true,
         userId: true,
-        eventType: { select: { teamId: true } },
+        eventType: {
+          select: {
+            teamId: true,
+            team: { select: { id: true, isOrganization: true, parentId: true } },
+            profile: { select: { organizationId: true } },
+          },
+        },
       },
     });
     if (!booking) throw new Error("Booking not found");
     if (!booking.userId) throw new Error("The booking host is unavailable");
 
-    const vendorProfile = booking.eventType?.teamId
-      ? await prisma.vendorProfile.findUnique({ where: { teamId: booking.eventType.teamId } })
+    const tenantId = booking.eventType?.team
+      ? (booking.eventType.team.isOrganization ? booking.eventType.team.id : booking.eventType.team.parentId) ?? booking.eventType.profile?.organizationId ?? null
+      : booking.eventType?.profile?.organizationId ?? null;
+    const vendorProfile = tenantId
+      ? await prisma.vendorProfile.findUnique({ where: { teamId: tenantId } })
       : await prisma.vendorProfile.findUnique({ where: { userId: booking.userId } });
     const isBuyGoods = vendorProfile?.mpesaShortcodeType === "BUY_GOODS";
     const attempt = await prisma.$transaction(async (tx) => {
