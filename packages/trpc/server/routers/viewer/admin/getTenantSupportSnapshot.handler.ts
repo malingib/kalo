@@ -18,6 +18,7 @@ const getTenantSupportSnapshotHandler = async ({ input }: Options) => {
       },
       vendorProfile: {
         select: {
+          userId: true,
           businessName: true,
           mpesaShortcode: true,
           mpesaPasskey: true,
@@ -45,6 +46,14 @@ const getTenantSupportSnapshotHandler = async ({ input }: Options) => {
   });
   if (!tenant) throw new TRPCError({ code: "NOT_FOUND", message: "Organisation not found." });
   const profile = tenant.vendorProfile;
+  const vendorPlanSubscription = profile?.userId
+    ? await prisma.mPesaSubscription.findFirst({
+        where: { userId: profile.userId, subscriptionType: "VENDOR" },
+        orderBy: { createdAt: "desc" },
+        select: { planName: true, amountKes: true, status: true, currentPeriodEnd: true, subscriptionType: true },
+      })
+    : null;
+  const workspaceSubscription = tenant.mpesaSubscriptions[0] ?? null;
   return {
     id: tenant.id,
     name: tenant.name,
@@ -56,7 +65,7 @@ const getTenantSupportSnapshotHandler = async ({ input }: Options) => {
     createdAt: tenant.createdAt,
     members: tenant.members,
     domains: tenant.organizationDomains,
-    subscription: tenant.mpesaSubscriptions[0] ?? null,
+    subscription: workspaceSubscription ?? vendorPlanSubscription,
     configuration: {
       hasBookingReceiver: Boolean(profile?.mpesaShortcode && profile.mpesaPasskey),
       hasTenantSmtp: Boolean(profile?.smtpHost && profile.smtpFromEmail && profile.smtpPassword),
