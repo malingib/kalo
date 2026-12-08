@@ -1,6 +1,22 @@
 name: E2E
 # Shared E2E workflow; validate this branch through the complete PR matrix.
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - "packages/features/bookings/**"
+      - "packages/features/eventtypes/**"
+      - "packages/trpc/server/routers/viewer/admin/**"
+      - "packages/trpc/server/routers/viewer/vendor/**"
+      - "apps/web/app/(use-page-wrapper)/settings/**"
+      - "apps/web/app/(use-page-wrapper)/invite/**"
+      - "apps/web/app/api/auth/signup/**"
+      - "apps/web/lib/signup/**"
+      - "packages/emails/**"
+      - "packages/prisma/migrations/**"
+      - "packages/prisma/schema.prisma"
+      - ".github/workflows/e2e.yml"
   workflow_call:
 permissions:
   actions: write
