@@ -13,6 +13,7 @@ const { mockPrisma, mockInitiateStkPush, mockDecrypt, mockEncrypt, mockNormalize
       mPesaTransaction: { create: vi.fn(), update: vi.fn() },
       user: { update: vi.fn() },
       vendorProfile: { findUnique: vi.fn(), update: vi.fn() },
+      team: { findUnique: vi.fn() },
       alert: { create: vi.fn() },
       $queryRaw: vi.fn(),
       $transaction: vi.fn(),
@@ -147,7 +148,7 @@ describe("native M-Pesa booking PaymentService", () => {
       ...booking,
       eventType: {
         teamId: 88,
-        team: { id: 88, isOrganization: false, parentId: 7 },
+        team: { id: 88, isOrganization: false, parentId: 7, parent: { id: 7, isOrganization: true, tenantLifecycleStatus: "ACTIVE" } },
         profile: { organizationId: 7 },
       },
     });
@@ -157,6 +158,24 @@ describe("native M-Pesa booking PaymentService", () => {
       "booker@example.com", "0712345678", "Consultation", "Consultation"
     );
     expect(mockPrisma.vendorProfile.findUnique).toHaveBeenCalledWith({ where: { teamId: 7 } });
+  });
+
+  it("rejects booking payments when the owning tenant is suspended", async () => {
+    mockPrisma.booking.findUnique.mockResolvedValue({
+      ...booking,
+      eventType: {
+        teamId: 88,
+        team: { id: 88, isOrganization: false, parentId: 7, parent: { id: 7, isOrganization: true, tenantLifecycleStatus: "SUSPENDED" } },
+        profile: { organizationId: 7 },
+      },
+    });
+    const service = new PaymentService({ key: {} });
+    await expect(service.create(
+      { amount: 12500, currency: "KES" }, 99, 42, "host", "Booker", "ON_BOOKING",
+      "booker@example.com", "0712345678", "Consultation", "Consultation"
+    )).rejects.toThrow("organisation is suspended or archived");
+    expect(mockInitiateStkPush).not.toHaveBeenCalled();
+    expect(mockPrisma.payment.create).not.toHaveBeenCalled();
   });
 
   it("rejects card holds and non-KES payments instead of silently changing the charge", async () => {
