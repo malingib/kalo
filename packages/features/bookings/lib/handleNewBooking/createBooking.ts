@@ -148,9 +148,11 @@ async function saveBooking(
   }
 
   return prisma.$transaction(async (tx) => {
-    if (eventTypeId) {
+    if (eventTypeId || organizerUser.organizationId) {
       // Lock the owning organisation row until the booking write commits. This
-      // closes the race where a tenant is suspended after the earlier resolver check.
+      // closes the race where a tenant is suspended after the earlier resolver
+      // check. The direct organizer profile branch also covers dynamic group
+      // bookings, which have no EventType row to join against.
       const tenantRows = await tx.$queryRaw<Array<{ tenantLifecycleStatus: string }>>`
         WITH tenant_ids AS (
           SELECT CASE WHEN workspace."isOrganization" THEN workspace."id" ELSE workspace."parentId" END AS "id"
@@ -163,6 +165,9 @@ async function saveBooking(
           JOIN "Profile" profile ON profile."userId" = event_type."userId"
           WHERE event_type."id" = ${eventTypeId}
             AND profile."organizationId" IS NOT NULL
+          UNION
+          SELECT ${organizerUser.organizationId}::INTEGER AS "id"
+          WHERE ${organizerUser.organizationId} IS NOT NULL
         )
         SELECT tenant."tenantLifecycleStatus"::TEXT AS "tenantLifecycleStatus"
         FROM "Team" tenant
