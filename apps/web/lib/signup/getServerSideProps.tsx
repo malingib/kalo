@@ -130,31 +130,34 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
     } as const;
   }
 
-  const isValidEmail = checkValidEmail(verificationToken.identifier);
+  const isTenantStaffInvite = verificationToken.identifier.startsWith("kalo-tenant-invite:");
+  const invitedStaffEmail = isTenantStaffInvite
+    ? verificationToken.identifier.slice("kalo-tenant-invite:".length).split(":")[0]
+    : null;
+  if (isTenantStaffInvite && (!invitedStaffEmail || !checkValidEmail(invitedStaffEmail))) {
+    return { redirect: { permanent: false, destination: "/auth/error?error=Staff invitation is invalid" } } as const;
+  }
+  const isValidEmail = checkValidEmail(verificationToken.identifier) || Boolean(invitedStaffEmail);
+  const emailForSignup = invitedStaffEmail ?? verificationToken.identifier;
   if (isValidEmail) {
     const existingUser = await prisma.user.findFirst({
       where: {
         AND: [
-          {
-            email: verificationToken.identifier,
-          },
-          {
-            emailVerified: {
-              not: null,
-            },
-          },
+          { email: emailForSignup },
+          { emailVerified: { not: null } },
         ],
       },
-      select: {
-        id: true,
-      },
+      select: { id: true },
     });
 
     if (existingUser) {
+      const callback = isTenantStaffInvite
+        ? `${WEBAPP_URL}/invite/tenant?token=${encodeURIComponent(token)}`
+        : `${WEBAPP_URL}/${ctx.query.callbackUrl}`;
       return {
         redirect: {
           permanent: false,
-          destination: `/auth/login?callbackUrl=${WEBAPP_URL}/${ctx.query.callbackUrl}`,
+          destination: `/auth/login?callbackUrl=${encodeURIComponent(callback)}`,
         },
       };
     }
@@ -165,7 +168,7 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
     return username;
   };
 
-  let username = isValidEmail ? guessUsernameFromEmail(verificationToken.identifier) : "";
+  let username = isValidEmail ? guessUsernameFromEmail(emailForSignup) : "";
 
   const tokenTeam = {
     ...verificationToken.team,
@@ -200,10 +203,10 @@ export const getServerSideProps = async (ctx: GetServerSidePropsContext) => {
       prepopulateFormValues:
         !isOrgInviteByLink && isValidEmail
           ? {
-              email: verificationToken.identifier,
+              email: emailForSignup,
               username: isOrganizationOrATeamInOrganization
                 ? getOrgUsernameFromEmail(
-                    verificationToken.identifier,
+                    emailForSignup,
                     (isOrganization
                       ? tokenTeam.organizationSettings?.orgAutoAcceptEmail
                       : parentOrgSettings?.orgAutoAcceptEmail) || ""
