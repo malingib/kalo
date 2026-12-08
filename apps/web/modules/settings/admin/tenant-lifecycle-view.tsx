@@ -44,6 +44,14 @@ export default function TenantLifecycleView() {
     },
     onError: (error) => showToast(error.message, "error"),
   });
+  const retryDomainCleanup = trpc.viewer.admin.retryTenantDomainCleanup.useMutation({
+    onSuccess: async (result) => {
+      showToast("Domain cleanup: " + result.removed + " removed, " + result.failed.length + " failed.", result.failed.length ? "error" : "success");
+      await utils.viewer.admin.getTenantSupportSnapshot.invalidate();
+      await utils.viewer.admin.getTenantLifecycleAudit.invalidate();
+    },
+    onError: (error) => showToast(error.message, "error"),
+  });
   const setTenantApproval = trpc.viewer.admin.setTenantApproval.useMutation({
     onSuccess: async (result) => {
       showToast(result.approved ? "Tenant booking access approved" : "Tenant booking approval revoked", "success");
@@ -193,6 +201,15 @@ export default function TenantLifecycleView() {
             <div className="sm:col-span-2"><p className="text-subtle">Staff</p>{supportSnapshot.data.members.map((member) => <p key={member.user.id}>{member.user.name || member.user.email} · {member.user.email} · {member.role}</p>)}</div>
             <div className="sm:col-span-2"><p className="text-subtle">Pending staff invitations</p>{supportSnapshot.data.invitations.length ? supportSnapshot.data.invitations.map((invite) => <p key={invite.email}>{invite.email} · {invite.role} · expires {new Date(invite.expires).toLocaleString()}</p>) : <p className="text-subtle">None</p>}</div>
           </div> : null}
+          {supportSnapshot.data?.status === "ARCHIVED" && supportSnapshot.data.domains.length > 0 ? (
+            <button type="button" disabled={retryDomainCleanup.isPending} onClick={() => {
+              if (window.confirm("Retry detaching every remaining custom domain for this archived tenant?")) {
+                retryDomainCleanup.mutate({ teamId: selectedTeamId! });
+              }
+            }} className="rounded-md border border-subtle px-3 py-2 text-sm font-medium disabled:opacity-50">
+              {retryDomainCleanup.isPending ? "Retrying domain cleanup…" : "Retry archived-domain cleanup"}
+            </button>
+          ) : null}
           {supportSnapshot.data ? <div className="flex flex-wrap gap-2">
             <button
               type="button"
