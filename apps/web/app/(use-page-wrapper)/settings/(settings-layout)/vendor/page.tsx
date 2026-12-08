@@ -517,7 +517,7 @@ export default function VendorProfileSettingsPage() {
                 <p>Type: TXT</p>
                 <p>Name / Host: <code>{domainVerification.name}</code></p>
                 <p>Value: <code className="break-all">{domainVerification.value}</code></p>
-                <p>After DNS has propagated, verify the domain below. Then add a <strong>{domainVerification.dnsType}</strong> record for <code>{domainVerification.domain}</code> pointing to <code>{domainVerification.dnsValue}</code>.</p>
+                <p>Configure the routing record shown for this domain before verifying. Use an A record for an apex/root domain, or a CNAME record for a subdomain. Kalo checks that DNS is pointing to Vercel before activating the domain.</p>
                 <button type="button" onClick={() => verifyDomain.mutate({ domain: domainVerification.domain })} disabled={verifyDomain.isPending} className="rounded-md bg-blue-700 px-3 py-2 text-white disabled:opacity-50">{verifyDomain.isPending ? "Verifying…" : "Verify and connect domain"}</button>
               </div>
             )}
