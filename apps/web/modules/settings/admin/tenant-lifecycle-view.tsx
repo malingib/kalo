@@ -77,6 +77,15 @@ export default function TenantLifecycleView() {
                 <td className="px-3 py-3">
                   <div className="font-medium">{tenant.name}</div>
                   <div className="text-subtle text-xs">{tenant.slug ? `/${tenant.slug}` : `ID ${tenant.id}`}</div>
+                  {tenant.organizationDomains.length ? (
+                    <div className="mt-1 space-y-0.5 text-xs">
+                      {tenant.organizationDomains.map((domain) => (
+                        <div key={domain.domain} className="text-subtle">
+                          {domain.domain}{domain.isPrimary ? " · Primary" : ""} · {domain.status}
+                        </div>
+                      ))}
+                    </div>
+                  ) : null}
                 </td>
                 <td className="px-3 py-3">
                   <span className="rounded px-2 py-1 text-xs font-medium ring-1 ring-inset ring-current">{tenant.tenantLifecycleStatus}</span>
