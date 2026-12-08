@@ -240,6 +240,16 @@ const getTabs = (
           trackingMetadata: { section: "admin", page: "apps" },
         },
         {
+          name: "platform",
+          href: "/settings/platform",
+          trackingMetadata: { section: "admin", page: "platform_settings" },
+        },
+        {
+          name: "tenants",
+          href: "/settings/admin/tenants",
+          trackingMetadata: { section: "admin", page: "tenant_lifecycle" },
+        },
+        {
           name: "users",
           href: "/settings/admin/users",
           trackingMetadata: { section: "admin", page: "users" },
