@@ -12,6 +12,14 @@ export async function joinAnyChildTeamOnOrgInvite({
     organizationSettings: OrganizationSettings | null;
   };
 }) {
+  const activeOrganization = await prisma.team.findFirst({
+    where: { id: org.id, isOrganization: true, tenantLifecycleStatus: "ACTIVE" },
+    select: { id: true },
+  });
+  if (!activeOrganization) {
+    throw new Error("This organisation is not accepting team invitations.");
+  }
+
   const user = await prisma.user.findUnique({
     where: {
       id: userId,
