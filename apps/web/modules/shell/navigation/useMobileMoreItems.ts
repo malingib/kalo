@@ -10,6 +10,7 @@ export function useMobileMoreItems(): NavigationItemType[] {
 
   const bottomNavItems = useBottomNavItems({
     publicPageUrl,
+    isPlatformAdmin: user?.role === "ADMIN",
   });
 
   const filteredBottomNavItems = bottomNavItems.filter(

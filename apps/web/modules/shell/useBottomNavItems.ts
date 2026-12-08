@@ -5,9 +5,10 @@ import type { NavigationItemType } from "./navigation/NavigationItem";
 
 type BottomNavItemsProps = {
   publicPageUrl: string;
+  isPlatformAdmin?: boolean;
 };
 
-export function useBottomNavItems({ publicPageUrl }: BottomNavItemsProps): NavigationItemType[] {
+export function useBottomNavItems({ publicPageUrl, isPlatformAdmin = false }: BottomNavItemsProps): NavigationItemType[] {
   const { t } = useLocale();
   const utils = trpc.useUtils();
 

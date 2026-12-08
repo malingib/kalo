@@ -48,6 +48,7 @@ export function SideBar({ bannersHeight, user }: SideBarProps) {
 
   const bottomNavItems = useBottomNavItems({
     publicPageUrl,
+    isPlatformAdmin: user?.role === "ADMIN",
   });
 
   const sidebarStylingAttributes = {
