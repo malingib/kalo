@@ -18,8 +18,6 @@ import {
 import { expect, test, beforeEach, vi, describe } from "vitest";
 import "vitest-fetch-mock";
 
-import type { CredentialForCalendarServiceWithEmail } from "@kalo/types/Credential";
-
 import BuildCalendarService from "../CalendarService";
 import {
   createMockJWTInstance,
