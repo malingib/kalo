@@ -41,7 +41,7 @@ const ConnectedVideoStepInner = ({
   });
 
   const hasAnyInstalledVideoApps = queryConnectedVideoApps?.items.some(
-    (item) => item.userCredentialIds.length > 0
+    (item) => (item.userCredentialIds?.length ?? 0) > 0
   );
 
   useEffect(() => {
@@ -74,7 +74,7 @@ const ConnectedVideoStepInner = ({
                   dependencyData={item.dependencyData}
                   logo={item.logo}
                   slug={item.slug}
-                  installed={item.userCredentialIds.length > 0}
+                  installed={(item.userCredentialIds?.length ?? 0) > 0}
                   defaultInstall={!defaultConferencingApp && item.appData?.location?.linkType === "dynamic"}
                 />
               )}
