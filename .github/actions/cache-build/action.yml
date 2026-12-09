@@ -1,5 +1,9 @@
 name: Cache production build binaries
 description: "Cache or restore if necessary"
+inputs:
+  branch_key:
+    required: false
+    description: "Optional cache namespace; defaults to the current branch"
 runs:
   using: "composite"
   steps:
