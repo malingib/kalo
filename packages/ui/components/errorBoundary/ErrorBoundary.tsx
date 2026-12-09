@@ -13,6 +13,9 @@ class ErrorBoundary extends React.Component<
   componentDidCatch?(error: Error, errorInfo: ErrorInfo) {
     // Catch errors in any components below and re-render with error message
     this.setState({ error, errorInfo });
+    if (process.env.NEXT_PUBLIC_IS_E2E === "1") {
+      console.error("[ErrorBoundary] component stack:", errorInfo.componentStack);
+    }
     // You can also log error messages to an error reporting service here
   }
 
