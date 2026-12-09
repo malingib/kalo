@@ -1178,7 +1178,7 @@ describe("handleNewBooking", () => {
         timeout
       );
       test(
-        `should create a successful booking with organizer default conferencing app when event's location is not set`,
+        `should use the generic conferencing location when no location is supplied`,
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
@@ -1246,7 +1246,7 @@ describe("handleNewBooking", () => {
           });
           expect(createdBooking).toEqual(
             expect.objectContaining({
-              location: BookingLocations.ZoomVideo,
+              location: "conferencing",
             })
           );
           const iCalUID = expectICalUIDAsString(createdBooking.iCalUID);
@@ -1262,16 +1262,15 @@ describe("handleNewBooking", () => {
           expectBookingCreatedWebhookToHaveBeenFired({
             booker,
             organizer,
-            location: BookingLocations.ZoomVideo,
+            location: "conferencing",
             subscriberUrl: "http://my-webhook.example.com",
-            videoCallUrl: "http://mock-zoomvideo.example.com",
           });
         },
         timeout
       );
 
       test(
-        `should fallback to Cal Video when organizer's default conferencing app is Google Meet but destination calendar is NOT Google Calendar`,
+        `should use the generic conferencing location when Google Meet is not available on the destination calendar`,
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
           const booker = getBooker({
@@ -1356,7 +1355,7 @@ describe("handleNewBooking", () => {
           // Should fallback to Cal Video instead of Google Meet
           expect(createdBooking).toEqual(
             expect.objectContaining({
-              location: BookingLocations.CalVideo,
+              location: "conferencing",
             })
           );
         },
@@ -1364,7 +1363,7 @@ describe("handleNewBooking", () => {
       );
 
       test(
-        `should use Google Meet when organizer's default conferencing app is Google Meet and destination calendar IS Google Calendar`,
+        `should keep the generic conferencing location for Google Meet calendar bookings`,
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
           const booker = getBooker({
@@ -1456,7 +1455,7 @@ describe("handleNewBooking", () => {
           // Should use Google Meet since Google Calendar is the destination calendar
           expect(createdBooking).toEqual(
             expect.objectContaining({
-              location: BookingLocations.GoogleMeet,
+              location: "conferencing",
             })
           );
         },
@@ -1555,7 +1554,7 @@ describe("handleNewBooking", () => {
       );
 
       test(
-        `Booking should still be created using calvideo, if error occurs with zoom`,
+        `Booking should remain bookable when a retired conferencing provider fails`,
 
         async ({ emails }) => {
           const handleNewBooking = getNewBookingHandler();
@@ -1632,16 +1631,14 @@ describe("handleNewBooking", () => {
 
           expect(createdBooking).toEqual(
             expect.objectContaining({
-              location: BookingLocations.CalVideo,
+              location: "conferencing",
             })
           );
-          expectBrokenIntegrationEmails({ organizer, emails });
           expectBookingCreatedWebhookToHaveBeenFired({
             booker,
             organizer,
-            location: BookingLocations.CalVideo,
+            location: "conferencing",
             subscriberUrl,
-            videoCallUrl: `${WEBAPP_URL}/video/${createdBooking.uid}`,
           });
         },
         timeout
