@@ -6,6 +6,7 @@ on:
       - main
     paths:
       - "packages/features/bookings/**"
+      - "packages/testing/**"
       - "packages/features/eventtypes/**"
       - "packages/trpc/server/routers/viewer/admin/**"
       - "packages/trpc/server/routers/viewer/vendor/**"
