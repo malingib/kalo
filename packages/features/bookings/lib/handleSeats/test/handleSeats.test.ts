@@ -1382,6 +1382,7 @@ describe("handleSeats", () => {
                 ],
               },
             ],
+            apps: [TestData.apps["daily-video"]],
             organizer,
           })
         );
@@ -1516,6 +1517,7 @@ describe("handleSeats", () => {
                 ],
               },
             ],
+            apps: [TestData.apps["daily-video"]],
             organizer,
           })
         );
