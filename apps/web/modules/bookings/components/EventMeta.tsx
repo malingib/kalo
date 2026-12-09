@@ -130,7 +130,7 @@ export const EventMeta = ({
   }
   // If we didn't pick a time slot yet, we load bookingData via SSR so bookingData should be set
   // Otherwise we load seatedEventData from useBookerStore
-  const bookingSeatAttendeesQty = seatedEventData?.attendees || bookingData?.attendees.length;
+  const bookingSeatAttendeesQty = seatedEventData?.attendees ?? bookingData?.attendees?.length;
   const eventTotalSeats = seatedEventData?.seatsPerTimeSlot || event?.seatsPerTimeSlot;
 
   const isHalfFull =
@@ -261,7 +261,7 @@ export const EventMeta = ({
                 <div className="text-bookinghighlight flex items-start text-sm">
                   <p>
                     <SeatsAvailabilityText
-                      showExact={!!seatedEventData.showAvailableSeatsCount}
+                      showExact={!!seatedEventData?.showAvailableSeatsCount}
                       totalSeats={eventTotalSeats}
                       bookedSeats={bookingSeatAttendeesQty || 0}
                       variant="fraction"
