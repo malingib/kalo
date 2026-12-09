@@ -28,6 +28,12 @@ on:
       - ".github/workflows/production-build-without-database.yml"
       - "packages/prisma/auto-migrations.ts"
   workflow_call:
+# Keep only the newest E2E run for a branch; stale eight-shard matrices
+# otherwise occupy runners and delay validation of the latest main commit.
+concurrency:
+  group: e2e-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   actions: write
   contents: read
