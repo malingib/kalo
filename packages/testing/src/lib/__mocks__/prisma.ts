@@ -154,12 +154,59 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
 
   prismockInstance = new PrismockClientClass();
 
-  // Prismock cannot execute raw SQL. Booking tests use fixtures without tenant lifecycle
-  // records by default, so model the raw tenant lookup as an empty result. Tests that
-  // exercise tenant suspension/archive must override $queryRaw with vi.spyOn and assert
-  // that the booking write is rejected.
+  // Prismock cannot execute raw SQL. Emulate the two raw-query contracts used by
+  // booking integration tests: tenant lifecycle lookups (empty by default) and
+  // webhook subscriber lookup (against the fixture rows inserted by bookingScenario).
   Object.defineProperty(prismockInstance, "$queryRaw", {
-    value: async () => [],
+    value: async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const sql = Array.from(strings).join("?");
+      if (sql.includes('FROM "Webhook"') && sql.includes('"eventTriggers"')) {
+        const [
+          platformTrigger,
+          userId,
+          userIdFilter,
+          userTrigger,
+          eventTypeId,
+          eventTypeIdFilter,
+          eventTrigger,
+          parentEventTypeId,
+          parentEventTypeIdFilter,
+          teamTrigger,
+          teamIds,
+          teamIdsFilter,
+          oauthTrigger,
+          oauthClientId,
+          oauthClientIdFilter,
+        ] = values;
+        const rows = await prismockInstance.webhook.findMany();
+        const matchesTrigger = (row: any, trigger: unknown) =>
+          Array.isArray(row.eventTriggers) && row.eventTriggers.includes(trigger);
+        const matches = rows.filter((row: any) => {
+          if (row.active !== true) return false;
+          return (
+            (row.platform === true && matchesTrigger(row, platformTrigger)) ||
+            (userId != null && row.userId === userIdFilter && row.platform !== true && matchesTrigger(row, userTrigger)) ||
+            (eventTypeId != null && row.eventTypeId === eventTypeIdFilter && row.platform !== true && matchesTrigger(row, eventTrigger)) ||
+            (parentEventTypeId != null && row.eventTypeId === parentEventTypeIdFilter && row.platform !== true && matchesTrigger(row, teamTrigger)) ||
+            (Array.isArray(teamIds) && teamIds.length > 0 && teamIds.includes(row.teamId) && row.platform !== true && matchesTrigger(row, teamTrigger)) ||
+            (oauthClientId != null && row.platformOAuthClientId === oauthClientIdFilter && row.platform !== true && matchesTrigger(row, oauthTrigger))
+          );
+        });
+        return matches.map((row: any) => ({
+          id: row.id,
+          subscriberUrl: row.subscriberUrl,
+          payloadTemplate: row.payloadTemplate ?? null,
+          appId: row.appId ?? null,
+          secret: row.secret ?? null,
+          time: row.time ?? null,
+          timeUnit: row.timeUnit ?? null,
+          eventTriggers: row.eventTriggers,
+          version: row.version ?? "2021-10-20",
+          priority: row.platform === true ? 1 : row.userId != null ? 2 : row.eventTypeId != null ? 3 : 5,
+        }));
+      }
+      return [];
+    },
     writable: true,
     configurable: true,
     enumerable: false,
