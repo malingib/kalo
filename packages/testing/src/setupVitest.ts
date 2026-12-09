@@ -135,6 +135,27 @@ vi.mock("@kalo/app-store/apps.metadata.generated", async (importOriginal) => {
   };
 });
 
+/**
+ * Legacy video locations are absent from the production app catalogue. Keep
+ * their historical location types available to booking fixtures only, while
+ * delegating every other location lookup to the real implementation.
+ */
+vi.mock("@kalo/app-store/locations", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kalo/app-store/locations")>();
+  return {
+    ...actual,
+    getLocationFromApp: (locationType: string) => {
+      if (locationType === actual.DailyLocationType) {
+        return { type: "daily_video", linkType: "dynamic" };
+      }
+      if (locationType.toLowerCase().includes("zoom")) {
+        return { type: "zoom_video", linkType: "dynamic" };
+      }
+      return actual.getLocationFromApp(locationType);
+    },
+  };
+});
+
 const MOCK_PAYMENT_UID = "MOCK_PAYMENT_UID";
 
 function createMockPaymentService(_credentials?: unknown) {
