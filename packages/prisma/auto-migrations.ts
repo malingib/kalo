@@ -18,6 +18,14 @@ async function main(): Promise<void> {
     console.info("SKIP_DB_MIGRATIONS set, skipping migrations");
     return;
   }
+  // Vercel builds are immutable build steps, not database release steps.
+  // Running migrations while compiling a deployment couples availability to
+  // the production DB and can mutate it before the new build is ready. Apply
+  // migrations through the dedicated release workflow instead.
+  if (process.env.VERCEL === "1") {
+    console.info("Vercel build detected, skipping database migrations");
+    return;
+  }
   // Preview deployments must never run schema migrations against production data.
   // A preview database is intentionally not provisioned for this project, so
   // Preview builds stop here even if inherited environment variables are present.
