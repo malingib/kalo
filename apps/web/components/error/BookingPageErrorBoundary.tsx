@@ -12,6 +12,9 @@ export default function BookingPageErrorBoundary({ children }: { children: React
       )}
       onError={(error, info) => {
         console.error(error);
+        if (process.env.NEXT_PUBLIC_IS_E2E === "1") {
+          console.error("[BookingPageErrorBoundary] component stack:", info.componentStack);
+        }
         captureReactException(error, info);
       }}>
       {children}
