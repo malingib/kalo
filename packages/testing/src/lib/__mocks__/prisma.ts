@@ -13,12 +13,62 @@ const handlePrismockBugs = (prismock: any) => {
   const __findManyWebhook = prismock.webhook.findMany;
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  prismock.webhook.findMany = (...rest: any[]) => {
-    // There is some bug in prismock where it can't handle complex where clauses
-    if (rest[0].where?.OR && rest[0].where.AND) {
-      rest[0].where = undefined;
-      logger.silly("Fixed Prismock bug-2");
+  prismock.webhook.findMany = async (...rest: any[]) => {
+    const args = rest[0];
+    const where = args?.where;
+
+    // Prismock does not evaluate a combined OR + AND filter correctly.
+    // Preserve the OR scope in Prismock, then apply the two simple AND
+    // predicates used by getWebhooks. Never drop the where clause: doing so
+    // leaks unrelated/inactive webhook fixtures into booking tests.
+    if (where?.OR && where.AND) {
+      const conditions = Array.isArray(where.AND) ? where.AND : [where.AND];
+      const supportedConditions = conditions.every(
+        (condition: Record<string, unknown>) =>
+          condition &&
+          Object.keys(condition).every((key) => key === "eventTriggers" || key === "active")
+      );
+
+      if (supportedConditions) {
+        const selectedFields = args.select ? Object.keys(args.select) : [];
+        const rows = await __findManyWebhook(
+          {
+            ...args,
+            where: { OR: where.OR },
+            ...(args.select
+              ? {
+                  select: {
+                    ...args.select,
+                    eventTriggers: true,
+                    active: true,
+                  },
+                }
+              : {}),
+          },
+          ...rest.slice(1)
+        );
+
+        const filteredRows = rows.filter((row: Record<string, unknown>) =>
+          conditions.every((condition: Record<string, any>) =>
+            Object.entries(condition).every(([field, filter]) => {
+              if (field === "eventTriggers" && filter?.has !== undefined) {
+                return Array.isArray(row.eventTriggers) && row.eventTriggers.includes(filter.has);
+              }
+              if (field === "active" && filter?.equals !== undefined) {
+                return row.active === filter.equals;
+              }
+              return false;
+            })
+          )
+        );
+
+        if (!args.select) return filteredRows;
+        return filteredRows.map((row: Record<string, unknown>) =>
+          Object.fromEntries(selectedFields.map((field) => [field, row[field]]))
+        );
+      }
     }
+
     return __findManyWebhook(...rest);
   };
 };
