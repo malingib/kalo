@@ -63,9 +63,28 @@ export const test = base.extend<Fixtures>({
   page: async ({ context }, use) => {
     const page = await context.newPage();
     if (process.env.NEXT_PUBLIC_IS_E2E === "1") {
-      page.on("console", (message) => {
+      page.on("console", async (message) => {
         if (message.type() === "error") {
-          console.error(`[browser console] ${message.text()}`);
+          const details = await Promise.all(
+            message.args().map(async (argument) => {
+              try {
+                return await argument.evaluate((value) => {
+                  if (value instanceof Error) {
+                    return {
+                      name: value.name,
+                      message: value.message,
+                      stack: value.stack,
+                      componentStack: (value as Error & { componentStack?: string }).componentStack,
+                    };
+                  }
+                  return typeof value === "string" ? value : JSON.stringify(value);
+                });
+              } catch {
+                return undefined;
+              }
+            })
+          );
+          console.error(`[browser console] ${message.text()}`, details);
         }
       });
       page.on("pageerror", (error) => {
