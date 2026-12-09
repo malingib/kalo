@@ -56,6 +56,23 @@ declare global {
  *  @see https://playwright.dev/docs/test-fixtures
  */
 export const test = base.extend<Fixtures>({
+  // Forward browser-side React errors into the Playwright job log. In CI's
+  // explicit E2E mode this exposes component stacks that otherwise remain
+  // hidden in the browser console and makes booking-page render failures
+  // diagnosable from the shard output.
+  page: async ({ page }, use) => {
+    if (process.env.NEXT_PUBLIC_IS_E2E === "1") {
+      page.on("console", (message) => {
+        if (message.type() === "error") {
+          console.error(`[browser console] ${message.text()}`);
+        }
+      });
+      page.on("pageerror", (error) => {
+        console.error(`[browser pageerror] ${error.stack || error.message}`);
+      });
+    }
+    await use(page);
+  },
   orgs: async ({ page }, use) => {
     const orgsFixture = createOrgsFixture(page);
     await use(orgsFixture);
