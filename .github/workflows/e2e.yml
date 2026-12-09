@@ -21,6 +21,8 @@ on:
       - "packages/prisma/migrations/**"
       - "packages/prisma/schema.prisma"
       - ".github/workflows/e2e.yml"
+      - ".github/workflows/production-build-without-database.yml"
+      - "packages/prisma/auto-migrations.ts"
   workflow_call:
 permissions:
   actions: write
