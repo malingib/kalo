@@ -978,29 +978,40 @@ async function addSelectedSlotsToDb(selectedSlots: InputSelectedSlot[]) {
 export async function createBookingScenario(data: ScenarioData) {
   log.silly("TestData: Creating Scenario", JSON.stringify({ data }));
 
-  // Legacy Daily Video exists only in test metadata. Booking fixtures that
-  // omit credentials historically rely on this test provider; add it only to
-  // non-empty/unspecified fixture credential sets, never to an explicit [].
-  // This keeps compatibility out of the production app catalogue.
-  data.users = data.users.map((user) => {
-    const credentials = user.credentials ?? [];
-    if (
-      (user.credentials !== undefined && credentials.length === 0) ||
-      credentials.some((credential) => credential.type === "daily_video")
-    ) {
-      return user;
-    }
-    return {
-      ...user,
-      credentials: [
-        ...credentials,
-        getMockedCredential({
-          metadataLookupKey: "dailyvideo",
-          key: { scope: "meeting:write meeting:read" },
-        }),
-      ],
-    };
-  });
+  // Legacy Daily Video exists only in test metadata. Add a synthetic
+  // credential only when a scenario explicitly includes the legacy app or
+  // location; unrelated scheduling fixtures must remain calendar-only.
+  const needsLegacyDaily =
+    data.apps?.some(
+      (app) => app.type === "daily_video" || app.slug === "daily-video" || app.dirName === "dailyvideo"
+    ) ||
+    data.eventTypes.some((eventType) =>
+      eventType.locations?.some((location) => location.type === "integrations:daily")
+    ) ||
+    data.users.some(
+      (user) => user.metadata?.defaultConferencingApp?.appSlug === "daily-video"
+    );
+  if (needsLegacyDaily) {
+    data.users = data.users.map((user) => {
+      const credentials = user.credentials ?? [];
+      if (
+        (user.credentials !== undefined && credentials.length === 0) ||
+        credentials.some((credential) => credential.type === "daily_video")
+      ) {
+        return user;
+      }
+      return {
+        ...user,
+        credentials: [
+          ...credentials,
+          getMockedCredential({
+            metadataLookupKey: "dailyvideo",
+            key: { scope: "meeting:write meeting:read" },
+          }),
+        ],
+      };
+    });
+  }
 
   await addUsers(data.users);
   if (data.apps) {
