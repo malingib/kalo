@@ -21,15 +21,12 @@ async function main(): Promise<void> {
   // Running migrations while compiling a deployment couples availability to
   // the production DB and can mutate it before the new build is ready. Apply
   // migrations through the dedicated release workflow instead.
-  if (process.env.VERCEL === "1") {
-    console.info("Vercel build detected, skipping database migrations");
-    return;
-  }
-  // Preview deployments must never run schema migrations against production data.
-  // A preview database is intentionally not provisioned for this project, so
-  // Preview builds stop here even if inherited environment variables are present.
-  if (process.env.VERCEL_ENV === "preview") {
-    console.info("Vercel Preview detected, skipping database migrations");
+  // Vercel's production and preview builds are immutable build steps, not
+  // database release steps. VERCEL_ENV is explicitly forwarded by Turbo's
+  // globalEnv; relying on VERCEL alone is unsafe because Turbo strict mode may
+  // omit it from this package's task environment.
+  if (process.env.VERCEL_ENV || process.env.VERCEL === "1") {
+    console.info(`Vercel ${process.env.VERCEL_ENV ?? "build"} detected, skipping database migrations`);
     return;
   }
   if (!process.env.DATABASE_URL) {
