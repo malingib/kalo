@@ -179,7 +179,7 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
         (tx: Record<string, unknown>) => {
           if (tx !== prismockInstance) {
             Object.defineProperty(tx, "$queryRaw", {
-              value: (...args: unknown[]) => prismaMockProxy.$queryRaw(...args),
+              value: (...args: unknown[]) => (prismaMockProxy as any).$queryRaw(...args),
               writable: true,
               configurable: true,
             });
