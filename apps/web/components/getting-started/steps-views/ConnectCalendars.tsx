@@ -62,10 +62,10 @@ const ConnectedCalendars = (props: IConnectCalendarsProps) => {
         )}
 
       {/* Connect calendars list */}
-      {firstCalendar === undefined && queryIntegrations.data && queryIntegrations.data.items.length > 0 && (
+      {firstCalendar === undefined && (queryIntegrations.data?.items?.length ?? 0) > 0 && (
         <List className="bg-default divide-subtle border-subtle mx-1 divide-y rounded-md border p-0 dark:bg-black sm:mx-0">
           {queryIntegrations.data &&
-            queryIntegrations.data.items.map((item) => (
+            (queryIntegrations.data?.items ?? []).map((item) => (
               <li key={item.title}>
                 {item.title && item.logo && (
                   <AppConnectionItem
@@ -92,7 +92,7 @@ const ConnectedCalendars = (props: IConnectCalendarsProps) => {
         loading={isPageLoading}
         onClick={() => nextStep()}
         disabled={disabledNextButton}>
-        {firstCalendar ? `${t("connect_your_video")}` : `${t("connect_calendar_first")}`}
+        {firstCalendar ? `${t("set_availability")}` : `${t("connect_calendar_first")}`}
       </Button>
     </>
   );
