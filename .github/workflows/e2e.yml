@@ -7,6 +7,11 @@ on:
     paths:
       - "packages/features/bookings/**"
       - "packages/testing/**"
+      - "packages/app-store/**"
+      - "scripts/seed-app-store.ts"
+      - ".github/actions/cache-db-key/**"
+      - ".github/actions/cache-build/**"
+      - ".github/actions/cache-build-key/**"
       - "apps/web/components/error/**"
       - "packages/ui/components/errorBoundary/**"
       - "packages/features/eventtypes/**"
@@ -112,6 +117,8 @@ jobs:
       - run: yarn prisma generate
       - uses: ./.github/actions/cache-db
       - uses: ./.github/actions/cache-build
+        with:
+          branch_key: e2e-${{ github.ref_name }}
 
   e2e:
     needs: build
@@ -162,6 +169,8 @@ jobs:
       - run: yarn prisma generate
       - uses: ./.github/actions/cache-db
       - uses: ./.github/actions/cache-build
+        with:
+          branch_key: e2e-${{ github.ref_name }}
       - name: Run Tests
         run: yarn e2e --shard=${{ matrix.shard }}/${{ strategy.job-total }} --workers=4
       - name: Upload Test Results
