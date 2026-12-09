@@ -7,7 +7,7 @@ runs:
       id: cache-key
       uses: ./.github/actions/cache-build-key
       with:
-        branch_key: ${{ github.head_ref || github.ref_name }}
+        branch_key: ${{ inputs.branch_key || github.head_ref || github.ref_name }}
     - name: Cache production build
       uses: actions/cache@v4
       id: cache-build
