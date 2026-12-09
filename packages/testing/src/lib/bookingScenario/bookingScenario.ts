@@ -981,16 +981,17 @@ export async function createBookingScenario(data: ScenarioData) {
   // Legacy Daily Video exists only in test metadata. Add a synthetic
   // credential only when a scenario explicitly includes the legacy app or
   // location; unrelated scheduling fixtures must remain calendar-only.
-  const needsLegacyDaily =
-    data.apps?.some(
-      (app) => app.type === "daily_video" || app.slug === "daily-video" || app.dirName === "dailyvideo"
-    ) ||
-    data.eventTypes.some((eventType) =>
-      eventType.locations?.some((location) => location.type === "integrations:daily")
-    ) ||
-    data.users.some(
-      (user) => user.metadata?.defaultConferencingApp?.appSlug === "daily-video"
-    );
+  const hasLegacyDailyApp = data.apps?.some(
+    (app) => app.type === "daily_video" || app.slug === "daily-video" || app.dirName === "dailyvideo"
+  );
+  const hasLegacyDailyLocation = data.eventTypes.some(
+    (eventType) =>
+      Array.isArray(eventType.locations) &&
+      (eventType.locations as Array<{ type?: string }>).some(
+        (location) => location.type === "integrations:daily"
+      )
+  );
+  const needsLegacyDaily = Boolean(hasLegacyDailyApp || hasLegacyDailyLocation);
   if (needsLegacyDaily) {
     data.users = data.users.map((user) => {
       const credentials = user.credentials ?? [];
