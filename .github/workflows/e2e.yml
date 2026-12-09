@@ -7,6 +7,8 @@ on:
     paths:
       - "packages/features/bookings/**"
       - "packages/testing/**"
+      - "apps/web/components/error/**"
+      - "packages/ui/components/errorBoundary/**"
       - "packages/features/eventtypes/**"
       - "packages/trpc/server/routers/viewer/admin/**"
       - "packages/trpc/server/routers/viewer/vendor/**"
@@ -46,7 +48,8 @@ env:
   NEXTAUTH_URL: ${{ secrets.CI_NEXTAUTH_URL || 'http://localhost:3000' }}
   NEXT_PUBLIC_API_V2_URL: ${{ secrets.CI_NEXT_PUBLIC_API_V2_URL }}
   NEXT_PUBLIC_API_V2_ROOT_URL: ${{ secrets.CI_NEXT_PUBLIC_API_V2_ROOT_URL }}
-  NEXT_PUBLIC_IS_E2E: ${{ vars.CI_NEXT_PUBLIC_IS_E2E }}
+  # Compile the browser bundle in E2E mode so CAPTCHA is disabled and diagnostics are enabled.
+  NEXT_PUBLIC_IS_E2E: "1"
   NEXT_PUBLIC_ORG_SELF_SERVE_ENABLED: ${{ vars.CI_NEXT_PUBLIC_ORG_SELF_SERVE_ENABLED }}
   NEXT_PUBLIC_STRIPE_PUBLIC_KEY: ${{ secrets.CI_NEXT_PUBLIC_STRIPE_PUBLIC_KEY }}
   # E2E web server runs locally; do not depend on an optional repository variable.
