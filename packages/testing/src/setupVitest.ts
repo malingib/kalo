@@ -211,11 +211,3 @@ vi.mock("@kalo/app-store/mpesa/lib/PaymentService", async (importOriginal) => ({
   BuildPaymentService: createMockPaymentService,
 }));
 
-vi.mock("@kalo/lib/crypto", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@kalo/lib/crypto")>();
-  return {
-    ...actual,
-    symmetricEncrypt: vi.fn((value) => value),
-    symmetricDecrypt: vi.fn((value) => value),
-  };
-});
