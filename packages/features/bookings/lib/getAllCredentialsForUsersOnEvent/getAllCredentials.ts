@@ -1,7 +1,6 @@
 import type { z } from "zod";
 
 import { enrichUserWithDelegationCredentialsIncludeServiceAccountKey } from "@kalo/app-store/delegationCredential";
-import { eventTypeAppMetadataOptionalSchema } from "@kalo/app-store/zod-utils";
 import { UserRepository } from "@kalo/features/users/repositories/UserRepository";
 import { buildNonDelegationCredentials } from "@kalo/lib/delegationCredential";
 import prisma from "@kalo/prisma";
@@ -79,50 +78,11 @@ export const getAllCredentialsIncludeServiceAccountKey = async (
     }
   }
 
-  // Only return CRM credentials that are enabled on the event type
-  const eventTypeAppMetadata = eventTypeAppMetadataOptionalSchema.parse(eventType?.metadata?.apps);
-
-  // Will be [credentialId]: { enabled: boolean }]
-  const eventTypeCrmCredentials: Record<number, { enabled: boolean }> = {};
-
-  for (const appKey in eventTypeAppMetadata) {
-    const app = eventTypeAppMetadata[appKey as keyof typeof eventTypeAppMetadata] as
-      | { appCategories?: string[]; credentialId?: number; enabled?: boolean }
-      | undefined;
-    if (app?.appCategories && app.appCategories.some((category: string) => category === "crm")) {
-      if (app.credentialId !== undefined) {
-        eventTypeCrmCredentials[app.credentialId] = {
-          enabled: app.enabled ?? false,
-        };
-      }
-    }
-  }
-
-  allCredentials = allCredentials.filter((credential) => {
-    if (!credential.type.includes("_crm") && !credential.type.includes("_other_calendar")) {
-      return credential;
-    }
-
-    // Backwards compatibility: All CRM apps are triggered for every event type. Unless disabled on the event type
-    // Check if the CRM app exists on the event type
-    if (eventTypeCrmCredentials[credential.id]) {
-      if (eventTypeCrmCredentials[credential.id].enabled) {
-        return credential;
-      }
-    } else {
-      // If the CRM app doesn't exist on the event type metadata, check that the credential belongs to the user/team/org and is an old CRM credential
-      if (
-        credential.type.includes("_other_calendar") &&
-        (credential.userId === eventType?.userId ||
-          credential.teamId === eventType?.team?.id ||
-          credential.teamId === eventType?.team?.parentId ||
-          credential.teamId === profile?.organizationId)
-      ) {
-        // If the CRM app doesn't exist on the event type metadata, assume it's an older CRM credential
-        return credential;
-      }
-    }
-  });
+  // CRM integrations and their legacy "other_calendar" credential types
+  // have been removed from Kalo. Never expose those credentials to booking flows.
+  allCredentials = allCredentials.filter(
+    (credential) => !credential.type.includes("_crm") && !credential.type.includes("_other_calendar")
+  );
 
   const userWithDelegationCredentials = await enrichUserWithDelegationCredentialsIncludeServiceAccountKey({
     user: { ...user, credentials: allCredentials },
