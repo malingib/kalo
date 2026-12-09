@@ -1149,6 +1149,24 @@ export function getAppleCalendarCredential() {
   });
 }
 
+export function getGoogleMeetCredential() {
+  return getMockedCredential({
+    metadataLookupKey: "googlemeet",
+    key: {
+      scope: "https://www.googleapis.com/auth/calendar.events",
+    },
+  });
+}
+
+export function getZoomAppCredential() {
+  return getMockedCredential({
+    metadataLookupKey: "zoomvideo",
+    key: {
+      scope: "meeting:write meeting:read",
+    },
+  });
+}
+
 export const TestData = {
   selectedCalendars: {
     google: {
@@ -1372,6 +1390,25 @@ export const TestData = {
     },
     mpesa: {
       ...appStoreMetadata.mpesa,
+      keys: {},
+    },
+    // Test-only provider metadata is supplied by setupVitest. These records
+    // let booking orchestration tests model existing credentials without
+    // shipping the removed conferencing apps in the production catalogue.
+    "daily-video": {
+      ...appStoreMetadata.dailyvideo,
+      keys: {},
+    },
+    "google-meet": {
+      ...appStoreMetadata.googlemeet,
+      keys: {},
+    },
+    googlevideo: {
+      ...appStoreMetadata.googlevideo,
+      keys: {},
+    },
+    zoomvideo: {
+      ...appStoreMetadata.zoomvideo,
       keys: {},
     },
 
