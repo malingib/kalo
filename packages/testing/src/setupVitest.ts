@@ -73,6 +73,69 @@ vi.mock("@kalo/exchange2016calendar/lib/CalendarService", () => ({
   default: MockExchangeCalendarService,
 }));
 
+
+/**
+ * Keep legacy conferencing providers available to booking fixtures without
+ * reintroducing removed integrations into the production app-store catalogue.
+ * The fixtures exercise booking orchestration only; provider implementations
+ * remain absent from the shipped app store.
+ */
+vi.mock("@kalo/app-store/appStoreMetaData", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@kalo/app-store/appStoreMetaData")>();
+  const legacyTestApp = ({
+    name,
+    slug,
+    type,
+    dirName,
+  }: {
+    name: string;
+    slug: string;
+    type: string;
+    dirName: string;
+  }) => ({
+    ...original.appStoreMetadata.googlecalendar,
+    name,
+    title: name,
+    slug,
+    type,
+    dirName,
+    category: "video",
+    categories: ["video"],
+    variant: "conferencing",
+  });
+
+  return {
+    ...original,
+    appStoreMetadata: {
+      ...original.appStoreMetadata,
+      dailyvideo: legacyTestApp({
+        name: "Daily Video",
+        slug: "daily-video",
+        type: "daily_video",
+        dirName: "dailyvideo",
+      }),
+      googlemeet: legacyTestApp({
+        name: "Google Meet",
+        slug: "google-meet",
+        type: "google_meet",
+        dirName: "googlemeet",
+      }),
+      googlevideo: legacyTestApp({
+        name: "Google Video",
+        slug: "googlevideo",
+        type: "google_video",
+        dirName: "googlevideo",
+      }),
+      zoomvideo: legacyTestApp({
+        name: "Zoom",
+        slug: "zoomvideo",
+        type: "zoom_video",
+        dirName: "zoomvideo",
+      }),
+    },
+  };
+});
+
 const MOCK_PAYMENT_UID = "MOCK_PAYMENT_UID";
 
 function createMockPaymentService(_credentials?: unknown) {
