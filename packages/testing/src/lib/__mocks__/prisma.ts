@@ -195,7 +195,7 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
             userIdNotNull != null &&
             userId != null &&
             row.userId === userId &&
-            row.platform === false &&
+            row.platform !== true &&
             matchesTrigger(row, userTrigger)
           ) {
             matches.push({ row, priority: 2 });
@@ -204,7 +204,7 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
             eventTypeIdNotNull != null &&
             eventTypeId != null &&
             row.eventTypeId === eventTypeId &&
-            row.platform === false &&
+            row.platform !== true &&
             matchesTrigger(row, eventTrigger)
           ) {
             matches.push({ row, priority: 3 });
@@ -213,7 +213,7 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
             parentEventTypeIdNotNull != null &&
             parentEventTypeId != null &&
             row.eventTypeId === parentEventTypeId &&
-            row.platform === false &&
+            row.platform !== true &&
             matchesTrigger(row, parentTrigger)
           ) {
             matches.push({ row, priority: 4 });
@@ -224,7 +224,7 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
             Array.isArray(teamIds) &&
             teamIds.length > 0 &&
             teamIds.includes(row.teamId) &&
-            row.platform === false &&
+            row.platform !== true &&
             matchesTrigger(row, teamTrigger)
           ) {
             matches.push({ row, priority: 5 });
@@ -233,7 +233,7 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
             oauthClientIdNotNull != null &&
             oauthClientId != null &&
             row.platformOAuthClientId === oauthClientId &&
-            row.platform === false &&
+            row.platform !== true &&
             matchesTrigger(row, oauthTrigger)
           ) {
             matches.push({ row, priority: 6 });
