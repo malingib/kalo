@@ -2,7 +2,6 @@ import dotEnv from "dotenv";
 import { exec as execCb } from "node:child_process";
 import { promisify } from "node:util";
 
-import { isPrismaAvailableCheck } from "./is-prisma-available-check";
 
 dotEnv.config({ path: "../../.env" });
 
@@ -41,6 +40,10 @@ async function main(): Promise<void> {
     console.info("No DATABASE_DIRECT_URL found, skipping migrations");
     return;
   }
+  // Load Prisma only after the build-environment guards above. This keeps
+  // Vercel compilation independent of database adapters and generated client
+  // initialization.
+  const { isPrismaAvailableCheck } = await import("./is-prisma-available-check");
   if (!(await isPrismaAvailableCheck())) {
     console.info("Prisma can't be initialized, skipping migrations");
     return;
