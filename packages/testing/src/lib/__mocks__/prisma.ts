@@ -119,6 +119,22 @@ const installRawQueryMock = (instance: any) => {
           oauthTrigger,
         ] = values;
         const rows = await instance.webhook.findMany();
+        console.info("[Prismock webhook raw query]", {
+          valuesCount: values.length,
+          rowCount: rows.length,
+          values: values.map((value) =>
+            Array.isArray(value) ? `array:${value.length}` : value
+          ),
+          rows: rows.slice(0, 5).map((row: any) => ({
+            id: row.id,
+            active: row.active,
+            platform: row.platform,
+            userId: row.userId,
+            eventTypeId: row.eventTypeId,
+            teamId: row.teamId,
+            eventTriggers: row.eventTriggers,
+          })),
+        });
         const matchesTrigger = (row: any, trigger: unknown) =>
           Array.isArray(row.eventTriggers) && row.eventTriggers.includes(trigger);
         const matches: Array<{ row: any; priority: number }> = [];
