@@ -29,21 +29,35 @@ const handlePrismockBugs = (prismock: any) => {
           ...andConditions.flatMap((condition: Record<string, unknown>) => Object.keys(condition)),
         ]),
       ];
+      const select = args.select
+        ? {
+            ...args.select,
+            ...Object.fromEntries(filterFields.map((field) => [field, true])),
+          }
+        : undefined;
 
-      const rows = await __findManyWebhook(
-        {
-          ...args,
-          where: undefined,
-          ...(args.select
-            ? {
-                select: {
-                  ...args.select,
-                  ...Object.fromEntries(filterFields.map((field) => [field, true])),
-                },
-              }
-            : {}),
-        },
-        ...rest.slice(1)
+      // Query each OR branch independently so Prismock applies the simple
+      // branch predicate natively. Merge by primary key, then apply the AND
+      // predicates below. This preserves Prisma's OR/AND semantics without
+      // dropping either side of the filter.
+      const branchRows = await Promise.all(
+        orConditions.map((condition: Record<string, unknown>) =>
+          __findManyWebhook(
+            {
+              ...args,
+              where: condition,
+              ...(select ? { select } : {}),
+            },
+            ...rest.slice(1)
+          )
+        )
+      );
+      const rows = Array.from(
+        new Map(
+          branchRows
+            .flat()
+            .map((row: Record<string, unknown>) => [row.id, row])
+        ).values()
       );
 
       const matchesCondition = (row: Record<string, any>, condition: Record<string, any>) =>
@@ -66,10 +80,8 @@ const handlePrismockBugs = (prismock: any) => {
           return row[field] === filter;
         });
 
-      const filteredRows = rows.filter(
-        (row: Record<string, any>) =>
-          orConditions.some((condition: Record<string, any>) => matchesCondition(row, condition)) &&
-          andConditions.every((condition: Record<string, any>) => matchesCondition(row, condition))
+      const filteredRows = rows.filter((row: Record<string, any>) =>
+        andConditions.every((condition: Record<string, any>) => matchesCondition(row, condition))
       );
 
       if (!args.select) return filteredRows;
@@ -77,7 +89,6 @@ const handlePrismockBugs = (prismock: any) => {
         Object.fromEntries(selectedFields.map((field) => [field, row[field]]))
       );
     }
-
     return __findManyWebhook(...rest);
   };
 };
