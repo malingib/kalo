@@ -1,4 +1,5 @@
 import prismock from "@kalo/testing/lib/__mocks__/prisma";
+import { readCredentialKey } from "@kalo/features/credentials/services/CredentialDataService";
 import "../__mocks__/features.repository";
 import "../__mocks__/getGoogleAppKeys";
 import {
@@ -61,10 +62,33 @@ async function expectNoCredentialsInDb() {
   expect(credentials).toHaveLength(0);
 }
 
-async function expectCredentialsInDb(credentials: CredentialForCalendarServiceWithEmail[]) {
+async function expectCredentialsInDb(
+  expectedCredentials: {
+    id?: number;
+    delegationCredentialId?: string | null;
+    userId?: number | null;
+    type?: string;
+    key: Record<string, unknown>;
+  }[]
+) {
   const credentialsInDb = await prismock.credential.findMany({});
-  expect(credentialsInDb.length).toBe(credentials.length);
-  expect(credentialsInDb).toEqual(expect.arrayContaining(credentials));
+  expect(credentialsInDb).toHaveLength(expectedCredentials.length);
+
+  for (const expected of expectedCredentials) {
+    const stored = credentialsInDb.find(
+      (credential) =>
+        (expected.id === undefined || credential.id === expected.id) &&
+        (expected.delegationCredentialId === undefined ||
+          credential.delegationCredentialId === expected.delegationCredentialId) &&
+        (expected.userId === undefined || credential.userId === expected.userId) &&
+        (expected.type === undefined || credential.type === expected.type)
+    );
+
+    expect(stored).toBeDefined();
+    expect(stored?.key).toEqual({});
+    expect(stored?.encryptedKey).toEqual(expect.any(String));
+    expect(readCredentialKey(stored as NonNullable<typeof stored>).key).toEqual(expected.key);
+  }
 }
 
 describe("GoogleCalendarService credential handling", () => {
@@ -82,11 +106,12 @@ describe("GoogleCalendarService credential handling", () => {
       await calendarService.listCalendars();
       expectJWTInstanceToBeCreated();
       await expectCredentialsInDb([
-        expect.objectContaining({
+        {
           delegationCredentialId: credentialWithDelegation.delegationCredentialId,
           key: MOCK_JWT_TOKEN,
           userId: credentialWithDelegation.userId,
-        }),
+          type: "google_calendar",
+        },
       ]);
     });
 
@@ -112,12 +137,13 @@ describe("GoogleCalendarService credential handling", () => {
       await calendarService.listCalendars();
       expectJWTInstanceToBeCreated();
       await expectCredentialsInDb([
-        expect.objectContaining({
+        {
           id: existingCredential.id,
           delegationCredentialId: credentialWithDelegation.delegationCredentialId,
           key: MOCK_JWT_TOKEN,
           userId: credentialWithDelegation.userId,
-        }),
+          type: "google_calendar",
+        },
       ]);
     });
 
@@ -174,12 +200,13 @@ describe("GoogleCalendarService credential handling", () => {
       });
       await calendarService2.listCalendars();
       await expectCredentialsInDb([
-        expect.objectContaining({
+        {
           // Same credential should be reused
           id: existingCredential?.id,
           delegationCredentialId: credentialWithDelegation.delegationCredentialId,
           key: jwtTokenThatHasNotExpired,
-        }),
+          type: "google_calendar",
+        },
       ]);
     });
   });
@@ -197,10 +224,11 @@ describe("GoogleCalendarService credential handling", () => {
         auth: getLastCreatedOAuth2Client(),
       });
       await expectCredentialsInDb([
-        expect.objectContaining({
+        {
           id: regularCredential.id,
           key: MOCK_OAUTH2_TOKEN,
-        }),
+          type: "google_calendar",
+        },
       ]);
     });
   });
