@@ -1167,6 +1167,10 @@ export function getZoomAppCredential() {
   });
 }
 
+// Legacy conferencing metadata is injected by the shared Vitest setup only.
+const bookingScenarioAppMetadata = appStoreMetadata as typeof appStoreMetadata &
+  Record<string, (typeof appStoreMetadata)[keyof typeof appStoreMetadata]>;
+
 export const TestData = {
   selectedCalendars: {
     google: {
@@ -1396,19 +1400,19 @@ export const TestData = {
     // let booking orchestration tests model existing credentials without
     // shipping the removed conferencing apps in the production catalogue.
     "daily-video": {
-      ...appStoreMetadata.dailyvideo,
+      ...bookingScenarioAppMetadata.dailyvideo,
       keys: {},
     },
     "google-meet": {
-      ...appStoreMetadata.googlemeet,
+      ...bookingScenarioAppMetadata.googlemeet,
       keys: {},
     },
     googlevideo: {
-      ...appStoreMetadata.googlevideo,
+      ...bookingScenarioAppMetadata.googlevideo,
       keys: {},
     },
     zoomvideo: {
-      ...appStoreMetadata.zoomvideo,
+      ...bookingScenarioAppMetadata.zoomvideo,
       keys: {},
     },
 
