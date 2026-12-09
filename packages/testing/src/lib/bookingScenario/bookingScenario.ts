@@ -92,10 +92,10 @@ vi.mock("@kalo/features/conferencing/lib/videoClient", async (importOriginal) =>
     const legacyAppKey =
       credential.appId === "daily" ? "dailyvideo" :
       credential.appId === "zoom" ? "zoomvideo" :
-      credential.appId;
+      credential.appId ?? undefined;
     const adapterModule =
-      mockVideoAdapterRegistry[credential.appId] ??
-      mockVideoAdapterRegistry[legacyAppKey] ??
+      (credential.appId ? mockVideoAdapterRegistry[credential.appId] : undefined) ??
+      (legacyAppKey ? mockVideoAdapterRegistry[legacyAppKey] : undefined) ??
       (appKey ? mockVideoAdapterRegistry[appKey] : undefined);
     if (!adapterModule) return null;
     const { default: createAdapter } = (await adapterModule) as {
