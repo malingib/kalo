@@ -438,7 +438,7 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
           expect(credentials).toContainEqual(expect.objectContaining({ teamId: orgId, type: "other_credential" }));
         });
       });
-      describe("Default with _other_calendar credentials", () => {
+      describe("Retired CRM calendar credentials are excluded", () => {
         test("For users", async () => {
           const getAllCredentialsIncludeServiceAccountKey = (await import("./getAllCredentials"))
             .getAllCredentialsIncludeServiceAccountKey;
@@ -499,11 +499,8 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(2);
-
-          expect(credentials).toContainEqual(
-            expect.objectContaining({ userId: 1, type: "salesforce_other_calendar" })
-          );
+          expect(credentials).toHaveLength(1);
+          expect(credentials).toContainEqual(expect.objectContaining({ userId: 1, type: "other_credential" }));
         });
         test("For teams", async () => {
           const getAllCredentialsIncludeServiceAccountKey = (await import("./getAllCredentials"))
@@ -558,11 +555,8 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(2);
-
-          expect(credentials).toContainEqual(
-            expect.objectContaining({ teamId: 1, type: "salesforce_other_calendar" })
-          );
+          expect(credentials).toHaveLength(1);
+          expect(credentials).toContainEqual(expect.objectContaining({ teamId: 1, type: "other_credential" }));
         });
         test("For child of managed event type", async () => {
           const getAllCredentialsIncludeServiceAccountKey = (await import("./getAllCredentials"))
@@ -642,11 +636,8 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(2);
-
-          expect(credentials).toContainEqual(
-            expect.objectContaining({ teamId, type: "salesforce_other_calendar" })
-          );
+          expect(credentials).toHaveLength(1);
+          expect(credentials).toContainEqual(expect.objectContaining({ teamId, type: "other_credential" }));
         });
         test("For an org user", async () => {
           const getAllCredentialsIncludeServiceAccountKey = (await import("./getAllCredentials"))
@@ -747,11 +738,9 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(3);
-
-          expect(credentials).toContainEqual(
-            expect.objectContaining({ teamId: orgId, type: "salesforce_other_calendar" })
-          );
+          expect(credentials).toHaveLength(2);
+          expect(credentials).toContainEqual(expect.objectContaining({ userId: 1, type: "other_credential" }));
+          expect(credentials).toContainEqual(expect.objectContaining({ teamId: orgId, type: "other_credential" }));
         });
       });
     });
