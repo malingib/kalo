@@ -69,7 +69,7 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
   });
 
   describe("Handle CRM credentials", () => {
-    describe("If CRM is enabled on the event type", () => {
+    describe("Legacy CRM credentials are excluded after app-store removal", () => {
       describe("With _crm credentials", () => {
         test("For users", async () => {
           const mockEnrichUserWithItsProfile = vi.fn().mockReturnValue({
@@ -150,9 +150,8 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(2);
-
-          expect(credentials).toContainEqual(expect.objectContaining({ userId: 1, type: "salesforce_crm" }));
+          expect(credentials).toHaveLength(1);
+          expect(credentials).toContainEqual(expect.objectContaining({ userId: 1, type: "other_credential" }));
         });
         test("For teams", async () => {
           const mockEnrichUserWithItsProfile = vi.fn().mockReturnValue({
@@ -226,9 +225,8 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(2);
-
-          expect(credentials).toContainEqual(expect.objectContaining({ teamId: 1, type: "salesforce_crm" }));
+          expect(credentials).toHaveLength(1);
+          expect(credentials).toContainEqual(expect.objectContaining({ teamId: 1, type: "other_credential" }));
         });
         test("For child of managed event type", async () => {
           const mockEnrichUserWithItsProfile = vi.fn().mockReturnValue({
@@ -327,9 +325,8 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(2);
-
-          expect(credentials).toContainEqual(expect.objectContaining({ teamId, type: "salesforce_crm" }));
+          expect(credentials).toHaveLength(1);
+          expect(credentials).toContainEqual(expect.objectContaining({ teamId, type: "other_credential" }));
         });
         test("For an org user", async () => {
           const getAllCredentialsIncludeServiceAccountKey = (await import("./getAllCredentials"))
@@ -436,11 +433,9 @@ describe("getAllCredentialsIncludeServiceAccountKey", () => {
             }
           );
 
-          expect(credentials).toHaveLength(3);
-
-          expect(credentials).toContainEqual(
-            expect.objectContaining({ teamId: orgId, type: "salesforce_crm" })
-          );
+          expect(credentials).toHaveLength(2);
+          expect(credentials).toContainEqual(expect.objectContaining({ userId: 1, type: "other_credential" }));
+          expect(credentials).toContainEqual(expect.objectContaining({ teamId: orgId, type: "other_credential" }));
         });
       });
       describe("Default with _other_calendar credentials", () => {
