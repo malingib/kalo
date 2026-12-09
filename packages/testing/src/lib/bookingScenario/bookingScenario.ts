@@ -978,30 +978,29 @@ async function addSelectedSlotsToDb(selectedSlots: InputSelectedSlot[]) {
 export async function createBookingScenario(data: ScenarioData) {
   log.silly("TestData: Creating Scenario", JSON.stringify({ data }));
 
-  // Legacy Daily Video exists only in test metadata. Older booking fixtures
-  // model an enabled Daily app as an available conferencing credential; keep
-  // that compatibility isolated here instead of restoring a production app.
-  const hasLegacyDailyFixture = data.apps?.some(
-    (app) => app.type === "daily_video" || app.slug === "daily-video"
-  );
-  if (hasLegacyDailyFixture) {
-    data.users = data.users.map((user) => {
-      const credentials = user.credentials ?? [];
-      if (credentials.some((credential) => credential.type === "daily_video")) {
-        return user;
-      }
-      return {
-        ...user,
-        credentials: [
-          ...credentials,
-          getMockedCredential({
-            metadataLookupKey: "dailyvideo",
-            key: { scope: "meeting:write meeting:read" },
-          }),
-        ],
-      };
-    });
-  }
+  // Legacy Daily Video exists only in test metadata. Booking fixtures that
+  // omit credentials historically rely on this test provider; add it only to
+  // non-empty/unspecified fixture credential sets, never to an explicit [].
+  // This keeps compatibility out of the production app catalogue.
+  data.users = data.users.map((user) => {
+    const credentials = user.credentials ?? [];
+    if (
+      (user.credentials !== undefined && credentials.length === 0) ||
+      credentials.some((credential) => credential.type === "daily_video")
+    ) {
+      return user;
+    }
+    return {
+      ...user,
+      credentials: [
+        ...credentials,
+        getMockedCredential({
+          metadataLookupKey: "dailyvideo",
+          key: { scope: "meeting:write meeting:read" },
+        }),
+      ],
+    };
+  });
 
   await addUsers(data.users);
   if (data.apps) {
