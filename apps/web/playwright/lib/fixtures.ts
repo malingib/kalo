@@ -60,7 +60,8 @@ export const test = base.extend<Fixtures>({
   // explicit E2E mode this exposes component stacks that otherwise remain
   // hidden in the browser console and makes booking-page render failures
   // diagnosable from the shard output.
-  page: async ({ page }, use) => {
+  page: async ({ context }, use) => {
+    const page = await context.newPage();
     if (process.env.NEXT_PUBLIC_IS_E2E === "1") {
       page.on("console", (message) => {
         if (message.type() === "error") {
@@ -72,6 +73,7 @@ export const test = base.extend<Fixtures>({
       });
     }
     await use(page);
+    await page.close();
   },
   orgs: async ({ page }, use) => {
     const orgsFixture = createOrgsFixture(page);
