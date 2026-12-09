@@ -125,7 +125,7 @@ function buildVideoCredential(data: {
     userId: data.userId || 1,
     user: { email: "test@example.com" },
     teamId: null,
-    appId: "zoomvideo",
+    appId: "zoom",
     invalid: false,
     delegatedTo: null,
     delegationCredentialId: null,
