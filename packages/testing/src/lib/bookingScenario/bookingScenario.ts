@@ -989,14 +989,20 @@ async function addSelectedSlotsToDb(selectedSlots: InputSelectedSlot[]) {
 export async function createBookingScenario(data: ScenarioData) {
   log.silly("TestData: Creating Scenario", JSON.stringify({ data }));
 
-  // Legacy Daily exists only in test metadata. Booking requests can select a
-  // saved location independently of EventType.locations, so seed a synthetic
-  // credential for fixtures unless the test explicitly supplies an empty
-  // credential list to model an account with no conferencing connection.
-  const needsLegacyDaily = data.users.some((user) => {
-    const credentials = user.credentials ?? [];
-    return user.credentials === undefined || credentials.some((credential) => credential.type !== "daily_video");
-  });
+  // Legacy Daily exists only in test metadata. Seed it only when a
+  // scenario explicitly includes the legacy app or location; ordinary
+  // scheduling fixtures must not gain conferencing credentials.
+  const hasLegacyDailyApp = data.apps?.some(
+    (app) => app.type === "daily_video" || app.slug === "daily-video" || app.dirName === "dailyvideo"
+  );
+  const hasLegacyDailyLocation = data.eventTypes.some(
+    (eventType) =>
+      Array.isArray(eventType.locations) &&
+      (eventType.locations as Array<{ type?: string }>).some(
+        (location) => location.type === "integrations:daily"
+      )
+  );
+  const needsLegacyDaily = Boolean(hasLegacyDailyApp || hasLegacyDailyLocation);
   if (needsLegacyDaily) {
     data.users = data.users.map((user) => {
       const credentials = user.credentials ?? [];
