@@ -85,7 +85,18 @@ vi.mock("@kalo/features/conferencing/lib/videoClient", async (importOriginal) =>
     const appKey = Object.entries(appStoreMetadata).find(
       ([key, metadata]) => key === credential.appId || metadata.slug === credential.appId
     )?.[0];
-    const adapterModule = appKey ? mockVideoAdapterRegistry[appKey] : undefined;
+    // Booking fixtures can use historical integration IDs (for example
+    // "daily" and "zoom") that are intentionally absent from the runtime
+    // catalogue. Resolve the test adapter by the fixture's original appId
+    // before falling back to current generated metadata.
+    const legacyAppKey =
+      credential.appId === "daily" ? "dailyvideo" :
+      credential.appId === "zoom" ? "zoomvideo" :
+      credential.appId;
+    const adapterModule =
+      mockVideoAdapterRegistry[credential.appId] ??
+      mockVideoAdapterRegistry[legacyAppKey] ??
+      (appKey ? mockVideoAdapterRegistry[appKey] : undefined);
     if (!adapterModule) return null;
     const { default: createAdapter } = (await adapterModule) as {
       default: (credential: unknown) => Record<string, (...args: any[]) => Promise<any>>;
