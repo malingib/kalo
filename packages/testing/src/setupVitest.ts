@@ -75,13 +75,12 @@ vi.mock("@kalo/exchange2016calendar/lib/CalendarService", () => ({
 
 
 /**
- * Keep legacy conferencing providers available to booking fixtures without
- * reintroducing removed integrations into the production app-store catalogue.
- * The fixtures exercise booking orchestration only; provider implementations
- * remain absent from the shipped app store.
+ * Keep legacy conferencing metadata available only to test fixtures. Extend
+ * the generated catalogue while preserving every real export; production
+ * app-store generation and runtime metadata remain unchanged.
  */
-vi.mock("@kalo/app-store/appStoreMetaData", async (importOriginal) => {
-  const original = await importOriginal<typeof import("@kalo/app-store/appStoreMetaData")>();
+vi.mock("@kalo/app-store/apps.metadata.generated", async (importOriginal) => {
+  const original = await importOriginal<typeof import("@kalo/app-store/apps.metadata.generated")>();
   const legacyTestApp = ({
     name,
     slug,
