@@ -16,56 +16,66 @@ const handlePrismockBugs = (prismock: any) => {
     const args = rest[0];
     const where = args?.where;
 
-    // Prismock does not evaluate a combined OR + AND filter correctly.
-    // Preserve the OR scope in Prismock, then apply the two simple AND
-    // predicates used by getWebhooks. Never drop the where clause: doing so
-    // leaks unrelated/inactive webhook fixtures into booking tests.
+    // Prismock does not correctly evaluate the combined OR + AND filter
+    // used by getWebhooks. Evaluate that filter against fixture rows instead
+    // of dropping it (which would include unrelated or inactive webhooks).
     if (where?.OR && where.AND) {
-      const conditions = Array.isArray(where.AND) ? where.AND : [where.AND];
-      const supportedConditions = conditions.every(
-        (condition: Record<string, unknown>) =>
-          condition &&
-          Object.keys(condition).every((key) => key === "eventTriggers" || key === "active")
+      const orConditions = Array.isArray(where.OR) ? where.OR : [where.OR];
+      const andConditions = Array.isArray(where.AND) ? where.AND : [where.AND];
+      const selectedFields = args.select ? Object.keys(args.select) : [];
+      const filterFields = [
+        ...new Set([
+          ...orConditions.flatMap((condition: Record<string, unknown>) => Object.keys(condition)),
+          ...andConditions.flatMap((condition: Record<string, unknown>) => Object.keys(condition)),
+        ]),
+      ];
+
+      const rows = await __findManyWebhook(
+        {
+          ...args,
+          where: undefined,
+          ...(args.select
+            ? {
+                select: {
+                  ...args.select,
+                  ...Object.fromEntries(filterFields.map((field) => [field, true])),
+                },
+              }
+            : {}),
+        },
+        ...rest.slice(1)
       );
 
-      if (supportedConditions) {
-        const selectedFields = args.select ? Object.keys(args.select) : [];
-        const rows = await __findManyWebhook(
-          {
-            ...args,
-            where: { OR: where.OR },
-            ...(args.select
-              ? {
-                  select: {
-                    ...args.select,
-                    eventTriggers: true,
-                    active: true,
-                  },
-                }
-              : {}),
-          },
-          ...rest.slice(1)
-        );
+      const matchesCondition = (row: Record<string, any>, condition: Record<string, any>) =>
+        Object.entries(condition).every(([field, filter]) => {
+          if (filter && typeof filter === "object") {
+            if ("has" in filter) {
+              return Array.isArray(row[field]) && row[field].includes(filter.has);
+            }
+            if ("in" in filter) {
+              return Array.isArray(filter.in) && filter.in.includes(row[field]);
+            }
+            if ("equals" in filter) {
+              return row[field] === filter.equals;
+            }
+            if ("not" in filter) {
+              return row[field] !== filter.not;
+            }
+            return false;
+          }
+          return row[field] === filter;
+        });
 
-        const filteredRows = rows.filter((row: Record<string, unknown>) =>
-          conditions.every((condition: Record<string, any>) =>
-            Object.entries(condition).every(([field, filter]) => {
-              if (field === "eventTriggers" && filter?.has !== undefined) {
-                return Array.isArray(row.eventTriggers) && row.eventTriggers.includes(filter.has);
-              }
-              if (field === "active" && filter?.equals !== undefined) {
-                return row.active === filter.equals;
-              }
-              return false;
-            })
-          )
-        );
+      const filteredRows = rows.filter(
+        (row: Record<string, any>) =>
+          orConditions.some((condition: Record<string, any>) => matchesCondition(row, condition)) &&
+          andConditions.every((condition: Record<string, any>) => matchesCondition(row, condition))
+      );
 
-        if (!args.select) return filteredRows;
-        return filteredRows.map((row: Record<string, unknown>) =>
-          Object.fromEntries(selectedFields.map((field) => [field, row[field]]))
-        );
-      }
+      if (!args.select) return filteredRows;
+      return filteredRows.map((row: Record<string, unknown>) =>
+        Object.fromEntries(selectedFields.map((field) => [field, row[field]]))
+      );
     }
 
     return __findManyWebhook(...rest);
