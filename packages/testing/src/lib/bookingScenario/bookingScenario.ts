@@ -1006,10 +1006,7 @@ export async function createBookingScenario(data: ScenarioData) {
   if (needsLegacyDaily) {
     data.users = data.users.map((user) => {
       const credentials = user.credentials ?? [];
-      if (
-        (user.credentials !== undefined && credentials.length === 0) ||
-        credentials.some((credential) => credential.type === "daily_video")
-      ) {
+      if (credentials.some((credential) => credential.type === "daily_video")) {
         return user;
       }
       return {
