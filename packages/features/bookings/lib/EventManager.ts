@@ -1196,8 +1196,12 @@ export default class EventManager {
     const credential = this.getVideoCredentialByCalendarEvent(event);
 
     if (credential) {
-      const bookingRef = booking ? booking.references.filter((ref) => ref.type === credential.type)[0] : null;
-      return updateMeeting(credential, event, bookingRef);
+      const bookingRef = booking?.references.find((ref) => ref.type === credential.type);
+      // Older bookings may have a dedicated-meeting location but no persisted
+      // meeting reference. There is nothing to update in that case, so create
+      // a meeting for the rescheduled booking instead of passing an undefined
+      // reference to the video adapter.
+      return bookingRef ? updateMeeting(credential, event, bookingRef) : createMeeting(credential, event);
     } else {
       return Promise.reject(
         `No suitable credentials given for the requested integration name:${event.location}`
