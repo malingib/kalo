@@ -124,7 +124,7 @@ const installRawQueryMock = (instance: any) => {
         const matches: Array<{ row: any; priority: number }> = [];
 
         for (const row of rows) {
-          if (row.active !== true) continue;
+          if (row.active === false) continue;
           if (row.platform === true && matchesTrigger(row, platformTrigger)) {
             matches.push({ row, priority: 1 });
           }
