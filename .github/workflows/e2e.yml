@@ -13,6 +13,11 @@ on:
       - ".github/actions/cache-build/**"
       - ".github/actions/cache-build-key/**"
       - "apps/web/components/error/**"
+      - "apps/web/components/apps/**"
+      - "apps/web/components/getting-started/**"
+      - "apps/web/modules/onboarding/**"
+      - "apps/web/app/(use-page-wrapper)/onboarding/**"
+      - "packages/app-store/**"
       - "packages/ui/components/errorBoundary/**"
       - "packages/features/eventtypes/**"
       - "packages/trpc/server/routers/viewer/admin/**"
@@ -33,6 +38,7 @@ on:
       - ".github/workflows/production-build-without-database.yml"
       - "packages/prisma/auto-migrations.ts"
   workflow_call:
+  workflow_dispatch:
 # Keep only the newest E2E run for a branch; stale eight-shard matrices
 # otherwise occupy runners and delay validation of the latest main commit.
 concurrency:
