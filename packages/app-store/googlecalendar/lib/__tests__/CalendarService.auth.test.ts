@@ -169,11 +169,12 @@ describe("GoogleCalendarService credential handling", () => {
       });
       await calendarService1.listCalendars();
       await expectCredentialsInDb([
-        expect.objectContaining({
+        {
           delegationCredentialId: credentialWithDelegation.delegationCredentialId,
           key: jwtTokenThatHasNotExpired,
           userId: credentialWithDelegation.userId,
-        }),
+          type: "google_calendar",
+        },
       ]);
 
       const existingCredential = await prismock.credential.findFirst({
