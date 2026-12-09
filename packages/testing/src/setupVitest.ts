@@ -116,7 +116,7 @@ vi.mock("@kalo/app-store/apps.metadata.generated", async (importOriginal) => {
       googlemeet: legacyTestApp({
         name: "Google Meet",
         slug: "google-meet",
-        type: "google_meet",
+        type: "google:meet",
         dirName: "googlemeet",
       }),
       googlevideo: legacyTestApp({
@@ -127,7 +127,7 @@ vi.mock("@kalo/app-store/apps.metadata.generated", async (importOriginal) => {
       }),
       zoomvideo: legacyTestApp({
         name: "Zoom",
-        slug: "zoomvideo",
+        slug: "zoom",
         type: "zoom_video",
         dirName: "zoomvideo",
       }),
@@ -145,6 +145,9 @@ vi.mock("@kalo/app-store/locations", async (importOriginal) => {
   return {
     ...actual,
     getLocationFromApp: (locationType: string) => {
+      if (locationType === actual.MeetLocationType) {
+        return { type: actual.MeetLocationType, linkType: "dynamic" };
+      }
       if (locationType === actual.DailyLocationType) {
         return { type: "daily_video", linkType: "dynamic" };
       }
