@@ -94,6 +94,113 @@ const handlePrismockBugs = (prismock: any) => {
 };
 
 let prismockInstance: any;
+const installRawQueryMock = (instance: any) => {
+  Object.defineProperty(instance, "$queryRaw", {
+    value: async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      const sql = Array.from(strings).join("?");
+      if (sql.includes('FROM "Webhook"') && sql.includes('"eventTriggers"')) {
+        const [
+          platformTrigger,
+          userIdNotNull,
+          userId,
+          userTrigger,
+          eventTypeIdNotNull,
+          eventTypeId,
+          eventTrigger,
+          parentEventTypeIdNotNull,
+          parentEventTypeId,
+          parentTrigger,
+          teamIdsNotNull,
+          teamIdsNonEmpty,
+          teamIds,
+          teamTrigger,
+          oauthClientIdNotNull,
+          oauthClientId,
+          oauthTrigger,
+        ] = values;
+        const rows = await instance.webhook.findMany();
+        const matchesTrigger = (row: any, trigger: unknown) =>
+          Array.isArray(row.eventTriggers) && row.eventTriggers.includes(trigger);
+        const matches: Array<{ row: any; priority: number }> = [];
+
+        for (const row of rows) {
+          if (row.active !== true) continue;
+          if (row.platform === true && matchesTrigger(row, platformTrigger)) {
+            matches.push({ row, priority: 1 });
+          }
+          if (
+            userIdNotNull != null &&
+            userId != null &&
+            row.userId === userId &&
+            row.platform !== true &&
+            matchesTrigger(row, userTrigger)
+          ) {
+            matches.push({ row, priority: 2 });
+          }
+          if (
+            eventTypeIdNotNull != null &&
+            eventTypeId != null &&
+            row.eventTypeId === eventTypeId &&
+            row.platform !== true &&
+            matchesTrigger(row, eventTrigger)
+          ) {
+            matches.push({ row, priority: 3 });
+          }
+          if (
+            parentEventTypeIdNotNull != null &&
+            parentEventTypeId != null &&
+            row.eventTypeId === parentEventTypeId &&
+            row.platform !== true &&
+            matchesTrigger(row, parentTrigger)
+          ) {
+            matches.push({ row, priority: 4 });
+          }
+          if (
+            teamIdsNotNull != null &&
+            teamIdsNonEmpty != null &&
+            Array.isArray(teamIds) &&
+            teamIds.length > 0 &&
+            teamIds.includes(row.teamId) &&
+            row.platform !== true &&
+            matchesTrigger(row, teamTrigger)
+          ) {
+            matches.push({ row, priority: 5 });
+          }
+          if (
+            oauthClientIdNotNull != null &&
+            oauthClientId != null &&
+            row.platformOAuthClientId === oauthClientId &&
+            row.platform !== true &&
+            matchesTrigger(row, oauthTrigger)
+          ) {
+            matches.push({ row, priority: 6 });
+          }
+        }
+
+        matches.sort(
+          (a, b) => a.priority - b.priority || String(a.row.id).localeCompare(String(b.row.id))
+        );
+        return matches.map(({ row, priority }) => ({
+          id: row.id,
+          subscriberUrl: row.subscriberUrl,
+          payloadTemplate: row.payloadTemplate ?? null,
+          appId: row.appId ?? null,
+          secret: row.secret ?? null,
+          time: row.time ?? null,
+          timeUnit: row.timeUnit ?? null,
+          eventTriggers: row.eventTriggers,
+          version: row.version ?? "2021-10-20",
+          priority,
+        }));
+      }
+      return [];
+    },
+    writable: true,
+    configurable: true,
+    enumerable: false,
+  });
+};
+
 const proxyTarget = {} as PrismaClient;
 
 const prismaMockProxy = new Proxy(proxyTarget, {
@@ -154,111 +261,8 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
 
   prismockInstance = new PrismockClientClass();
 
-  // Prismock cannot execute raw SQL. Emulate the two raw-query contracts used by
-  // booking integration tests: tenant lifecycle lookups (empty by default) and
-  // webhook subscriber lookup (against the fixture rows inserted by bookingScenario).
-  Object.defineProperty(prismockInstance, "$queryRaw", {
-    value: async (strings: TemplateStringsArray, ...values: unknown[]) => {
-      const sql = Array.from(strings).join("?");
-      if (sql.includes('FROM "Webhook"') && sql.includes('"eventTriggers"')) {
-        const [
-          platformTrigger,
-          userIdNotNull,
-          userId,
-          userTrigger,
-          eventTypeIdNotNull,
-          eventTypeId,
-          eventTrigger,
-          parentEventTypeIdNotNull,
-          parentEventTypeId,
-          parentTrigger,
-          teamIdsNotNull,
-          teamIdsNonEmpty,
-          teamIds,
-          teamTrigger,
-          oauthClientIdNotNull,
-          oauthClientId,
-          oauthTrigger,
-        ] = values;
-        const rows = await prismockInstance.webhook.findMany();
-        const matchesTrigger = (row: any, trigger: unknown) =>
-          Array.isArray(row.eventTriggers) && row.eventTriggers.includes(trigger);
-        const matches: Array<{ row: any; priority: number }> = [];
-
-        for (const row of rows) {
-          if (row.active !== true) continue;
-
-          if (row.platform === true && matchesTrigger(row, platformTrigger)) {
-            matches.push({ row, priority: 1 });
-          }
-          if (
-            userIdNotNull != null &&
-            userId != null &&
-            row.userId === userId &&
-            row.platform !== true &&
-            matchesTrigger(row, userTrigger)
-          ) {
-            matches.push({ row, priority: 2 });
-          }
-          if (
-            eventTypeIdNotNull != null &&
-            eventTypeId != null &&
-            row.eventTypeId === eventTypeId &&
-            row.platform !== true &&
-            matchesTrigger(row, eventTrigger)
-          ) {
-            matches.push({ row, priority: 3 });
-          }
-          if (
-            parentEventTypeIdNotNull != null &&
-            parentEventTypeId != null &&
-            row.eventTypeId === parentEventTypeId &&
-            row.platform !== true &&
-            matchesTrigger(row, parentTrigger)
-          ) {
-            matches.push({ row, priority: 4 });
-          }
-          if (
-            teamIdsNotNull != null &&
-            teamIdsNonEmpty != null &&
-            Array.isArray(teamIds) &&
-            teamIds.length > 0 &&
-            teamIds.includes(row.teamId) &&
-            row.platform !== true &&
-            matchesTrigger(row, teamTrigger)
-          ) {
-            matches.push({ row, priority: 5 });
-          }
-          if (
-            oauthClientIdNotNull != null &&
-            oauthClientId != null &&
-            row.platformOAuthClientId === oauthClientId &&
-            row.platform !== true &&
-            matchesTrigger(row, oauthTrigger)
-          ) {
-            matches.push({ row, priority: 6 });
-          }
-        }
-        matches.sort((a, b) => a.priority - b.priority || String(a.row.id).localeCompare(String(b.row.id)));
-        return matches.map(({ row, priority }) => ({
-          id: row.id,
-          subscriberUrl: row.subscriberUrl,
-          payloadTemplate: row.payloadTemplate ?? null,
-          appId: row.appId ?? null,
-          secret: row.secret ?? null,
-          time: row.time ?? null,
-          timeUnit: row.timeUnit ?? null,
-          eventTriggers: row.eventTriggers,
-          version: row.version ?? "2021-10-20",
-          priority,
-        }));
-      }
-      return [];
-    },
-    writable: true,
-    configurable: true,
-    enumerable: false,
-  });
+  // Prismock cannot execute raw SQL; install the fixture-aware query contract.
+  installRawQueryMock(prismockInstance);
 
   // Prisma interactive transactions receive a transaction-scoped client.
   // Keep its raw-query behaviour aligned with the root mock (including
@@ -300,6 +304,7 @@ beforeEach(() => {
   if (prismockInstance) {
     prismockInstance.reset();
     handlePrismockBugs(prismockInstance);
+    installRawQueryMock(prismockInstance);
   }
 });
 
