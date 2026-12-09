@@ -2958,7 +2958,7 @@ describe("handleNewBooking", () => {
             webhooks: [
               {
                 userId: organizer.id,
-                eventTriggers: ["BOOKING_CREATED"],
+                eventTriggers: ["BOOKING_PAYMENT_INITIATED", "BOOKING_CREATED"],
                 subscriberUrl: "http://my-webhook.example.com",
                 active: true,
                 eventTypeId: 1,
