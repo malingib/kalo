@@ -165,6 +165,34 @@ vi.mock("@kalo/prisma", async (importOriginal) => {
     enumerable: false,
   });
 
+  // Prisma interactive transactions receive a transaction-scoped client.
+  // Keep its raw-query behaviour aligned with the root mock (including
+  // per-test spies) so tenant lifecycle checks see the same fixture result.
+  const originalTransaction = prismockInstance.$transaction.bind(prismockInstance);
+  Object.defineProperty(prismockInstance, "$transaction", {
+    value: (transaction: unknown, ...rest: unknown[]) => {
+      if (typeof transaction !== "function") {
+        return originalTransaction(transaction, ...rest);
+      }
+
+      return originalTransaction(
+        (tx: Record<string, unknown>) => {
+          if (tx !== prismockInstance) {
+            Object.defineProperty(tx, "$queryRaw", {
+              value: (...args: unknown[]) => prismaMockProxy.$queryRaw(...args),
+              writable: true,
+              configurable: true,
+            });
+          }
+          return transaction(tx);
+        },
+        ...rest
+      );
+    },
+    writable: true,
+    configurable: true,
+  });
+
   return {
     default: prismaMockProxy,
     prisma: prismaMockProxy,
