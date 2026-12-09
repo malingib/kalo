@@ -76,7 +76,59 @@ vi.mock("@kalo/app-store/calendar.services.generated", () => ({
   }),
 }));
 
-const mockVideoAdapterRegistry: Record<string, unknown> = {};
+const mockVideoAdapterRegistry = vi.hoisted(() => ({} as Record<string, unknown>));
+
+vi.mock("@kalo/features/conferencing/lib/videoClient", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kalo/features/conferencing/lib/videoClient")>();
+
+  const getAdapter = async (credential: { appId?: string | null }) => {
+    const appKey = Object.entries(appStoreMetadata).find(
+      ([key, metadata]) => key === credential.appId || metadata.slug === credential.appId
+    )?.[0];
+    const adapterModule = appKey ? mockVideoAdapterRegistry[appKey] : undefined;
+    if (!adapterModule) return null;
+    const { default: createAdapter } = (await adapterModule) as {
+      default: (credential: unknown) => Record<string, (...args: any[]) => Promise<any>>;
+    };
+    return createAdapter(credential);
+  };
+
+  return {
+    ...actual,
+    createMeeting: async (credential: any, calEvent: any) => {
+      const adapter = await getAdapter(credential);
+      if (!adapter?.createMeeting) return actual.createMeeting(credential, calEvent);
+      const createdEvent = await adapter.createMeeting(calEvent);
+      return {
+        appName: credential.appName || credential.appId || "",
+        type: credential.type,
+        uid: calEvent.uid || "",
+        originalEvent: calEvent,
+        success: true,
+        createdEvent,
+        credentialId: credential.id,
+      };
+    },
+    updateMeeting: async (credential: any, calEvent: any, bookingRef: any) => {
+      const adapter = await getAdapter(credential);
+      if (!adapter?.updateMeeting) return actual.updateMeeting(credential, calEvent, bookingRef);
+      const updatedEvent = await adapter.updateMeeting(bookingRef, calEvent);
+      return {
+        appName: credential.appName || credential.appId || "",
+        type: credential.type,
+        success: true,
+        uid: calEvent.uid || "",
+        updatedEvent,
+        originalEvent: calEvent,
+      };
+    },
+    deleteMeeting: async (credential: any, uid: string) => {
+      const adapter = credential ? await getAdapter(credential) : null;
+      if (adapter?.deleteMeeting) return adapter.deleteMeeting(uid);
+      return actual.deleteMeeting(credential, uid);
+    },
+  };
+});
 
 vi.mock("@kalo/app-store/video.adapters.generated", () => ({
   VideoApiAdapterMap: new Proxy(
