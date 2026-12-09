@@ -155,7 +155,7 @@ const workspaces = packagedEmbedTestsOnly
               name: "@kalo/features/bookings",
               include: ["packages/features/bookings/**/*.{test,spec}.[jt]sx"],
               environment: "jsdom",
-              setupFiles: ["packages/ui/components/test-setup.tsx"],
+              setupFiles: ["packages/testing/src/setupVitest.ts", "packages/ui/components/test-setup.tsx"],
               pool,
             },
           },
