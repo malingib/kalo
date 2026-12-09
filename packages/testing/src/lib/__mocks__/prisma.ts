@@ -1,5 +1,4 @@
 import { readFileSync } from "node:fs";
-import logger from "@kalo/lib/logger";
 import type { PrismaClient } from "@kalo/prisma";
 import * as selects from "@kalo/prisma/selects";
 import type { DMMF } from "@prisma/client/runtime/client";
