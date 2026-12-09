@@ -33,8 +33,7 @@ import TurnstileCaptcha from "@kalo/web/modules/auth/components/Turnstile";
 import { useSkipConfirmStep } from "@kalo/web/modules/bookings/hooks/useSkipConfirmStep";
 import { useNonEmptyScheduleDays } from "@kalo/web/modules/schedules/hooks/useNonEmptyScheduleDays";
 import { AnimatePresence, LazyMotion, m } from "framer-motion";
-import { useEffect, useMemo, useRef } from "react";
-import StickyBox from "react-sticky-box";
+import { type ReactNode, useEffect, useMemo, useRef } from "react";
 import { Toaster } from "sonner";
 import { shallow } from "zustand/shallow";
 import { useIsQuickAvailabilityCheckFeatureEnabled } from "../hooks/useIsQuickAvailabilityCheckFeatureEnabled";
@@ -51,6 +50,10 @@ import { OverlayCalendar } from "./OverlayCalendar/OverlayCalendar";
 import { SlotSelectionModalHeader } from "./SlotSelectionModalHeader";
 import { NotFound } from "./Unavailable";
 import { VerifyCodeDialog } from "./VerifyCodeDialog";
+
+const StickyOnDesktop = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div className={classNames("md:sticky md:top-4", className)}>{children}</div>
+);
 
 const BookerComponent = ({
   username,
