@@ -322,7 +322,7 @@ const useTabs = ({
   const { data: user } = trpc.viewer.me.get.useQuery({ includePasswordAdded: true });
   const { data: unreadAlerts } = trpc.viewer.vendor.getUnreadAlertsCount.useQuery();
   const orgBranding = null as { id?: number; slug?: string; name?: string; logoUrl?: string | null } | null;
-  const isAdmin = session.data?.user.role === UserPermissionRole.ADMIN;
+  const isAdmin = session.data?.user.role === UserPermissionRole.ADMIN && session.data?.user.isPlatformManaged === true;
 
   const processTabsMemod = useMemo(() => {
     const processedTabs = getTabs(orgBranding).map((tab) => {
