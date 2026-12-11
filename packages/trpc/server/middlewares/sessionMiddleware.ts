@@ -20,7 +20,7 @@ export const isAuthed = middleware(async ({ ctx, next }) => {
   // Platform administrators must retain access to recover tenant accounts.
   // Every other authenticated request is denied when its active organization
   // is suspended or archived. This is server-side lifecycle enforcement.
-  const isPlatformOwner = user.role === "ADMIN" && user.isPlatformManaged === true;
+  const isPlatformOwner = user.role === "ADMIN" && user.isPlatformManaged === true && user.isAdminSessionActive === true;
   if (!isPlatformOwner && user.organizationId) {
     const tenant = await prisma.team.findFirst({
       where: { id: user.organizationId, isOrganization: true },
@@ -51,7 +51,7 @@ export const isAuthed = middleware(async ({ ctx, next }) => {
 
 export const isAdminMiddleware = isAuthed.unstable_pipe(({ ctx, next }) => {
   const { user } = ctx;
-  if (user?.role !== "ADMIN" || user.isPlatformManaged !== true) {
+  if (user?.role !== "ADMIN" || user.isPlatformManaged !== true || user.isAdminSessionActive !== true) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
   return next({ ctx: { user: user } });
