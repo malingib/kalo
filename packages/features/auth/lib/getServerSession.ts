@@ -110,7 +110,10 @@ export async function getServerSession(options: {
       emailVerified: user.emailVerified,
       email_verified: user.emailVerified !== null,
       completedOnboarding: user.completedOnboarding,
-      role: user.role,
+      // Preserve the login-time inactive-admin state from the signed JWT so
+      // server layouts can enforce security setup before exposing app routes.
+      role: token.role ?? user.role,
+      inactiveAdminReason: token.inactiveAdminReason,
       isPlatformManaged: userFromDb.isPlatformManaged,
       image: getUserAvatarUrl({
         avatarUrl: user.avatarUrl,
