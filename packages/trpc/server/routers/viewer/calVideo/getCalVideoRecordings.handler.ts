@@ -1,6 +1,15 @@
+import type { TrpcSessionUser } from "@kalo/trpc/server/types";
+
 import { TRPCError } from "@trpc/server";
 
-import type { GetCalVideoRecordingsOptions } from "./types";
+import type { TGetCalVideoRecordingsInputSchema } from "./getCalVideoRecordings.schema";
+
+type GetCalVideoRecordingsOptions = {
+  ctx: {
+    user: NonNullable<TrpcSessionUser>;
+  };
+  input: TGetCalVideoRecordingsInputSchema;
+};
 
 export const getCalVideoRecordingsHandler = async (_options: GetCalVideoRecordingsOptions) => {
   throw new TRPCError({
