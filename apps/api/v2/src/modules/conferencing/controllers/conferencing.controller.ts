@@ -134,7 +134,7 @@ export class ConferencingController {
   @ApiParam({
     name: "app",
     description: "Conferencing application type",
-    enum: [ZOOM, OFFICE_365_VIDEO],
+    enum: [OFFICE_365_VIDEO],
     required: true,
   })
   async save(
