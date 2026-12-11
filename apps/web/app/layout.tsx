@@ -88,11 +88,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         : { visibility: "visible", opacity: 1 }}>
         <IconSprites />
         <SpeculationRules prerenderPathsOnHover={["/event-types", "/availability", "/bookings/upcoming", "/teams", "/apps"]} />
-        <Providers isEmbed={isEmbed} nonce={nonce} country={country}>
-          <AppRouterI18nProvider translations={translations} locale={locale} ns={ns}>
+        <AppRouterI18nProvider translations={translations} locale={locale} ns={ns}>
+          <Providers isEmbed={isEmbed} nonce={nonce} country={country}>
             {children}
-          </AppRouterI18nProvider>
-        </Providers>
+          </Providers>
+        </AppRouterI18nProvider>
       </body>
     </html>
   );
