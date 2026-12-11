@@ -126,7 +126,7 @@ export class ConferencingService {
       default:
         throw new BadRequestException(
           "Invalid conferencing app, available apps are: ",
-          [ZOOM, OFFICE_365_VIDEO].join(", ")
+          [OFFICE_365_VIDEO].join(", ")
         );
     }
   }
