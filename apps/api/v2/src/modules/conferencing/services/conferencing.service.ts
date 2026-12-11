@@ -1,37 +1,19 @@
-import { OAuthCallbackState } from "@/modules/conferencing/controllers/conferencing.controller";
 import { ConferencingRepository } from "@/modules/conferencing/repositories/conferencing.repository";
 import { GoogleMeetService } from "@/modules/conferencing/services/google-meet.service";
-import { Office365VideoService } from "@/modules/conferencing/services/office365-video.service";
-import { TokensRepository } from "@/modules/tokens/tokens.repository";
 import { UserWithProfile } from "@/modules/users/users.repository";
 import { UsersRepository } from "@/modules/users/users.repository";
-import {
-  BadRequestException,
-  InternalServerErrorException,
-  Logger,
-  UnauthorizedException,
-} from "@nestjs/common";
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, InternalServerErrorException, Injectable } from "@nestjs/common";
 
-import {
-  CAL_VIDEO,
-  GOOGLE_MEET,
-  OFFICE_365_VIDEO,
-} from "@kalo/platform-constants";
+import { CAL_VIDEO, GOOGLE_MEET } from "@kalo/platform-constants";
 import { userMetadata } from "@kalo/platform-libraries";
-import { getUsersCredentialsIncludeServiceAccountKey } from "@kalo/platform-libraries/app-store";
-import { getApps, handleDeleteCredential } from "@kalo/platform-libraries/app-store";
+import { handleDeleteCredential } from "@kalo/platform-libraries/app-store";
 
 @Injectable()
 export class ConferencingService {
-  private logger = new Logger("ConferencingService");
-
   constructor(
     private readonly conferencingRepository: ConferencingRepository,
     private readonly usersRepository: UsersRepository,
-    private readonly tokensRepository: TokensRepository,
-    private readonly googleMeetService: GoogleMeetService,
-    private readonly office365VideoService: Office365VideoService
+    private readonly googleMeetService: GoogleMeetService
   ) {}
 
   async getConferencingApps(userId: number) {
@@ -39,40 +21,10 @@ export class ConferencingService {
   }
 
   async connectUserNonOauthApp(app: string, userId: number) {
-    switch (app) {
-      case GOOGLE_MEET:
-        const credential = await this.googleMeetService.connectGoogleMeetToUser(userId);
-        return credential;
-      default:
-        throw new BadRequestException("Invalid conferencing app. Available apps: GOOGLE_MEET.");
+    if (app !== GOOGLE_MEET) {
+      throw new BadRequestException("Only calendar-native Google Meet is supported.");
     }
-  }
-
-  async connectOauthApps(
-    app: string,
-    code: string,
-    decodedCallbackState: OAuthCallbackState,
-    teamId?: number
-  ) {
-    const userId = await this.tokensRepository.getAccessTokenOwnerId(decodedCallbackState.accessToken);
-    if (!userId) {
-      throw new UnauthorizedException("Invalid Access token.");
-    }
-    switch (app) {
-      case OFFICE_365_VIDEO:
-        return await this.office365VideoService.connectOffice365App(
-          decodedCallbackState,
-          code,
-          userId,
-          teamId
-        );
-
-      default:
-        throw new BadRequestException(
-          "Invalid conferencing app, available apps are: ",
-          [OFFICE_365_VIDEO].join(", ")
-        );
-    }
+    return this.googleMeetService.connectGoogleMeetToUser(userId);
   }
 
   async getUserDefaultConferencingApp(userId: number) {
@@ -81,32 +33,26 @@ export class ConferencingService {
   }
 
   async checkAppIsValidAndConnected(user: UserWithProfile, appSlug: string) {
-    if (![GOOGLE_MEET, OFFICE_365_VIDEO].includes(appSlug)) {
-      throw new BadRequestException("Invalid app, available apps are: ", [GOOGLE_MEET, OFFICE_365_VIDEO].join(", "));
+    if (appSlug !== GOOGLE_MEET) {
+      throw new BadRequestException("Only calendar-native Google Meet is supported.");
     }
-    const credentials = await getUsersCredentialsIncludeServiceAccountKey(user);
-
-    const foundApp = getApps(credentials, true).filter((app) => app.slug === appSlug)[0];
-
-    const appLocation = foundApp?.appData?.location;
-
-    if (!foundApp || !appLocation) {
+    const credential = await this.conferencingRepository.findGoogleMeet(user.id);
+    if (!credential || credential.invalid) {
       throw new BadRequestException(`${appSlug} not connected.`);
     }
-    return foundApp.credential;
+    return credential;
   }
 
   async disconnectConferencingApp(user: UserWithProfile, app: string) {
     const credential = await this.checkAppIsValidAndConnected(user, app);
     return handleDeleteCredential({
       userId: user.id,
-      userMetadata: user?.metadata,
+      userMetadata: user.metadata,
       credentialId: credential.id,
     });
   }
 
   async setDefaultConferencingApp(user: UserWithProfile, app: string) {
-    // cal-video is global, so we can skip this check
     if (app !== CAL_VIDEO) {
       await this.checkAppIsValidAndConnected(user, app);
     }
@@ -116,18 +62,5 @@ export class ConferencingService {
       throw new InternalServerErrorException(`Could not set ${app} as default conferencing app`);
     }
     return true;
-  }
-
-  async generateOAuthUrl(app: string, state: OAuthCallbackState) {
-    switch (app) {
-      case OFFICE_365_VIDEO:
-        return await this.office365VideoService.generateOffice365AuthUrl(JSON.stringify(state));
-
-      default:
-        throw new BadRequestException(
-          "Invalid conferencing app, available apps are: ",
-          [OFFICE_365_VIDEO].join(", ")
-        );
-    }
   }
 }
