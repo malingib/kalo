@@ -23,6 +23,12 @@ const Layout = async ({ children }: { children: React.ReactNode }) => {
     redirect(securityPath);
   }
 
+  // Platform-managed administrators belong in the system-wide admin workspace,
+  // never in a tenant/client workspace after successful security verification.
+  if (session?.user?.role === "ADMIN" && session.user.isPlatformManaged) {
+    redirect("/settings/admin");
+  }
+
   if (session?.user?.id) SentrySetUser({ id: session.user.id });
 
   return (
