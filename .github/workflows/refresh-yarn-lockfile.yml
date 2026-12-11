@@ -1,5 +1,5 @@
-name: Refresh Yarn lockfile after workspace changes
-# Triggered after workspace integration removals or dependency changes; commits only the generated lockfile.
+name: Refresh Yarn lockfile and generated app registries
+# Triggered after workspace integration removals or dependency changes.
 
 on:
   push:
@@ -18,12 +18,13 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     steps:
       - name: Check out main
         uses: actions/checkout@v4
         with:
           ref: main
+          fetch-depth: 0
 
       - name: Use Node.js 20
         uses: actions/setup-node@v4
@@ -35,21 +36,21 @@ jobs:
           corepack enable
           yarn --version
 
-      - name: Regenerate lockfile from the committed workspace manifests
-        run: yarn install --mode=update-lockfile
-
-      - name: Verify immutable installation
-        run: yarn install --immutable
-
-      - name: Commit the generated lockfile
+      - name: Refresh against the latest main
         run: |
-          if git diff --quiet -- yarn.lock; then
-            echo "yarn.lock is already current."
+          git fetch origin main
+          git reset --hard origin/main
+          yarn install --mode=update-lockfile
+          yarn install --immutable
+
+      - name: Commit the lockfile and generated app registries
+        run: |
+          git add yarn.lock packages/app-store/*.generated.*
+          if git diff --cached --quiet; then
+            echo "Lockfile and generated app registries are already current."
             exit 0
           fi
-
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add yarn.lock
-          git commit -m "chore: refresh Yarn lockfile after integration cleanup"
+          git commit -m "chore(deps): refresh lockfile and app registries"
           git push origin HEAD:main
