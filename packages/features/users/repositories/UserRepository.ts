@@ -1201,6 +1201,7 @@ export class UserRepository {
         trialEndsAt: true,
         metadata: true,
         role: true,
+        isPlatformManaged: true,
         allowDynamicBooking: true,
         allowSEOIndexing: true,
         receiveMonthlyDigestEmail: true,
