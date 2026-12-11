@@ -24,7 +24,6 @@ import linear_config_json from "./linear/config.json";
 import { metadata as mpesa__metadata_ts } from "./mpesa/_metadata";
 import { metadata as office365calendar__metadata_ts } from "./office365calendar/_metadata";
 import qr_code_config_json from "./qr_code/config.json";
-import sendgrid_config_json from "./sendgrid/config.json";
 import telegram_config_json from "./telegram/config.json";
 import basic_config_json from "./templates/basic/config.json";
 import booking_pages_tag_config_json from "./templates/booking-pages-tag/config.json";
@@ -59,7 +58,6 @@ export const appStoreMetadata = {
   mpesa: mpesa__metadata_ts,
   office365calendar: office365calendar__metadata_ts,
   qr_code: qr_code_config_json,
-  sendgrid: sendgrid_config_json,
   telegram: telegram_config_json,
   basic: basic_config_json,
   "booking-pages-tag": booking_pages_tag_config_json,
