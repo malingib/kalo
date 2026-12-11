@@ -1033,12 +1033,27 @@ export default class EventManager {
    */
   private async createVideoEvent(event: CalendarEvent) {
     const credential = this.getVideoCredentialByCalendarEvent(event);
-    if (credential) {
-      return createMeeting(credential, event);
-    } else {
-      return Promise.reject(
-        `No suitable credentials given for the requested integration name:${event.location}`
-      );
+    try {
+      if (!credential) {
+        throw new Error(
+          `No suitable credentials given for the requested integration name:${event.location}`
+        );
+      }
+      return await createMeeting(credential, event);
+    } catch (error) {
+      const errorMessage = error instanceof Error ? error.message : String(error);
+      log.warn("Video meeting creation failed; continuing without generated meeting details", {
+        location: event.location,
+        error: errorMessage,
+      });
+      return {
+        appName: credential?.appName || credential?.appId || event.location || "conferencing",
+        type: credential?.type || event.location || "conferencing",
+        uid: event.uid || "",
+        originalEvent: event,
+        success: false,
+        calError: errorMessage,
+      };
     }
   }
 
