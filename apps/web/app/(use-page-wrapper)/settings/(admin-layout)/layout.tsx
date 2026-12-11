@@ -17,7 +17,7 @@ export default async function AdminLayoutAppDir(props: AdminLayoutAppDirProps) {
   const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
   const userRole = session?.user?.role;
 
-  if (userRole !== UserPermissionRole.ADMIN) {
+  if (userRole !== UserPermissionRole.ADMIN || !session?.user?.isPlatformManaged) {
     return redirect("/settings/my-account/profile");
   }
 
