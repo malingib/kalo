@@ -136,6 +136,68 @@ vi.mock("@kalo/app-store/apps.metadata.generated", async (importOriginal) => {
 });
 
 /**
+ * Resolve the test-only legacy conferencing catalogue through the exact
+ * appStoreMetaData module consumed by EventManager/getApps. The generated
+ * catalogue mock alone can be bypassed by relative imports in the app-store
+ * package, leaving historical credentials invisible to the test adapter.
+ */
+vi.mock("@kalo/app-store/appStoreMetaData", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@kalo/app-store/appStoreMetaData")>();
+  const legacyTestApp = ({
+    name,
+    slug,
+    type,
+    dirName,
+  }: {
+    name: string;
+    slug: string;
+    type: string;
+    dirName: string;
+  }) => ({
+    ...actual.appStoreMetadata.googlecalendar,
+    name,
+    title: name,
+    slug,
+    type,
+    dirName,
+    category: "video",
+    categories: ["video"],
+    variant: "conferencing",
+  });
+
+  return {
+    ...actual,
+    appStoreMetadata: {
+      ...actual.appStoreMetadata,
+      dailyvideo: legacyTestApp({
+        name: "Daily Video",
+        slug: "daily-video",
+        type: "daily_video",
+        dirName: "dailyvideo",
+      }),
+      googlemeet: legacyTestApp({
+        name: "Google Meet",
+        slug: "google-meet",
+        type: "google:meet",
+        dirName: "googlemeet",
+      }),
+      googlevideo: legacyTestApp({
+        name: "Google Video",
+        slug: "googlevideo",
+        type: "google_video",
+        dirName: "googlevideo",
+      }),
+      zoomvideo: legacyTestApp({
+        name: "Zoom",
+        slug: "zoom",
+        type: "zoom_video",
+        dirName: "zoomvideo",
+      }),
+    },
+  };
+});
+
+/**
  * Legacy video locations are absent from the production app catalogue. Keep
  * their historical location types available to booking fixtures only, while
  * delegating every other location lookup to the real implementation.
