@@ -1,18 +1,24 @@
 -- Tenant lifecycle state is stored on Team because Kalo organizations and
 -- workspaces are represented by the existing Team model.
-CREATE TYPE "TenantLifecycleStatus" AS ENUM ('ACTIVE', 'SUSPENDED', 'ARCHIVED');
+DO $migration$
+BEGIN
+  CREATE TYPE "TenantLifecycleStatus" AS ENUM ('ACTIVE', 'SUSPENDED', 'ARCHIVED');
+EXCEPTION WHEN duplicate_object THEN
+  NULL;
+END
+$migration$;
 
 ALTER TABLE "Team"
-  ADD COLUMN "tenantLifecycleStatus" "TenantLifecycleStatus" NOT NULL DEFAULT 'ACTIVE',
-  ADD COLUMN "tenantSuspendedAt" TIMESTAMP(3),
-  ADD COLUMN "tenantSuspendedBy" INTEGER,
-  ADD COLUMN "tenantSuspensionReason" TEXT,
-  ADD COLUMN "tenantArchivedAt" TIMESTAMP(3),
-  ADD COLUMN "tenantArchivedBy" INTEGER,
-  ADD COLUMN "tenantRestoredAt" TIMESTAMP(3),
-  ADD COLUMN "tenantRestoredBy" INTEGER;
+  ADD COLUMN IF NOT EXISTS "tenantLifecycleStatus" "TenantLifecycleStatus" NOT NULL DEFAULT 'ACTIVE',
+  ADD COLUMN IF NOT EXISTS "tenantSuspendedAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "tenantSuspendedBy" INTEGER,
+  ADD COLUMN IF NOT EXISTS "tenantSuspensionReason" TEXT,
+  ADD COLUMN IF NOT EXISTS "tenantArchivedAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "tenantArchivedBy" INTEGER,
+  ADD COLUMN IF NOT EXISTS "tenantRestoredAt" TIMESTAMP(3),
+  ADD COLUMN IF NOT EXISTS "tenantRestoredBy" INTEGER;
 
-CREATE TABLE "TenantLifecycleAudit" (
+CREATE TABLE IF NOT EXISTS "TenantLifecycleAudit" (
   "id" TEXT NOT NULL,
   "teamId" INTEGER NOT NULL,
   "fromStatus" "TenantLifecycleStatus",
@@ -26,9 +32,9 @@ CREATE TABLE "TenantLifecycleAudit" (
     FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE INDEX "TenantLifecycleAudit_teamId_createdAt_idx"
+CREATE INDEX IF NOT EXISTS "TenantLifecycleAudit_teamId_createdAt_idx"
   ON "TenantLifecycleAudit"("teamId", "createdAt");
-CREATE INDEX "TenantLifecycleAudit_actorUserId_createdAt_idx"
+CREATE INDEX IF NOT EXISTS "TenantLifecycleAudit_actorUserId_createdAt_idx"
   ON "TenantLifecycleAudit"("actorUserId", "createdAt");
 
 -- Audit every lifecycle transition at the database boundary. Application
@@ -72,6 +78,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS "Team_tenant_lifecycle_audit" ON "Team";
 CREATE TRIGGER "Team_tenant_lifecycle_audit"
 AFTER UPDATE OF "tenantLifecycleStatus" ON "Team"
 FOR EACH ROW
@@ -91,6 +98,7 @@ BEGIN
 END;
 $$;
 
+DROP TRIGGER IF EXISTS "Team_prevent_lifecycle_hard_delete" ON "Team";
 CREATE TRIGGER "Team_prevent_lifecycle_hard_delete"
 BEFORE DELETE ON "Team"
 FOR EACH ROW
