@@ -111,6 +111,16 @@ const RedirectPage = async () => {
   const session = await getServerSession({ req: buildLegacyRequest(await headers(), await cookies()) });
 
   if (session?.user?.id) {
+    // Administrators who have not completed the required password/2FA
+    // hardening must land on the security setup screen, not the client workspace.
+    if (session.user.role === "INACTIVE_ADMIN") {
+      const securityPath =
+        session.user.inactiveAdminReason === "password"
+          ? "/settings/security/password"
+          : "/settings/security/two-factor-auth";
+      redirect(securityPath);
+    }
+
     const organizationId = session.user.profile?.organizationId ?? null;
     const onboardingPath = await checkOnboardingRedirect(session.user.id, {
       checkEmailVerification: true,
