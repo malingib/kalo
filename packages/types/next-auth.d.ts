@@ -41,6 +41,8 @@ declare module "next-auth" {
     orgAwareUsername?: PrismaUser["username"];
     avatarUrl?: PrismaUser["avatarUrl"];
     role?: PrismaUser["role"] | "INACTIVE_ADMIN";
+    /** True only for the system-level Kalo Platform Owner account. */
+    isPlatformManaged?: boolean;
     /** Set when role is INACTIVE_ADMIN: why admin security requirements are not met */
     inactiveAdminReason?: "both" | "password" | "2fa";
     locale?: string | null;
