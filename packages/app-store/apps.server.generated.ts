@@ -17,7 +17,6 @@ export const apiHandlers = {
   linear: import("./linear/api"),
   office365calendar: import("./office365calendar/api"),
   qr_code: import("./qr_code/api"),
-  sendgrid: import("./sendgrid/api"),
   telegram: import("./telegram/api"),
   basic: import("./templates/basic/api"),
   "booking-pages-tag": import("./templates/booking-pages-tag/api"),
