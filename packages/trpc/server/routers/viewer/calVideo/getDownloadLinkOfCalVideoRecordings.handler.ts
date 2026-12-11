@@ -1,6 +1,12 @@
 import { TRPCError } from "@trpc/server";
 
-import type { GetDownloadLinkOfCalVideoRecordingsHandlerOptions } from "./types";
+import type { WithSession } from "../../../createContext";
+import type { TGetDownloadLinkOfCalVideoRecordingsInputSchema } from "./getDownloadLinkOfCalVideoRecordings.schema";
+
+type GetDownloadLinkOfCalVideoRecordingsHandlerOptions = {
+  ctx: WithSession;
+  input: TGetDownloadLinkOfCalVideoRecordingsInputSchema;
+};
 
 export const getDownloadLinkOfCalVideoRecordingsHandler = async (
   _options: GetDownloadLinkOfCalVideoRecordingsHandlerOptions
