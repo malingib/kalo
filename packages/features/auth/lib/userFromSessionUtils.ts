@@ -47,6 +47,14 @@ async function getUserFromSession(ctx: SessionContext, session: Maybe<Session>) 
     safeStringify({ user, userFromDb, upId })
   );
 
+  // Never elevate a database user from a stale JWT role. Also preserve the
+  // restrictive INACTIVE_ADMIN state carried by the signed session until the
+  // account completes its required security enrollment.
+  const sessionRole = session.user?.role;
+  const effectiveRole =
+    user.role === "ADMIN" && sessionRole !== "ADMIN"
+      ? sessionRole ?? "INACTIVE_ADMIN"
+      : user.role;
   const { email, username, id, uuid } = user;
   if (!email || !id) {
     return null; // should we return null here?
@@ -75,6 +83,7 @@ async function getUserFromSession(ctx: SessionContext, session: Maybe<Session>) 
 
   return {
     ...user,
+    role: effectiveRole,
     avatar: `${WEBAPP_URL}/${user.username}/avatar.png${organization.id ? `?orgId=${organization.id}` : ""}`,
     // TODO: OrgNewSchema - later -  We could consolidate the props in user.profile?.organization as organization is a profile thing now.
     organization,
