@@ -25,9 +25,10 @@ const assignTenantOwnerHandler = async ({ ctx, input }: Options) => {
 
     const user = await tx.user.findFirst({
       where: { email: { equals: email, mode: "insensitive" } },
-      select: { id: true, email: true, username: true, organizationId: true },
+      select: { id: true, email: true, emailVerified: true, username: true, organizationId: true },
     });
     if (!user) throw new TRPCError({ code: "NOT_FOUND", message: "No Kalo account was found for that email." });
+    if (!user.emailVerified) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Verify the account email before assigning organisation ownership." });
     if (user.organizationId && user.organizationId !== team.id) {
       throw new TRPCError({ code: "CONFLICT", message: "That account is currently assigned to another organisation. Resolve its existing organisation membership before transferring ownership." });
     }
