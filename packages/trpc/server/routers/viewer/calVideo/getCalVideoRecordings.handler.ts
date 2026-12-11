@@ -1,26 +1,10 @@
-import { getRecordingsOfCalVideoByRoomName } from "@kalo/features/conferencing/lib/videoClient";
-import type { TrpcSessionUser } from "@kalo/trpc/server/types";
-
 import { TRPCError } from "@trpc/server";
 
-import type { TGetCalVideoRecordingsInputSchema } from "./getCalVideoRecordings.schema";
+import type { GetCalVideoRecordingsOptions } from "./types";
 
-type GetCalVideoRecordingsOptions = {
-  ctx: {
-    user: NonNullable<TrpcSessionUser>;
-  };
-  input: TGetCalVideoRecordingsInputSchema;
-};
-
-export const getCalVideoRecordingsHandler = async ({ ctx: _ctx, input }: GetCalVideoRecordingsOptions) => {
-  const { roomName } = input;
-
-  try {
-    const res = await getRecordingsOfCalVideoByRoomName(roomName);
-    return res;
-  } catch (err) {
-    throw new TRPCError({
-      code: "BAD_REQUEST",
-    });
-  }
+export const getCalVideoRecordingsHandler = async (_options: GetCalVideoRecordingsOptions) => {
+  throw new TRPCError({
+    code: "NOT_FOUND",
+    message: "Video recording integrations are no longer available.",
+  });
 };
