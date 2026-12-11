@@ -37,41 +37,57 @@ export default class BaseEmail {
     };
     const organizationId = event.calEvent?.organizationId ?? event.calendarEvent?.organizationId ?? null;
 
-    const tenantSettings = organizationId
-      ? await prisma.vendorProfile.findUnique({
-          where: { teamId: organizationId },
-          select: {
-            smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
-            smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
-          },
-        })
-      : null;
-    const platform = tenantSettings?.smtpHost && tenantSettings.smtpFromEmail
-      ? null
-      : await prisma.platformSettings.findFirst({
-          select: {
-            platformSmtpHost: true,
-            platformSmtpPort: true,
-            platformSmtpUsername: true,
-            platformSmtpPassword: true,
-            platformSmtpFromEmail: true,
-            platformSmtpFromName: true,
-            platformSmtpSecure: true,
-          },
-        });
-    const settings = tenantSettings?.smtpHost && tenantSettings.smtpFromEmail
-      ? tenantSettings
-      : platform
-        ? {
-            smtpHost: platform.platformSmtpHost,
-            smtpPort: platform.platformSmtpPort,
-            smtpUsername: platform.platformSmtpUsername,
-            smtpPassword: platform.platformSmtpPassword,
-            smtpFromEmail: platform.platformSmtpFromEmail,
-            smtpFromName: platform.platformSmtpFromName,
-            smtpSecure: platform.platformSmtpSecure,
-          }
+    let settings: {
+      smtpHost: string | null;
+      smtpPort: number | null;
+      smtpUsername: string | null;
+      smtpPassword: string | null;
+      smtpFromEmail: string | null;
+      smtpFromName: string | null;
+      smtpSecure: boolean;
+    } | null = null;
+
+    try {
+      const tenantSettings = organizationId
+        ? await prisma.vendorProfile.findUnique({
+            where: { teamId: organizationId },
+            select: {
+              smtpHost: true, smtpPort: true, smtpUsername: true, smtpPassword: true,
+              smtpFromEmail: true, smtpFromName: true, smtpSecure: true,
+            },
+          })
         : null;
+      const platform = tenantSettings?.smtpHost && tenantSettings.smtpFromEmail
+        ? null
+        : await prisma.platformSettings.findFirst({
+            select: {
+              platformSmtpHost: true,
+              platformSmtpPort: true,
+              platformSmtpUsername: true,
+              platformSmtpPassword: true,
+              platformSmtpFromEmail: true,
+              platformSmtpFromName: true,
+              platformSmtpSecure: true,
+            },
+          });
+      settings = tenantSettings?.smtpHost && tenantSettings.smtpFromEmail
+        ? tenantSettings
+        : platform
+          ? {
+              smtpHost: platform.platformSmtpHost,
+              smtpPort: platform.platformSmtpPort,
+              smtpUsername: platform.platformSmtpUsername,
+              smtpPassword: platform.platformSmtpPassword,
+              smtpFromEmail: platform.platformSmtpFromEmail,
+              smtpFromName: platform.platformSmtpFromName,
+              smtpSecure: platform.platformSmtpSecure,
+            }
+          : null;
+    } catch (error) {
+      // Bootstrap and account-recovery email must not depend on Platform Admin SMTP settings.
+      // If the settings table/schema is unavailable, use deployment-level mailer configuration.
+      console.error("Unable to load tenant/platform SMTP settings; falling back to deployment mailer configuration.", error);
+    }
 
     if (!settings?.smtpHost || !settings.smtpFromEmail) return this.getMailerOptions();
 
