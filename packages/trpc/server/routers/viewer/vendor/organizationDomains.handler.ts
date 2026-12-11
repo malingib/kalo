@@ -27,7 +27,7 @@ export async function isVercelDomainRouted(domain: string): Promise<boolean> {
   const [addresses, aliases] = await Promise.allSettled([resolve4(domain), resolveCname(domain)]);
   const hasVercelARecord = addresses.status === "fulfilled" && addresses.value.includes("76.76.21.21");
   const hasVercelCname = aliases.status === "fulfilled" && aliases.value.some(
-    (alias) => alias.replace(/\\.$/, "").toLowerCase() === "cname.vercel-dns.com"
+    (alias) => alias.replace(/\.$/, "").toLowerCase() === "cname.vercel-dns.com"
   );
   return hasVercelARecord || hasVercelCname;
 }
