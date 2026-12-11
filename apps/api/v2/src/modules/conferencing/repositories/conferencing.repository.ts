@@ -36,7 +36,7 @@ export class ConferencingRepository {
     return this.dbRead.prisma.credential.findMany({
       where: {
         teamId,
-        type: { endsWith: "_video" },
+        type: { in: [GOOGLE_MEET_TYPE, OFFICE_365_VIDEO_TYPE] },
       },
       select: this.credentialSelect,
     });
