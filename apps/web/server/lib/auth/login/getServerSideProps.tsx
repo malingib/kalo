@@ -23,13 +23,12 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
     });
   };
 
-  let totpEmail = null;
-  if (context.query.totp) {
+  let totpEmail: string | null = null;
+  if (typeof context.query.totp === "string") {
     try {
-      const decryptedJwt = await verifyJwt(context.query.totp as string);
-      if (decryptedJwt.payload) {
-        totpEmail = decryptedJwt.payload.email as string;
-      } else {
+      const decryptedJwt = await verifyJwt(context.query.totp);
+      const email = decryptedJwt.payload?.email;
+      if (typeof email !== "string" || !email.includes("@")) {
         return {
           redirect: {
             destination: "/auth/error?error=JWT%20Invalid%20Payload",
@@ -37,6 +36,34 @@ export async function getServerSideProps(context: GetServerSidePropsContext) {
           },
         };
       }
+
+      // A signed TOTP hand-off can outlive a user's security settings. Never
+      // display a second-factor challenge unless the current account record
+      // confirms that TOTP is enabled and an authenticator secret exists.
+      const user = await prisma.user.findUnique({
+        where: { email: email.toLowerCase() },
+        select: { email: true, twoFactorEnabled: true, twoFactorSecret: true },
+      });
+
+      if (!user?.twoFactorEnabled) {
+        return {
+          redirect: {
+            destination: `/auth/login?email=${encodeURIComponent(email)}`,
+            permanent: false,
+          },
+        };
+      }
+
+      if (!user.twoFactorSecret) {
+        return {
+          redirect: {
+            destination: "/auth/error?error=Two-factor%20configuration%20is%20incomplete",
+            permanent: false,
+          },
+        };
+      }
+
+      totpEmail = user.email;
     } catch {
       return {
         redirect: {
