@@ -26,7 +26,7 @@ export default function AdminLayoutAppDirClient({ children }: AdminLayoutProps) 
             <span className="rounded bg-emphasis px-2 py-1 text-xs font-semibold text-inverted">Platform Admin</span>
             <span className="text-sm text-default">You are managing Kalo at platform level.</span>
           </div>
-          <Link href="/settings/admin/tenants" className="text-sm font-medium text-emphasis underline-offset-4 hover:underline">
+          <Link href="/settings/admin" className="text-sm font-medium text-emphasis underline-offset-4 hover:underline">
             Back to Platform Dashboard
           </Link>
         </div>
