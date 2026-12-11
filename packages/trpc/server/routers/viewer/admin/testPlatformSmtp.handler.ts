@@ -1,5 +1,6 @@
 import { TRPCError } from "@trpc/server";
 import prisma from "@kalo/prisma";
+import { serverConfig } from "@kalo/lib/serverConfig";
 import { decryptMpesaSecret, encryptMpesaSecret } from "@kalo/features/mpesa";
 import type { TRPCAuthedContext } from "../../../procedures/authedProcedure";
 
@@ -22,45 +23,55 @@ export const testPlatformSmtpHandler = async ({ ctx }: { ctx: TRPCAuthedContext 
     },
   });
 
-  if (!settings?.platformSmtpHost || !settings.platformSmtpFromEmail) {
-    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Complete the platform SMTP host and sender email first." });
+  const usePlatformSettings = Boolean(settings?.platformSmtpHost && settings.platformSmtpFromEmail);
+  if (!usePlatformSettings && !serverConfig.from) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Configure platform SMTP settings or deployment-level EMAIL_SERVER settings before testing delivery." });
   }
-  if (settings.platformSmtpUsername && !settings.platformSmtpPassword) {
+  if (usePlatformSettings && settings?.platformSmtpUsername && !settings.platformSmtpPassword) {
     throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Save the SMTP password for this authenticated account before testing delivery." });
   }
 
-  let password: string | undefined;
   try {
-    if (settings.platformSmtpPassword) {
-      const storedPassword = decryptMpesaSecret(settings.platformSmtpPassword);
-      password = storedPassword.plaintext;
-      if (!storedPassword.encrypted) {
-        await prisma.platformSettings.update({
-          where: { id: settings.id },
-          data: { platformSmtpPassword: encryptMpesaSecret(storedPassword.plaintext) },
-        });
+    let transportOptions = serverConfig.transport;
+    let from: string | { name: string; address: string } | undefined = serverConfig.from;
+    if (usePlatformSettings && settings) {
+      let password: string | undefined;
+      if (settings.platformSmtpPassword) {
+        const storedPassword = decryptMpesaSecret(settings.platformSmtpPassword);
+        password = storedPassword.plaintext;
+        if (!storedPassword.encrypted) {
+          await prisma.platformSettings.update({
+            where: { id: settings.id },
+            data: { platformSmtpPassword: encryptMpesaSecret(storedPassword.plaintext) },
+          });
+        }
       }
+      transportOptions = {
+        host: settings.platformSmtpHost!,
+        port: settings.platformSmtpPort ?? 587,
+        secure: settings.platformSmtpSecure,
+        ...(settings.platformSmtpUsername
+          ? { auth: { user: settings.platformSmtpUsername, pass: password ?? "" } }
+          : {}),
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      };
+      from = {
+        name: settings.platformSmtpFromName ?? "Kalo",
+        address: settings.platformSmtpFromEmail!,
+      };
     }
     const nodemailer = await import("nodemailer");
-    const transport = nodemailer.createTransport({
-      host: settings.platformSmtpHost,
-      port: settings.platformSmtpPort ?? 587,
-      secure: settings.platformSmtpSecure,
-      ...(settings.platformSmtpUsername
-        ? { auth: { user: settings.platformSmtpUsername, pass: password ?? "" } }
-        : {}),
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-    });
+    const transport = nodemailer.createTransport(transportOptions);
     await transport.verify();
     await transport.sendMail({
-      from: { name: settings.platformSmtpFromName ?? "Kalo", address: settings.platformSmtpFromEmail },
+      from,
       to: recipient,
       subject: "Kalo platform SMTP test",
       text: "This is a test email confirming that the Kalo platform SMTP configuration can deliver messages.",
     });
-    return { success: true, recipient };
+    return { success: true, recipient, source: usePlatformSettings ? "platform" : "deployment" };
   } catch (_error) {
     // Never include SMTP credentials or provider response bodies in API errors.
     console.error("Platform SMTP test failed.");
