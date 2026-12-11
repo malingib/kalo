@@ -111,6 +111,7 @@ export async function getServerSession(options: {
       email_verified: user.emailVerified !== null,
       completedOnboarding: user.completedOnboarding,
       role: user.role,
+      isPlatformManaged: userFromDb.isPlatformManaged,
       image: getUserAvatarUrl({
         avatarUrl: user.avatarUrl,
       }),
