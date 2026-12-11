@@ -1,12 +1,18 @@
-CREATE TYPE "OrganizationDomainStatus" AS ENUM (
+DO $migration$
+BEGIN
+  CREATE TYPE "OrganizationDomainStatus" AS ENUM (
   'PENDING_VERIFICATION',
   'VERIFIED',
   'ACTIVE',
   'FAILED',
   'REMOVED'
-);
+  );
+EXCEPTION WHEN duplicate_object THEN
+  NULL;
+END
+$migration$;
 
-CREATE TABLE "OrganizationDomain" (
+CREATE TABLE IF NOT EXISTS "OrganizationDomain" (
   "id" TEXT NOT NULL,
   "teamId" INTEGER NOT NULL,
   "domain" TEXT NOT NULL,
@@ -23,6 +29,6 @@ CREATE TABLE "OrganizationDomain" (
     FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE RESTRICT ON UPDATE CASCADE
 );
 
-CREATE UNIQUE INDEX "OrganizationDomain_domain_key" ON "OrganizationDomain"("domain");
-CREATE INDEX "OrganizationDomain_teamId_status_idx" ON "OrganizationDomain"("teamId", "status");
-CREATE INDEX "OrganizationDomain_teamId_isPrimary_idx" ON "OrganizationDomain"("teamId", "isPrimary");
+CREATE UNIQUE INDEX IF NOT EXISTS "OrganizationDomain_domain_key" ON "OrganizationDomain"("domain");
+CREATE INDEX IF NOT EXISTS "OrganizationDomain_teamId_status_idx" ON "OrganizationDomain"("teamId", "status");
+CREATE INDEX IF NOT EXISTS "OrganizationDomain_teamId_isPrimary_idx" ON "OrganizationDomain"("teamId", "isPrimary");
