@@ -5,6 +5,15 @@ on:
     branches:
       - main
     paths:
+      # Dependency and workspace changes must receive the same E2E gate as feature changes.
+      - "yarn.lock"
+      - "package.json"
+      - "apps/**/package.json"
+      - "packages/**/package.json"
+      - "example-apps/**/package.json"
+      - ".yarnrc.yml"
+      - ".yarn/patches/**"
+      - "packages/app-store/*.generated.*"
       - "packages/features/bookings/**"
       - "packages/testing/**"
       - "packages/app-store/**"
@@ -17,7 +26,6 @@ on:
       - "apps/web/components/getting-started/**"
       - "apps/web/modules/onboarding/**"
       - "apps/web/app/(use-page-wrapper)/onboarding/**"
-      - "packages/app-store/**"
       - "packages/ui/components/errorBoundary/**"
       - "packages/features/eventtypes/**"
       - "packages/trpc/server/routers/viewer/admin/**"
