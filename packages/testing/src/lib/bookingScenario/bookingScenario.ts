@@ -81,15 +81,16 @@ const mockVideoAdapterRegistry = vi.hoisted(() => ({} as Record<string, unknown>
 vi.mock("@kalo/features/conferencing/lib/videoClient", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@kalo/features/conferencing/lib/videoClient")>();
 
-  const getAdapter = async (credential: { appId?: string | null }) => {
-    // Booking locations may be stored as "integrations:daily" while
-    // historical test fixtures register the adapter under "dailyvideo".
-    // Normalize the integration namespace before resolving the test adapter.
-    const normalizedAppId = credential.appId?.replace(/^integrations:/, "");
+  const getAdapter = async (credential: { appId?: string | null; type?: string | null }) => {
+    // Booking locations can use a namespaced integration type while
+    // historical fixtures register the adapter under its app-store key.
+    // Resolve from appId first, then fall back to the credential type.
+    const integrationId = credential.appId ?? credential.type;
+    const normalizedAppId = integrationId?.replace(/^integrations:/, "");
     const appKey = Object.entries(appStoreMetadata).find(
       ([key, metadata]) =>
-        key === credential.appId ||
-        metadata.slug === credential.appId ||
+        key === integrationId ||
+        metadata.slug === integrationId ||
         key === normalizedAppId ||
         metadata.slug === normalizedAppId
     )?.[0];
@@ -98,7 +99,7 @@ vi.mock("@kalo/features/conferencing/lib/videoClient", async (importOriginal) =>
       normalizedAppId === "zoom" ? "zoomvideo" :
       normalizedAppId ?? undefined;
     const adapterModule =
-      (credential.appId ? mockVideoAdapterRegistry[credential.appId] : undefined) ??
+      (integrationId ? mockVideoAdapterRegistry[integrationId] : undefined) ??
       (normalizedAppId ? mockVideoAdapterRegistry[normalizedAppId] : undefined) ??
       (legacyAppKey ? mockVideoAdapterRegistry[legacyAppKey] : undefined) ??
       (appKey ? mockVideoAdapterRegistry[appKey] : undefined);
