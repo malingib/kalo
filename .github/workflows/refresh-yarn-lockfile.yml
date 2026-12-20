@@ -6,7 +6,15 @@ on:
     branches:
       - main
     paths:
+      # Refresh the lockfile whenever a workspace manifest or Yarn configuration changes.
+      # Do not include yarn.lock or generated registries: the bot commit must not retrigger itself.
       - ".github/workflows/refresh-yarn-lockfile.yml"
+      - "package.json"
+      - "apps/**/package.json"
+      - "packages/**/package.json"
+      - "example-apps/**/package.json"
+      - ".yarnrc.yml"
+      - ".yarn/patches/**"
 
 permissions:
   contents: write
