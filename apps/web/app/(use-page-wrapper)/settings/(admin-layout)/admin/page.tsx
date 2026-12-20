@@ -4,13 +4,18 @@ import { _generateMetadata } from "app/_utils";
 export const generateMetadata = async () =>
   await _generateMetadata(
     (t) => t("admin"),
-    () => "Platform administration and organisation controls.",
+    () => "Platform Owner Dashboard and organisation controls.",
     undefined,
     undefined,
     "/settings/admin"
   );
 
 const adminSections = [
+  {
+    href: "/settings/platform",
+    title: "Platform settings",
+    description: "Configure platform fees, subscription plans, M-Pesa, SMTP and WhatsApp.",
+  },
   {
     href: "/settings/admin/tenants",
     title: "Tenant lifecycle",
@@ -37,8 +42,8 @@ export default function AdminPage() {
   return (
     <main className="space-y-6">
       <header>
-        <h1 className="text-emphasis text-xl font-semibold">Platform administration</h1>
-        <p className="text-subtle mt-1 text-sm">Manage platform operations, organisation access and controls.</p>
+        <h1 className="text-emphasis text-xl font-semibold">Platform Owner Dashboard</h1>
+        <p className="text-subtle mt-1 text-sm">Manage platform configuration, tenant access, users and operational controls.</p>
       </header>
       <div className="divide-subtle border-subtle divide-y rounded-lg border">
         {adminSections.map((section) => (
